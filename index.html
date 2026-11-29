@@ -116,7 +116,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 #vw .bar #v-x{position:sticky;right:0;margin-left:auto;background:#3b3b3b}
 #vw .bar button{background:#fff2;color:#fff;border-radius:10px;padding:10px 14px;font-weight:600;flex:0 0 auto;white-space:nowrap}
 #vw .sc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
-#vw img{width:100%;max-width:none;display:block;pointer-events:none}
+#vw img{width:100%;max-width:none;display:block;margin:0 auto;pointer-events:none}
 @media (pointer:fine){#vw .sc{cursor:grab;user-select:none}#vw .sc.dragging{cursor:grabbing}#vw img{user-select:none;-webkit-user-drag:none}}
 .calc{max-width:420px;margin:8px auto 0}
 .cdisp{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px 16px;text-align:right;-webkit-user-select:none;user-select:none;min-height:96px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
@@ -299,7 +299,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.69';
+const VERSION='11.70';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -1606,7 +1606,7 @@ function compress(file,modo){return new Promise((res,rej)=>{
 let ncM=null;let vwDel=null,vz=1,vwHook=null,vwPush=null,vwCopy=null,vwNav=null;
 function setZoom(z){
   const sc=$('#vw .sc'),im=$('#v-img');
-  z=Math.min(5,Math.max(1,z));
+  z=Math.min(5,Math.max(0.5,z));
   const cx=(sc.scrollLeft+sc.clientWidth/2)/(im.offsetWidth||1),cy=(sc.scrollTop+sc.clientHeight/2)/(im.offsetHeight||1);
   vz=z;im.style.width=(z*100)+'%';
   sc.scrollLeft=cx*im.offsetWidth-sc.clientWidth/2;sc.scrollTop=cy*im.offsetHeight-sc.clientHeight/2;
@@ -1627,7 +1627,7 @@ $('#vw-side').addEventListener('input',ev=>{const i=ev.target.closest('[data-vk]
 $('#vw-side').addEventListener('click',ev=>{const b=ev.target.closest('[data-vcp]');if(b&&vwCopy)vwCopy(b.dataset.vcp)});
 {const o=['sala','seco','ing','gan','fc','tas','tad','fr','tp','sp','ufp','uft'];$('#vw-side').addEventListener('keydown',ev=>{const i=ev.target.closest('[data-vk]');if(!i||ev.key!=='Enter')return;ev.preventDefault();const n=o[o.indexOf(i.dataset.vk)+1];if(n)$('#vw-side [data-vk="'+n+'"]').focus();else i.blur()})}
 $('#v-x').onclick=()=>{$('#vw').classList.remove('on');$('#v-img').removeAttribute('src');vwDel=null};
-$('#v-zoom').onclick=()=>setZoom(vz>=3.5?1:Math.floor(vz)+1);
+$('#v-zoom').onclick=()=>setZoom(vz>=3.5?0.7:vz<0.95?1:Math.floor(vz)+1);
 { // zoom con pellizco solo dentro del visor de fotos
   const sc=$('#vw .sc');let d0=0,z0=1;
   const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -1659,7 +1659,7 @@ $('#v-zoom').onclick=()=>setZoom(vz>=3.5?1:Math.floor(vz)+1);
    const px=e.clientX-rect.left,py=e.clientY-rect.top;
    const oldW=im.offsetWidth||1,oldH=im.offsetHeight||1;
    const rx=(sc.scrollLeft+px)/oldW,ry=(sc.scrollTop+py)/oldH;
-   const next=Math.min(5,Math.max(1,vz*Math.exp(-e.deltaY*0.0015)));
+   const next=Math.min(5,Math.max(0.5,vz*Math.exp(-e.deltaY*0.0015)));
    vz=next;im.style.width=(next*100)+'%';
    sc.scrollLeft=rx*im.offsetWidth-px;sc.scrollTop=ry*im.offsetHeight-py;
    $('#v-zoom').textContent='Zoom '+(Math.round(next*10)/10)+'×';
