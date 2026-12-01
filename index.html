@@ -299,7 +299,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.70';
+const VERSION='11.71';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -1219,7 +1219,17 @@ async function openEntry(id){
   const ncParts=()=>parseTpl(pat.plantilla||'');
   const ncShown=p=>{const k=NCA(p.label);if(k)return genAuto(k,p.text);const ta=ncBody.querySelector('[data-nb="'+p.i+'"]');return ta?ta.value:(nr.blk&&nr.blk[p.i]!==undefined?nr.blk[p.i]:ncDef(p))};
   const ncRaw=()=>ncParts().map(p=>p.b?ncShown(p):p.t).join('');
-  const ncFull=()=>evAplica(ncRaw(),e.evs).t;
+  // «Comentario:» de la sesión, justo después del análisis y la UF (la última de las dos que aparezca en la nota)
+  const ncConCom=()=>{
+    const com=String(e.comentario||'').trim(),ps=ncParts(),txts=ps.map(p=>p.b?ncShown(p):p.t),raw=txts.join('');
+    if(!com)return raw;
+    let fin=-1,len=0;
+    ps.forEach((p,i)=>{len+=txts[i].length;if(p.b&&/^(an[aá]lisis|ultrafiltrado)$/i.test(String(p.label||'').trim()))fin=len});
+    if(fin<0){const rs=[/UF tolerada de[^\n]*/i,/An[aá]lisis:[^\n]*/i];rs.forEach(re=>{const m=re.exec(raw);if(m)fin=Math.max(fin,m.index+m[0].length)})}
+    if(fin<0)return raw;
+    const at=raw[fin-1]==='\n'?fin-1:(()=>{const nl=raw.indexOf('\n',fin);return nl<0?raw.length:nl})();
+    return raw.slice(0,at)+'\nComentario: '+com+raw.slice(at)};
+  const ncFull=()=>evAplica(ncConCom(),e.evs).t;
   // Aviso (dentro de la app) si la nota lleva signos vitales y faltan datos
   const signosFalt=()=>{if(!ncParts().some(p=>p.b&&NCA(p.label)==='signos'))return [];
     return [['FC','#nr-fc'],['FR','#nr-fr'],['TA sistólica','#nr-tas'],['TA diastólica','#nr-tad'],['SpO2','#nr-sp'],['Temp','#nr-tp']].filter(([n,id])=>!val(id)).map(x=>x[0])};
