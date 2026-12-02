@@ -61,7 +61,7 @@ button{cursor:pointer;border:0;background:none}
 .lbr{max-width:560px}.fcl input[type=date],.fcl select{min-height:44px;border:1px solid var(--bd);border-radius:12px;padding:6px 10px;background:var(--card);color:var(--tx);font:inherit;box-sizing:border-box}.dti{min-height:44px;border:1px solid var(--bd);border-radius:12px;padding:6px 10px;background:var(--card);color:var(--tx);font:inherit;width:130px;box-sizing:border-box}.lbt .dti{min-height:38px;width:104px}.pr .btn.sec,#main .pg .hd .btn.sec[id^=sg-]{padding:8px 12px;font-size:14px;min-height:0}
 .chip.sgl.atr{background:#fde8e8;color:#8a1c1c}.chip.sgl.mes{background:#fff4d6;color:#7a5600}
 .sgc{display:inline-block;border-radius:8px;padding:1px 7px;margin:3px 4px 0 0;font-size:12px;background:var(--card);border:1px solid var(--bd)}.sgc.atr{background:#fde8e8;border-color:#e08a8a;color:#8a1c1c}.sgc.mes{background:#fff4d6;border-color:#e0b84a;color:#7a5600}
-.lbr{display:flex;align-items:center;gap:8px;margin:5px 0}.lbr span{flex:1 1 120px;min-width:0}.lbr input{width:90px;flex:0 0 90px}.lbr em{flex:0 0 120px;font-size:11px;color:var(--mu,#6b7785);font-style:normal}.lbt{border-collapse:collapse;font-size:13px}.lbt th,.lbt td{border:1px solid var(--bd);padding:4px 8px;text-align:right;white-space:nowrap}.lbt th:first-child{text-align:left;position:sticky;left:0;background:var(--card)}.lbt .lbg{text-align:left;background:var(--bd)}
+.lbr{display:flex;align-items:center;gap:8px;margin:5px 0}.lbr span{flex:1 1 120px;min-width:0}.lbr input{width:90px;flex:0 0 90px}.lbr em{flex:0 0 120px;font-size:11px;color:var(--mu,#6b7785);font-style:normal}.lbt{border-collapse:collapse;font-size:13px}.lbt th,.lbt td{border:1px solid var(--bd);padding:4px 8px;text-align:right;white-space:nowrap}.lbt td{max-width:150px;overflow:hidden;text-overflow:ellipsis}#lb-body{min-width:0;max-width:100%}#lb-body>div[style*="overflow:auto"]{max-width:100%}.lbpdf{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:0 0 8px}.lbpdf select{width:auto;min-width:64px}.lbt th:first-child{text-align:left;position:sticky;left:0;background:var(--card)}.lbt .lbg{text-align:left;background:var(--bd)}
 .fcq{margin:8px 0}.fcc details{margin:4px 0}.fcc .tg{padding:5px 9px;font-size:12px;margin:2px}
 .tgrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd)}
 .tgrow span{flex:1}
@@ -299,7 +299,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.72';
+const VERSION='11.74';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -2376,7 +2376,7 @@ async function labsPdf(p,L,n){
     const x=r.x;
     pg.drawText(pdfTxt(x[1]),{x:M+3,y:y-rh+7,size:8,font:f});
     pg.drawText(pdfTxt(x[2]||''),{x:M+wL+3,y:y-rh+7,size:7,font:f,color:gris});
-    cols.forEach((c,i)=>{const v=c.v[x[0]];if(v!==undefined)pg.drawText(pdfTxt(v),{x:M+wL+wU+i*wC+3,y:y-rh+7,size:8,font:i===cols.length-1?fb:f})});
+    cols.forEach((c,i)=>{const v=c.v[x[0]];if(v!==undefined){let t=pdfTxt(v);const mx=Math.floor((wC-5)/4.2);if(t.length>mx)t=t.slice(0,Math.max(1,mx-2))+'..';pg.drawText(t,{x:M+wL+wU+i*wC+3,y:y-rh+7,size:8,font:i===cols.length-1?fb:f})}});
     pg.drawLine({start:{x:M,y:y-rh+3},end:{x:M+wL+wU+wC*cols.length,y:y-rh+3},thickness:.25,color:rgb(.85,.85,.85)});
     y-=rh});
   doc.getPages().forEach((g,i,a)=>g.drawText(pdfTxt(`Pase HD · página ${i+1} de ${a.length}`),{x:W-M-95,y:M-10,size:7,font:f,color:gris}));
@@ -2396,9 +2396,9 @@ async function openResultados(exp){
     if(tab==='his'){
       const cols=L.slice(-8);
       if(!cols.length){body.innerHTML='<p class="mu">Aún no hay resultados capturados.</p>';return}
-      let h=`<div style="overflow:auto"><table class="lbt"><tr><th></th>${cols.map(c=>`<th>${labFec(c.f)}</th>`).join('')}</tr>`;
-      LABG.forEach(g=>{const rows=g[1].filter(x=>cols.some(c=>c.v[x[0]]!==undefined));if(!rows.length)return;h+=`<tr><th colspan="${cols.length+1}" class="lbg">${esc(g[0])}</th></tr>`;rows.forEach(x=>{h+=`<tr><th>${esc(x[1])}</th>${cols.map(c=>`<td>${esc(c.v[x[0]]===undefined?'':c.v[x[0]])}</td>`).join('')}</tr>`})});
-      body.innerHTML=h+'</table></div><p class="mu">Se muestran las últimas 8 fechas.</p><div class="row" style="align-items:end;margin-top:8px"><label class="fcl">Fechas en el PDF<select id="lb-pdfn"><option>4</option><option>6</option><option selected>8</option><option>10</option></select></label><button type="button" class="cp2" id="lb-pdf">📄 PDF para el nefrólogo</button></div>';return}
+      let h=`<div class="lbpdf"><button type="button" class="btn" id="lb-pdf" style="margin:0">📄 PDF para el nefrólogo</button><label class="fcl">Fechas<select id="lb-pdfn"><option>4</option><option>6</option><option selected>8</option><option>10</option></select></label></div><div style="overflow:auto"><table class="lbt"><tr><th></th>${cols.map(c=>`<th>${labFec(c.f)}</th>`).join('')}</tr>`;
+      LABG.forEach(g=>{const rows=g[1].filter(x=>cols.some(c=>c.v[x[0]]!==undefined));if(!rows.length)return;h+=`<tr><th colspan="${cols.length+1}" class="lbg">${esc(g[0])}</th></tr>`;rows.forEach(x=>{h+=`<tr><th>${esc(x[1])}</th>${cols.map(c=>{const t=c.v[x[0]]===undefined?'':c.v[x[0]];return `<td title="${esc(t)}">${esc(t)}</td>`}).join('')}</tr>`})});
+      body.innerHTML=h+'</table></div><p class="mu">Se muestran las últimas 8 fechas.</p>';return}
     const cur=L.find(x=>x.f===fecha),v=cur?cur.v:{};
     let h=`<div class="fcr"><label class="fcl">Fecha de toma<span style="display:flex;gap:6px">${fIn('id="lb-f"',fecha)}<button type="button" class="btn sec" id="lb-hoy" style="margin:0;padding:6px 10px">Hoy</button></span></label>${L.length?`<label class="fcl">Fechas capturadas<select id="lb-sel"><option value="">—</option>${L.slice().reverse().map(x=>`<option value="${x.f}">${labFec(x.f)}</option>`).join('')}</select></label>`:''}</div><p class="mu">${cur?'Esta fecha ya tiene resultados: se edita.':'Fecha nueva.'} Solo llena lo que se pidió. La urea calcula el BUN sola (urea ÷ 2.14).</p>`;
     h+=`<details class="box"><summary><b>🤖 Pegar resultados de una IA</b></summary><p class="mu">Manda el reporte a tu IA con las instrucciones y pega aquí lo que te devuelva. Se llenan los campos para que los revises; no se guarda hasta que toques Guardar.</p><textarea id="lb-ia" rows="6" placeholder="Fecha: 20/11/2026&#10;Hemoglobina: 11.2&#10;Creatinina: 8.4" style="width:100%;box-sizing:border-box"></textarea><div style="margin-top:6px"><button type="button" class="btn" id="lb-iago">Llenar campos</button> <button type="button" class="btn sec" id="lb-iacp">Copiar instrucciones para la IA</button></div><p class="mu" id="lb-iamsg"></p></details>`;
