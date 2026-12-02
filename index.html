@@ -299,7 +299,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.71';
+const VERSION='11.72';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -2350,6 +2350,38 @@ Fecha: 20/11/2026
 Hemoglobina: 11.2
 Creatinina: 8.4
 HBsAg: Negativo`}
+// ---- PDF del historial de laboratorios (comparativo por fechas) para compartir
+const pdfTxt=t=>String(t==null?'':t).replace(/[µμ]/g,'mc').replace(/⁶/g,'^6').replace(/³/g,'^3').replace(/₂/g,'2').replace(/[^\x20-\x7E -ÿ]/g,'?');
+async function labsPdf(p,L,n){
+  const PL=await loadPdfLib();const doc=await PL.PDFDocument.create();
+  const f=await doc.embedFont(PL.StandardFonts.Helvetica),fb=await doc.embedFont(PL.StandardFonts.HelveticaBold);
+  const cols=L.slice(-Math.max(2,Math.min(10,n||8)));
+  const W=792,H=612,M=34,rh=14.5,wL=150,wU=62,wC=Math.min(70,(W-2*M-wL-wU)/cols.length);
+  const rows=[];LABG.forEach(g=>{const r=g[1].filter(x=>cols.some(c=>c.v[x[0]]!==undefined));if(r.length){rows.push({g:g[0]});r.forEach(x=>rows.push({x}))}});
+  const rgb=PL.rgb,gris=rgb(.35,.35,.35),verde=rgb(.05,.45,.4);
+  let pg=null,y=0,pn=0;
+  const cab=()=>{pg=doc.addPage([W,H]);pn++;y=H-M;
+    pg.drawText(pdfTxt('Historial de laboratorios'),{x:M,y:y-12,size:15,font:fb,color:verde});
+    pg.drawText(pdfTxt(`${p.nombre||'(sin nombre)'}  ·  Exp. ${p.expediente}`),{x:M,y:y-29,size:10.5,font:fb});
+    pg.drawText(pdfTxt('Generado el '+labFec(todayStr())+' · fechas de toma de más antigua a más reciente'),{x:M,y:y-42,size:8,font:f,color:gris});
+    y-=56;
+    pg.drawRectangle({x:M,y:y-rh+3,width:wL+wU+wC*cols.length,height:rh,color:rgb(.88,.94,.93)});
+    pg.drawText('Estudio',{x:M+3,y:y-rh+7,size:8,font:fb});pg.drawText('Unidad',{x:M+wL+3,y:y-rh+7,size:8,font:fb});
+    cols.forEach((c,i)=>pg.drawText(labFec(c.f),{x:M+wL+wU+i*wC+3,y:y-rh+7,size:8,font:fb}));
+    y-=rh};
+  cab();
+  rows.forEach(r=>{
+    if(y-rh<M+16)cab();
+    if(r.g){pg.drawText(pdfTxt(r.g),{x:M+3,y:y-rh+7,size:8.5,font:fb,color:verde});pg.drawLine({start:{x:M,y:y-rh+3},end:{x:M+wL+wU+wC*cols.length,y:y-rh+3},thickness:.5,color:verde});y-=rh;return}
+    const x=r.x;
+    pg.drawText(pdfTxt(x[1]),{x:M+3,y:y-rh+7,size:8,font:f});
+    pg.drawText(pdfTxt(x[2]||''),{x:M+wL+3,y:y-rh+7,size:7,font:f,color:gris});
+    cols.forEach((c,i)=>{const v=c.v[x[0]];if(v!==undefined)pg.drawText(pdfTxt(v),{x:M+wL+wU+i*wC+3,y:y-rh+7,size:8,font:i===cols.length-1?fb:f})});
+    pg.drawLine({start:{x:M,y:y-rh+3},end:{x:M+wL+wU+wC*cols.length,y:y-rh+3},thickness:.25,color:rgb(.85,.85,.85)});
+    y-=rh});
+  doc.getPages().forEach((g,i,a)=>g.drawText(pdfTxt(`Pase HD · página ${i+1} de ${a.length}`),{x:W-M-95,y:M-10,size:7,font:f,color:gris}));
+  return doc.save();
+}
 async function openResultados(exp){
   const p=await get('patients',exp);if(!p)return;
   let L=labsNorm(p.labs),fecha=todayStr(),tab='cap';
@@ -2366,7 +2398,7 @@ async function openResultados(exp){
       if(!cols.length){body.innerHTML='<p class="mu">Aún no hay resultados capturados.</p>';return}
       let h=`<div style="overflow:auto"><table class="lbt"><tr><th></th>${cols.map(c=>`<th>${labFec(c.f)}</th>`).join('')}</tr>`;
       LABG.forEach(g=>{const rows=g[1].filter(x=>cols.some(c=>c.v[x[0]]!==undefined));if(!rows.length)return;h+=`<tr><th colspan="${cols.length+1}" class="lbg">${esc(g[0])}</th></tr>`;rows.forEach(x=>{h+=`<tr><th>${esc(x[1])}</th>${cols.map(c=>`<td>${esc(c.v[x[0]]===undefined?'':c.v[x[0]])}</td>`).join('')}</tr>`})});
-      body.innerHTML=h+'</table></div><p class="mu">Se muestran las últimas 8 fechas.</p>';return}
+      body.innerHTML=h+'</table></div><p class="mu">Se muestran las últimas 8 fechas.</p><div class="row" style="align-items:end;margin-top:8px"><label class="fcl">Fechas en el PDF<select id="lb-pdfn"><option>4</option><option>6</option><option selected>8</option><option>10</option></select></label><button type="button" class="cp2" id="lb-pdf">📄 PDF para el nefrólogo</button></div>';return}
     const cur=L.find(x=>x.f===fecha),v=cur?cur.v:{};
     let h=`<div class="fcr"><label class="fcl">Fecha de toma<span style="display:flex;gap:6px">${fIn('id="lb-f"',fecha)}<button type="button" class="btn sec" id="lb-hoy" style="margin:0;padding:6px 10px">Hoy</button></span></label>${L.length?`<label class="fcl">Fechas capturadas<select id="lb-sel"><option value="">—</option>${L.slice().reverse().map(x=>`<option value="${x.f}">${labFec(x.f)}</option>`).join('')}</select></label>`:''}</div><p class="mu">${cur?'Esta fecha ya tiene resultados: se edita.':'Fecha nueva.'} Solo llena lo que se pidió. La urea calcula el BUN sola (urea ÷ 2.14).</p>`;
     h+=`<details class="box"><summary><b>🤖 Pegar resultados de una IA</b></summary><p class="mu">Manda el reporte a tu IA con las instrucciones y pega aquí lo que te devuelva. Se llenan los campos para que los revises; no se guarda hasta que toques Guardar.</p><textarea id="lb-ia" rows="6" placeholder="Fecha: 20/11/2026&#10;Hemoglobina: 11.2&#10;Creatinina: 8.4" style="width:100%;box-sizing:border-box"></textarea><div style="margin-top:6px"><button type="button" class="btn" id="lb-iago">Llenar campos</button> <button type="button" class="btn sec" id="lb-iacp">Copiar instrucciones para la IA</button></div><p class="mu" id="lb-iamsg"></p></details>`;
@@ -2383,6 +2415,7 @@ async function openResultados(exp){
   const collect=()=>{const v={};body.querySelectorAll('[data-lb]').forEach(i=>{const t=i.value.trim();if(t)v[i.dataset.lb]=t});return v};
   const persist=async()=>{const c=await get('patients',exp);c.labs=L;c.pu=now();c.updatedAt=now();await put('patients',c)};
   sh.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
+    if(b.id==='lb-pdf'){(async()=>{try{toast('Generando PDF…');const nn=+((sh.querySelector('#lb-pdfn')||{}).value)||8;const bytes=await labsPdf(p,L,nn);await rxShare(bytes,'Laboratorios_'+String(p.expediente).replace(/[^\w-]/g,'')+'_'+todayStr()+'.pdf')}catch(err){logErr('pdf labs',err);toast('No se pudo generar el PDF: '+((err&&err.message)||err))}})();return}
     if(b.dataset.lt){tab=b.dataset.lt;sh.querySelectorAll('[data-lt]').forEach(x=>x.classList.toggle('on',x===b));draw();return}
     if(b.id==='lb-iacp'){const ok=await copyText(labPrompt());toast(ok?'Instrucciones copiadas. Pégalas en tu IA junto con el reporte':'No se pudo copiar');return}
     if(b.id==='lb-iago'){const r=labParse(body.querySelector('#lb-ia').value);const n=Object.keys(r.v).length;
