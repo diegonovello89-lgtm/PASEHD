@@ -299,7 +299,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.74';
+const VERSION='11.75';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -793,6 +793,11 @@ async function renderResp(){
     <div class="tags" style="margin:8px 0"><button class="tg ${sy.syncNames?'on':''}" data-sn="${sy.syncNames?'0':'1'}">Sincronizar nombres: ${sy.syncNames?'Sí':'No'}</button><button class="tg ${sy.syncPhotos?'on':''}" data-sp="${sy.syncPhotos?'0':'1'}">Sincronizar fotos: ${sy.syncPhotos?'Sí':'No'}</button></div>
     <p>El interruptor de nombres solo controla el campo Nombre. Los comentarios, la nota pegada, los pendientes y las etiquetas se sincronizan tal como los escribas (si pegas notas con el nombre completo del paciente, se suben así). Al volver a activar los nombres se recuperan los de la nube.</p>
     <p>Las fotos de la hoja de signos se suben a tu cuenta de Firebase y se bajan en tus otros dispositivos; se borran a los ${DIAS_FOTO} días también en la nube. Si la hoja trae el nombre del paciente, quedará en la foto. En datos del celular, apaga las fotos.</p>
+    <details class="box" style="margin:8px 0"><summary><b>👥 Cuenta compartida</b>${sy.owner?' <span class="mu">(activa)</span>':''}</summary>
+      <p class="hint">Tu ID de usuario (el otro médico lo necesita para ver tu sala): <b style="word-break:break-all;user-select:all">${esc(sy.uid)}</b> <button class="btn sec" id="sy-uid-copy" style="margin:4px 0">Copiar mi ID</button></p>
+      <p class="hint">${sy.owner?'Estás usando los datos de la cuenta <b style="word-break:break-all">'+esc(sy.owner)+'</b>.':'Si otro médico te dio su ID, escríbelo aquí para trabajar con su sala en vez de la tuya (necesita que él haya autorizado tu cuenta en Firebase).'}</p>
+      <input id="sy-owner" placeholder="ID de usuario del dueño" autocapitalize="none" autocorrect="off" value="${esc(sy.owner||'')}"><div class="tags" style="margin:6px 0"><button class="btn" id="sy-own-save" style="margin:0">Usar esa cuenta</button>${sy.owner?'<button class="btn sec" id="sy-own-clear" style="margin:0">Volver a mi cuenta</button>':''}</div>
+    </details>
     <button class="btn" id="sy-now">Sincronizar ahora</button><button class="btn sec" id="sy-out">Cerrar sesión</button>`;
   $('#main').innerHTML=`<div class="top"><div class="datebar"><div class="d">Ajustes y respaldo</div></div></div>
   <div class="box"><b>⌨️ Atajos de teclado</b><p>Nota rápida, copiar nota, labs, receta, expediente y más con Alt + una letra.</p><button class="btn sec" id="atj-btn">Ver atajos</button></div>
@@ -2559,6 +2564,12 @@ document.addEventListener('click',async ev=>{
     try{await SYNC.login(m,p)}catch(err){msg.textContent=err.message}
     return}
   if(t.id==='sy-out'){if(confirm('¿Cerrar sesión? Tus datos se quedan en este dispositivo.')){await SYNC.logout();render()}return}
+  if(t.id==='sy-uid-copy'){const id=SYNC.state().uid||'';try{await navigator.clipboard.writeText(id);toast('ID copiado')}catch(err){prompt('Copia tu ID:',id)}return}
+  if(t.id==='sy-own-save'||t.id==='sy-own-clear'){
+    const v=t.id==='sy-own-clear'?'':($('#sy-owner').value||'').trim();
+    const n=(await all('patients')).filter(p=>!p.deleted).length;
+    if(!confirm(v?'Vas a trabajar con los datos de esa cuenta.'+(n?' Este dispositivo ya tiene '+n+' paciente(s) guardados: se mezclarán con los de esa sala.':'')+' ¿Continuar?':'¿Volver a usar los datos de tu propia cuenta? Los pacientes de la otra sala que bajaste se quedan en este dispositivo.'))return;
+    try{await SYNC.setOwner(v);toast(v?'Usando la cuenta compartida':'Usando tu cuenta');render()}catch(err){toast(err.message||String(err))}return}
   if(t.id==='sy-now'){await SYNC.syncNow();toast('Sincronizando…');render();return}
   const sn=t.closest('[data-sn]');if(sn){await SYNC.setNames(sn.dataset.sn==='1');render();return}
   const sp=t.closest('[data-sp]');if(sp){await SYNC.setPhotos(sp.dataset.sp==='1');render();return}
@@ -2599,7 +2610,7 @@ const SYNC=(()=>{
   const cfgOk=()=>{try{const c=window.FIREBASE_CONFIG;return !!(c&&c.apiKey&&c.projectId&&!/PEGA_AQUI/.test(JSON.stringify(c)))}catch(e){return false}};
   const typing=()=>{const a=document.activeElement;return !!(a&&/^(sy-|s-q$)/.test(a.id||''))};
   const changed=()=>{clearTimeout(changed.t);changed.t=setTimeout(()=>{try{if(S.view==='resp'&&!sheetEl&&!typing())render().catch(()=>{})}catch(e){}},200)};
-  const ref=(coll,id)=>{const c=st.fs.collection('users').doc(st.uid).collection(coll);return id==null?c:c.doc(coll==='meta'?id:encodeURIComponent(id))};
+  const ref=(coll,id)=>{const c=st.fs.collection('users').doc(st.owner||st.uid).collection(coll);return id==null?c:c.doc(coll==='meta'?id:encodeURIComponent(id))};
   const enq=fn=>{st.chain=st.chain.then(fn).catch(e=>logErr('sync',e));return st.chain};
   const fail=(err,n=1)=>{if(err&&err.code==='permission-denied')st.denied+=n;else logErr('subir',err)};
 
@@ -2792,8 +2803,8 @@ const SYNC=(()=>{
     st.auth.onAuthStateChanged(async u=>{
       try{
         if(u){const m=await get('meta','syncnames');st.syncNames=!(m&&m.v===false);
-          const m2=await get('meta','syncphotos2');st.syncPhotos=!!(m2&&m2.v===true);st.uid=u.uid;st.email=u.email||'';st.status='on';listen()}
-        else{unlisten();st.uid=null;st.email='';st.status='out'}
+          const m2=await get('meta','syncphotos2');st.syncPhotos=!!(m2&&m2.v===true);const m3=await get('meta','syncowner');st.owner=(m3&&/^[A-Za-z0-9]{20,40}$/.test(String(m3.v||'')))?m3.v:'';st.uid=u.uid;st.email=u.email||'';st.status='on';listen()}
+        else{unlisten();st.uid=null;st.owner='';st.email='';st.status='out'}
       }catch(e){logErr('sesión',e)}
       changed();
     });
@@ -2818,7 +2829,10 @@ const SYNC=(()=>{
     changed();
   }
   const syncNow=()=>{if(!st.uid)return Promise.resolve();listen();return enq(()=>pushAll())};
-  return {_t:{itemsFor,applyRemote},push,pushPhoto,dropPhoto,init,login,logout,setNames,setPhotos,syncNow,state:()=>st};
+  // Cuenta compartida: lee y escribe los datos de otra cuenta (la reglas de Firestore deben permitirlo). '' = usar la propia
+  const setOwner=async v=>{v=String(v||'').trim();if(v&&!/^[A-Za-z0-9]{20,40}$/.test(v))throw new Error('El ID de usuario no parece válido');
+    if(v===st.uid)v='';await put('meta',{k:'syncowner',v},{nosync:true});unlisten();st.owner=v;st.err='';changed();if(st.uid)listen()};
+  return {_t:{itemsFor,applyRemote},push,pushPhoto,dropPhoto,init,login,logout,setNames,setPhotos,syncNow,setOwner,state:()=>st};
 })();
 
 /* ---------- Inicio ---------- */
