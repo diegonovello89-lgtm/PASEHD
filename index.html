@@ -55,7 +55,7 @@ button{cursor:pointer;border:0;background:none}
 .chip.ev{background:var(--ac2);font-weight:600}
 .tags{display:flex;flex-wrap:wrap;gap:8px}
 .tg{padding:9px 13px;border-radius:20px;border:1px solid var(--bd);background:var(--card);font-size:14px}
-.tg.on{background:var(--ac);color:var(--onac);border-color:var(--ac);font-weight:700}
+.tg.on{background:var(--ac);color:var(--onac);border-color:var(--ac);font-weight:700}.turnos{display:flex;gap:6px;align-items:center;margin:4px 0 6px}.turnos .tg{flex:1;padding:6px 4px;font-size:13px;min-height:34px}
 .fcg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.fcl{display:flex;flex-direction:column;font-size:12px;gap:3px}.fcl input,.fcl select{min-width:0}
 .fcr{display:flex;gap:6px;margin:6px 0;align-items:center;flex-wrap:wrap}.fcr input,.fcr select{min-width:0}.fcm{border:1px solid var(--bd);border-radius:10px;padding:6px 8px;margin:8px 0}.fcm.no{opacity:.65}
 .lbr{max-width:560px}.fcl input[type=date],.fcl select{min-height:44px;border:1px solid var(--bd);border-radius:12px;padding:6px 10px;background:var(--card);color:var(--tx);font:inherit;box-sizing:border-box}.dti{min-height:44px;border:1px solid var(--bd);border-radius:12px;padding:6px 10px;background:var(--card);color:var(--tx);font:inherit;width:130px;box-sizing:border-box}.lbt .dti{min-height:38px;width:104px}.pr .btn.sec,#main .pg .hd .btn.sec[id^=sg-]{padding:8px 12px;font-size:14px;min-height:0}
@@ -299,7 +299,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.75';
+const VERSION='11.76';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -1100,6 +1100,7 @@ async function openEntry(id){
   const sh=openSheet(`
     <div class="sh-sticky">
     <div class="sh-head visit-head"><div class="visit-identity"><input id="e-nom" class="nm-in" placeholder="Nombre del paciente" value="${esc(pat.nombre)}"><div class="ex">${e.temp?`<span class="expn"><input id="e-expn" placeholder="Expediente" autocomplete="off" inputmode="text"><button type="button" id="e-expgo">Asignar</button></span>`:`Exp. ${esc(e.expediente)} <button type="button" class="cpx" id="e-cpexp">Copiar ${esc(expFull(e.expediente))}</button>`} · ${esc(fmtFecha(e.fecha))}</div></div><div class="visit-actions"><div class="visit-switch"><button type="button" class="ib" id="e-prev" aria-label="Paciente anterior" title="Paciente anterior" ${prevId?'':'disabled'}>‹</button><span class="visit-counter">${idx+1}/${vecinos.length}</span><button type="button" class="ib" id="e-next" aria-label="Paciente siguiente" title="Paciente siguiente" ${nextId?'':'disabled'}>›</button></div><button type="button" class="visit-done" data-close tabindex="-1" aria-label="Cerrar valoración">Listo</button></div><span class="sv" id="e-sv"></span></div>
+      <div class="turnos" id="e-turs" role="group" aria-label="Turno"><span class="mu">Turno</span>${TURNOS.map(t=>`<button type="button" class="tg${t===e.turno?' on':''}" data-tu="${t}">T${t}</button>`).join('')}</div>
       <div class="stabs2"><button type="button" data-st="pase">Pase</button><button type="button" data-st="nota">Nota rápida</button><button type="button" class="notabtn" id="e-nota"></button></div></div>
     <div class="sp" data-pn="pase">
     <div class="evtop"><div class="tags" id="e-tags"></div></div>
@@ -1477,7 +1478,9 @@ async function openEntry(id){
     e.tags=e.tags.includes(g)?e.tags.filter(x=>x!==g):[...e.tags,g];
     await flush().catch(()=>{});drawTags();
   });
-  q('#e-tur').onchange=async ev=>{const v=+ev.target.value;ev.target.blur();e.turno=v;S.turno=v;lsSet('turno',v);drawNR();await flush().catch(()=>{})};
+  const drawTur=()=>sh.querySelectorAll('#e-turs [data-tu]').forEach(x=>x.classList.toggle('on',+x.dataset.tu===+e.turno));
+  q('#e-tur').onchange=async ev=>{const v=+ev.target.value;ev.target.blur();e.turno=v;S.turno=v;lsSet('turno',v);drawTur();drawNR();await flush().catch(()=>{})};
+  q('#e-turs').onclick=ev=>{const b=ev.target.closest('[data-tu]');if(!b||+b.dataset.tu===+e.turno)return;const sel=q('#e-tur');sel.value=b.dataset.tu;sel.onchange({target:sel})};
   const drawNota=()=>{const b=q('#e-nota');b.className='notabtn'+(e.nota?' ok':'');b.textContent=e.nota?'✓ Nota hecha':'○ Nota pendiente'};
   q('#e-nota').onclick=async()=>{e.nota=!e.nota;drawNota();if(e.nota&&(pat.plantilla||'').trim())await ncKeep();await flush().catch(()=>{})};drawNota();
   const drawPend=()=>{
@@ -1516,7 +1519,7 @@ async function openEntry(id){
       if(r.fotos)e.fotos=r.fotos;
       savedSig=sig();
       if(sheetEl!==sh)return;
-      drawNota();drawTags();q('#e-tur').value=String(e.turno);
+      drawNota();drawTags();q('#e-tur').value=String(e.turno);drawTur();
       const fo=document.activeElement;
       if(fo!==q('#e-com')){q('#e-com').value=r.comentario||'';e.comentario=r.comentario||''}
       if(typeof r.notaTxt==='string')e.notaTxt=r.notaTxt;
