@@ -299,7 +299,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.78';
+const VERSION='11.79';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -1922,11 +1922,14 @@ function atajo(ev){
 const scan={buf:'',t:0,fast:true};
 const scanDigits=x=>String(x||'').replace(/\D/g,'').replace(/^0+/,'');
 async function scanBuscar(code){
-  const c=normExp(code),pats=(await all('patients')).filter(p=>!p.deleted);
-  const dc=scanDigits(c);
-  const p=pats.find(x=>normExp(x.expediente)===c)||(dc&&pats.find(x=>scanDigits(x.expediente)===dc))||(c.length>=4&&pats.find(x=>c.includes(normExp(x.expediente))||normExp(x.expediente).includes(c)));
-  if(!p){toast('Código leído: '+c+' · no coincide con ningún expediente',5000);return}
-  toast('Abriendo '+(p.nombre||p.expediente));await pickPatient(p.expediente)}
+  // el código de la hoja trae el expediente completo (RL0197, LE0123, BR…). Aquí los RL del prefijo por defecto se guardan solo con el número
+  const c=normExp(code),pf=expPref().toUpperCase(),canon=(pf&&c.startsWith(pf)&&/^\d+$/.test(c.slice(pf.length)))?c.slice(pf.length):c;
+  const pats=(await all('patients')).filter(p=>!p.deleted);
+  let p=pats.find(x=>normExp(x.expediente)===canon||expFull(x.expediente)===c);
+  if(!p&&/^\d+$/.test(c)){const dc=scanDigits(c);p=pats.find(x=>/^\d+$/.test(normExp(x.expediente))&&scanDigits(x.expediente)===dc)}
+  if(p){toast('Abriendo '+(p.nombre||p.expediente));await pickPatient(p.expediente);return}
+  if(/^[A-Z]{1,4}\d{2,6}$/.test(c)){toast('Paciente nuevo: '+c,4000);openAdd({exp:canon});return}
+  toast('Código leído: '+c+' · no coincide con ningún expediente',5000)}
 // ---- Escáner con la cámara (código de barras Code 39 de la hoja = expediente). Carga vendor/zxing.min.js solo al tocar 📷
 function loadZX(){return new Promise((res,rej)=>{if(window.ZXing)return res(window.ZXing);const sc=document.createElement('script');sc.src='vendor/zxing.min.js';sc.onload=()=>window.ZXing?res(window.ZXing):rej(new Error('zxing vacío'));sc.onerror=()=>rej(new Error('No se encontró vendor/zxing.min.js'));document.head.appendChild(sc)})}
 /*SCANDEC-START*/
