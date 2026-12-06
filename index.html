@@ -165,7 +165,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 .visit-head .sv{position:absolute;right:12px;top:100%;font-size:10px}
 .visit-notes .row{margin-top:8px}
 @media(max-width:365px){.visit-identity .nm-in{font-size:15px!important}.visit-switch .ib{width:27px;min-width:27px}.visit-actions{gap:3px}}
-.sbar{margin-top:8px;position:relative}.sbar input{padding:9px 46px 9px 12px;font-size:15px}#s-scan{position:absolute;right:4px;top:3px;width:38px;height:38px;border:0;background:transparent;font-size:20px;padding:0;cursor:pointer}#scanov{position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}#scanov video{width:100%;max-height:72vh;object-fit:cover;background:#111}#scanov .sg{position:absolute;left:8%;right:8%;top:50%;height:2px;background:rgba(255,80,80,.8)}#scanov p{margin:10px 16px;text-align:center;font-size:14px}#scanov button{padding:12px 22px;border-radius:12px;border:0;font-size:16px;background:#fff;color:#000;margin:6px}
+.sbar{margin-top:8px;position:relative}.sbar input{padding:9px 46px 9px 12px;font-size:15px}#s-scan{position:absolute;right:4px;top:3px;width:38px;height:38px;border:0;background:transparent;font-size:20px;padding:0;cursor:pointer}#scanov{position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}#scanov video{width:100%;max-height:72vh;object-fit:cover;background:#111}#scanov .sg{position:absolute;left:8%;right:8%;top:50%;height:2px;background:rgba(255,80,80,.8)}#scanov p{margin:10px 16px;text-align:center;font-size:14px}#scanov button{padding:12px 22px;border-radius:12px;border:0;font-size:16px;background:#fff;color:#000;margin:6px}#scanov .sg.ok{background:rgba(80,220,120,.95)}#scanov .sk{font-size:13px;opacity:.85;display:flex;gap:6px;align-items:center;margin:2px 0}#scanov .sk input{width:auto}#scanov .sb{display:flex;flex-wrap:wrap;justify-content:center}
 .sres{max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .sr{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;margin-top:6px;cursor:pointer;user-select:none;-webkit-user-select:none}
 .sr .sr-m{flex:1;min-width:0}
@@ -299,7 +299,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.80';
+const VERSION='11.81';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -1080,15 +1080,29 @@ async function addEntry(expRaw,nom,tur,sil,rapid=false){
   }
   const e={id:uid(),fecha:S.fecha,turno:tur,sillon:sil,expediente:exp,comentario:'',nota:false,fotos:[],tags:await tagsHeredadas(exp,S.fecha),extras:{},creado:now(),updatedAt:now()};
   await put('entries',e);S.turno=tur;lsSet('turno',tur);
-  if(!rapid){closeSheet();openEntry(e.id)}else{toast('Paciente agregado');render().catch(()=>{})}
+  if(!rapid){closeSheet();openEntry(e.id)}else{await attachScanFoto(e);toast('Paciente agregado');render().catch(()=>{})}
   return 'added';
 }
 
+// adjunta la foto tomada junto con el escaneo a la sesión de hoy de ese paciente (una sola vez, máx. 15 min)
+async function attachScanFoto(e){
+  const f=scanFoto;if(!f||!e||e.deleted)return;
+  if(Date.now()-f.t>15*60000){scanFoto=null;return}
+  if(normExp(e.expediente)!==f.exp||e.fecha!==S.fecha)return;
+  scanFoto=null;
+  try{
+    const blob=await compress(f.blob,await getFotoModo());
+    const ph={id:uid(),blob,created:now(),entry:e.id,expediente:e.expediente};
+    await put('photos',ph);if(!e.fotos)e.fotos=[];e.fotos.push(ph.id);e.updatedAt=now();await put('entries',e);
+    SYNC.pushPhoto(ph).then(r=>{if(r==='pesada')toast('Foto muy pesada: se queda solo en este dispositivo')}).catch(()=>{});
+    toast('Foto de la hoja guardada')
+  }catch(err){logErr('foto escaneo',err);toast('No se pudo guardar la foto de la hoja')}}
 async function openEntry(id){
   crumb('abre ficha');
   await settle();
   const e=await get('entries',id);if(!e)return;
   if(!e.fotos)e.fotos=[];if(!e.extras)e.extras={};if(!e.tags)e.tags=[];
+  await attachScanFoto(e);
   let pat=(await get('patients',e.expediente))||{expediente:e.expediente,nombre:'',pendientes:[],updatedAt:0,pu:0};
   // Navegación por sillón dentro de la misma fecha y turno del paciente.
   const vecinos=(await byDate(e.fecha)).filter(x=>x.turno===e.turno).sort(cmpSillon);
@@ -1937,14 +1951,15 @@ function atajo(ev){
 // ---- Lector de código de barras (USB tipo teclado): teclea el código muy rápido y termina con Enter. Funciona en cualquier pantalla sin foco en un campo de texto
 const scan={buf:'',t:0,fast:true};
 const scanDigits=x=>String(x||'').replace(/\D/g,'').replace(/^0+/,'');
-async function scanBuscar(code){
+let scanFoto=null; // foto de la hoja tomada en la misma sesión de cámara; se adjunta a la sesión del paciente al abrirla
+async function scanBuscar(code,foto){
   // el código de la hoja trae el expediente completo (RL0197, LE0123, BR…). Aquí los RL del prefijo por defecto se guardan solo con el número
   const c=normExp(code),pf=expPref().toUpperCase(),canon=(pf&&c.startsWith(pf)&&/^\d+$/.test(c.slice(pf.length)))?c.slice(pf.length):c;
   const pats=(await all('patients')).filter(p=>!p.deleted);
   let p=pats.find(x=>normExp(x.expediente)===canon||expFull(x.expediente)===c);
   if(!p&&/^\d+$/.test(c)){const dc=scanDigits(c);p=pats.find(x=>/^\d+$/.test(normExp(x.expediente))&&scanDigits(x.expediente)===dc)}
-  if(p){toast('Abriendo '+(p.nombre||p.expediente));await pickPatient(p.expediente);return}
-  if(/^[A-Z]{1,4}\d{2,6}$/.test(c)){toast('Paciente nuevo: '+c,4000);openAdd({exp:canon});return}
+  if(p){scanFoto=foto?{exp:normExp(p.expediente),blob:foto,t:Date.now()}:null;toast('Abriendo '+(p.nombre||p.expediente)+(foto?' · con foto':''));await pickPatient(p.expediente);return}
+  if(/^[A-Z]{1,4}\d{2,6}$/.test(c)){scanFoto=foto?{exp:normExp(canon),blob:foto,t:Date.now()}:null;toast('Paciente nuevo: '+c+(foto?' · con foto':''),4000);openAdd({exp:canon});return}
   toast('Código leído: '+c+' · no coincide con ningún expediente',5000)}
 // ---- Escáner con la cámara (código de barras Code 39 de la hoja = expediente). Carga vendor/zxing.min.js solo al tocar 📷
 function loadZX(){return new Promise((res,rej)=>{if(window.ZXing)return res(window.ZXing);const sc=document.createElement('script');sc.src='vendor/zxing.min.js';sc.onload=()=>window.ZXing?res(window.ZXing):rej(new Error('zxing vacío'));sc.onerror=()=>rej(new Error('No se encontró vendor/zxing.min.js'));document.head.appendChild(sc)})}
@@ -1967,9 +1982,9 @@ async function scanOpen(){
   if($('#scanov'))return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Este navegador no permite usar la cámara aquí',5000);return}
   let Z;try{Z=await loadZX()}catch(err){logErr('zxing',err);toast('Falta vendor/zxing.min.js en el repositorio',6000);return}
-  const o=document.createElement('div');o.id='scanov';o.innerHTML='<video playsinline muted autoplay></video><div class="sg"></div><p>Acerca la cámara al código de barras de la hoja hasta que ocupe al menos un tercio de la pantalla. Se detecta solo.</p><button type="button" id="scan-x">Cerrar</button>';
-  document.body.appendChild(o);o.querySelector('#scan-x').onclick=scanClose;
-  try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}
+  const o=document.createElement('div');o.id='scanov';o.innerHTML='<video playsinline muted autoplay></video><div class="sg"></div><p>Acerca la cámara al código de barras de la hoja hasta que ocupe al menos un tercio de la pantalla. Se detecta solo.</p><label class="sk"><input type="checkbox" id="scan-pf"> Después del código, pedir foto de la hoja</label><div class="sb"><button type="button" id="scan-x">Cerrar</button></div>';
+  document.body.appendChild(o);o.querySelector('#scan-x').onclick=scanClose;const pf=o.querySelector('#scan-pf');pf.checked=lsGet('scanfoto')!=='0';pf.onchange=()=>lsSet('scanfoto',pf.checked?'1':'0');
+  try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
   catch(err){scanClose();logErr('cámara',err);toast('No se pudo abrir la cámara: permite el acceso en el navegador ('+((err&&err.name)||'error')+')',6000);return}
   try{const tr=scanStream.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};if(cap.focusMode&&cap.focusMode.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(_){}
   const v=o.querySelector('video');v.srcObject=scanStream;try{await v.play()}catch(_){}
@@ -1979,11 +1994,25 @@ async function scanOpen(){
     if(!busy&&v.videoWidth){busy=true;
       try{const sc=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));cv.width=Math.round(v.videoWidth*sc);cv.height=Math.round(v.videoHeight*sc);cx.drawImage(v,0,0,cv.width,cv.height);
         const code=scanDecode(Z,cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height);
-        if(code){try{navigator.vibrate&&navigator.vibrate(60)}catch(_){}scanClose();await scanBuscar(code);return}}
+        if(code){try{navigator.vibrate&&navigator.vibrate(60)}catch(_){}
+          if(!pf.checked){scanClose();await scanBuscar(code,null);return}
+          scanPaso2(o,v,code);return}}
       catch(err){logErr('escaneo',err)}
       busy=false}
     setTimeout(tick,160)};
   tick()}
+// paso 2: código ya leído; la cámara sigue abierta para fotografiar la hoja completa
+function scanPaso2(o,v,code){
+  o.querySelector('.sg').classList.add('ok');
+  o.querySelector('p').textContent='✓ '+code+' leído. Encuadra toda la hoja de enfermería y toca Foto.';
+  const sb=o.querySelector('.sb');
+  sb.innerHTML='<button type="button" id="scan-ph">📸 Foto</button><button type="button" id="scan-no">Sin foto</button><button type="button" id="scan-x2">Cancelar</button>';
+  sb.querySelector('#scan-x2').onclick=scanClose;
+  sb.querySelector('#scan-no').onclick=async()=>{scanClose();await scanBuscar(code,null).catch(err=>logErr('escáner',err))};
+  sb.querySelector('#scan-ph').onclick=()=>{
+    const cv=document.createElement('canvas');cv.width=v.videoWidth;cv.height=v.videoHeight;
+    cv.getContext('2d').drawImage(v,0,0);
+    cv.toBlob(async b=>{scanClose();await scanBuscar(code,b||null).catch(err=>logErr('escáner',err))},'image/jpeg',.92)}}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#s-scan');if(b){ev.preventDefault();scanOpen().catch(err=>{logErr('escáner cámara',err);scanClose()})}});
 window.addEventListener('pagehide',scanClose);
 document.addEventListener('keydown',ev=>{
