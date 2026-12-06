@@ -299,7 +299,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.79';
+const VERSION='11.80';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -801,6 +801,7 @@ async function renderResp(){
     <button class="btn" id="sy-now">Sincronizar ahora</button><button class="btn sec" id="sy-out">Cerrar sesión</button>`;
   $('#main').innerHTML=`<div class="top"><div class="datebar"><div class="d">Ajustes y respaldo</div></div></div>
   <div class="box"><b>⌨️ Atajos de teclado</b><p>Nota rápida, copiar nota, labs, receta, expediente y más con Alt + una letra.</p><button class="btn sec" id="atj-btn">Ver atajos</button></div>
+  <details class="box"><summary><b>📝 Notas a HemoHL7 (marcador de Chrome)</b></summary><p>En la ficha del paciente toca <b>Copiar para HemoHL7</b> (o Alt+J): copia el expediente y la nota, y la marca como hecha. En HemoHL7, en Notas médicas, toca el marcador: busca al paciente, da Nueva, elige Diaria y pega la nota.</p><ol class="mu" style="padding-left:18px"><li>Copia el código del marcador.</li><li>En Chrome, Ctrl+Shift+O → menú ⋮ → Agregar marcador nuevo.</li><li>Nombre: Nota HD. En URL pega el código y guarda.</li></ol><p class="mu">Empieza con la versión que te deja Aceptar a ti. Cuando compruebes que la nota queda guardada como Diaria, si quieres usa la que también da Aceptar.</p><button class="btn sec" id="hn-bm0">Copiar marcador (Aceptar lo das tú)</button> <button class="btn sec" id="hn-bm1">Copiar marcador (también da Aceptar)</button></details>
   <details class="box"><summary><b>🔢 Decimales de HemoHL7</b></summary><p class="mu">Cuántos decimales acepta cada campo de la plataforma. «Copiar para HemoHL7» redondea a esto (y siempre a lo que quepa en la caja). Si un campo no te acepta decimales, ponle 0.</p>${HEMODEC_UI()}</details>
   <details class="box" data-acc="sincronizaci-n"${accOpen('sincronizaci-n')}><summary><b>Sincronización</b></summary>${syHtml}</details>
   <details class="box" data-acc="-expedientes"${accOpen('-expedientes')}><summary><b>📁 Expedientes</b></summary><p>Consulta, corrige y revisa el historial de los pacientes.</p><button class="btn sec" id="settings-archivo">Administrar expedientes</button></details>
@@ -1108,7 +1109,7 @@ async function openEntry(id){
     <div class="row"><div><label>Sillón</label><input id="e-sil" inputmode="numeric" value="${esc(e.sillon)}"></div><div style="display:flex;align-items:end;flex-wrap:wrap;gap:6px"><button type="button" class="mini" id="e-cal">🧮 Calc.</button><button type="button" class="mini" id="e-rx">🖨 Receta</button><button type="button" class="mini" id="e-lab">🧪 Labs</button><button type="button" class="mini" id="e-lres">📈 Resultados</button></div></div>
       <div id="e-hoja" style="margin:6px 0"></div><input type="file" id="e-hoja-f" accept="application/pdf,.pdf" hidden>
     <div class="box ncp"><b>Nota completa</b>
-      <div class="ncp-b"><button type="button" class="cp" id="nc-quick2">Copiar nota</button><button type="button" class="cp2" id="nc-open2">Abrir en ventana grande</button><button type="button" class="cp2" id="nc-sig2">Signos y pesos</button></div></div>
+      <div class="ncp-b"><button type="button" class="cp" id="nc-hemo2">Copiar para HemoHL7</button><button type="button" class="cp" id="nc-quick2">Copiar nota</button><button type="button" class="cp2" id="nc-open2">Abrir en ventana grande</button><button type="button" class="cp2" id="nc-sig2">Signos y pesos</button></div></div>
     <div class="box" style="margin:7px 0;padding:9px">
       <div id="ev-box" style="border:1px solid var(--bd,#d5dbe3);border-radius:10px;padding:8px 10px;margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center"><b>Eventualidades</b><span class="mu" id="ev-cnt"></span></div><div class="tags" id="ev-chips" style="margin:6px 0"></div><div id="ev-sel"></div><div class="addrow" style="margin-top:6px"><input id="ev-new" placeholder="Otra eventualidad…" autocomplete="off"><button type="button" class="tg" id="ev-add">Agregar</button></div><p class="mu" id="ev-txt" style="margin:6px 0 0"></p><button type="button" class="tg" id="ev-edit" style="margin-top:6px">Editar lista</button><div id="ev-editbox"></div></div>
       <label for="e-com"><b>Comentario de hoy</b></label>
@@ -1143,7 +1144,7 @@ async function openEntry(id){
         <div class="nrcol">
           <div class="blk"><div class="bh"><b>Nota completa</b><button type="button" class="cp" id="nc-quick">Copiar nota</button></div>
             <small class="mu">Usa la plantilla del paciente. Para revisar o editar una parte, ábrela en ventana grande.</small>
-            <div style="margin-top:6px"><button type="button" class="cp2" id="nc-open">Abrir en ventana grande</button> <button type="button" class="cp2" id="nc-del2" style="background:#b3261e!important">Borrar nota</button></div>
+            <div style="margin-top:6px"><button type="button" class="cp2" id="nc-hemo">Copiar para HemoHL7</button> <button type="button" class="cp2" id="nc-open">Abrir en ventana grande</button> <button type="button" class="cp2" id="nc-del2" style="background:#b3261e!important">Borrar nota</button></div>
             <div id="nc-hold" style="display:none"><div id="nc-body"></div></div></div>
           <div class="blk"><div class="bh"><b>Fecha, sala y turno</b><button type="button" class="cp" data-cp="enc" data-lbl="encabezado">Copiar</button></div>
             <label for="nr-sala">Sala</label><input id="nr-sala" inputmode="numeric" autocomplete="off">
@@ -1329,6 +1330,20 @@ async function openEntry(id){
   q('#nc-sig2').onclick=async()=>{const ok=await copyText(svTxt()+' '+peTxt());toast(ok?'Copiados: signos y pesos':'No se pudo copiar')};
   const ncQuick=async()=>{if(!(pat.plantilla||'').trim()){ncOpenM(q('#nc-open'));return}if(!(await signosOk()))return;const ok=await copyText(ncFull());if(ok)await ncKeep();toast(ok?'Copiada la nota completa':'No se pudo copiar')};
   q('#nc-quick').onclick=ncQuick;q('#nc-quick2').onclick=ncQuick;
+  // Expediente + nota en un solo portapapeles para el marcador «Nota a HemoHL7»; marca la nota como hecha
+  const ncHemo=async()=>{
+    if(e.temp){toast('Primero asigna el expediente');return}
+    if(!(pat.plantilla||'').trim()){ncOpenM(q('#nc-open'));return}
+    if(!(await signosOk()))return;
+    const nota=ncFull().trim();
+    if(nota.length>4000&&!(await askUI('La nota tiene '+nota.length+' caracteres y HemoHL7 acepta 4000. El marcador no la va a pegar.\n\n¿Copiarla de todos modos?','Copiar así','Revisar')))return;
+    const ok=await copyText(expFull(e.expediente)+'|||'+nota);
+    if(!ok){toast('No se pudo copiar');return}
+    await ncKeep();
+    if(!e.nota){e.nota=true;drawNota()}
+    await flush().catch(()=>{});
+    toast('Copiado '+expFull(e.expediente)+' + nota ('+nota.length+' car.). En HemoHL7 toca el marcador',4000)};
+  q('#nc-hemo').onclick=ncHemo;q('#nc-hemo2').onclick=ncHemo;
   $('#ncm-copy').onclick=async()=>{if(!(await signosOk()))return;const ok=await copyText(ncFull());if(ok)await ncKeep();toast(ok?'Copiada la nota completa':'No se pudo copiar')};
   $('#ncm-x').onclick=ncCloseM;
   ncBody.addEventListener('input',grow);
@@ -1895,7 +1910,7 @@ async function focusSearch(){
   const i=$('#s-q');if(!i)return;i.focus();i.select();sKeepSave();window.scrollTo(0,0)}
 
 /* ---------- Atajos de teclado (Alt + letra) ---------- */
-const ATAJOS=[['Alt+N','Nota rápida (pestaña)'],['Alt+P','Pestaña Pase'],['Alt+C','Copiar nota'],['Alt+V','Abrir la nota en ventana grande'],['Alt+H','Marcar / desmarcar «Nota hecha»'],['Alt+O','Ir al comentario de la sesión'],['Alt+L','Resultados de laboratorio (captura)'],['Alt+S','Solicitud de laboratorios'],['Alt+R','Receta'],['Alt+X','Editar expediente y ficha'],['Alt+,  /  Alt+.','Paciente anterior / siguiente'],['Alt+1 / 2 / 3','Turno 1 / 2 / 3 en la lista de Pase'],['Alt+A','Ver esta lista'],['Ctrl+K  o  /','Buscar paciente'],['Esc','Cerrar la ventana abierta']];
+const ATAJOS=[['Alt+N','Nota rápida (pestaña)'],['Alt+P','Pestaña Pase'],['Alt+C','Copiar nota'],['Alt+J','Copiar para HemoHL7 (expediente + nota, la marca como hecha)'],['Alt+V','Abrir la nota en ventana grande'],['Alt+H','Marcar / desmarcar «Nota hecha»'],['Alt+O','Ir al comentario de la sesión'],['Alt+L','Resultados de laboratorio (captura)'],['Alt+S','Solicitud de laboratorios'],['Alt+R','Receta'],['Alt+X','Editar expediente y ficha'],['Alt+,  /  Alt+.','Paciente anterior / siguiente'],['Alt+1 / 2 / 3','Turno 1 / 2 / 3 en la lista de Pase'],['Alt+A','Ver esta lista'],['Ctrl+K  o  /','Buscar paciente'],['Esc','Cerrar la ventana abierta']];
 function openAtajos(){openSheet(`<div class="sh-head"><b>⌨️ Atajos de teclado</b><button data-close>Cerrar</button></div><p class="mu">Funcionan con el teclado de la computadora. Los de la sesión necesitan tener un paciente abierto.</p><table class="lbt">${ATAJOS.map(a=>`<tr><th style="white-space:nowrap">${esc(a[0])}</th><td>${esc(a[1])}</td></tr>`).join('')}</table>`)}
 function atajo(ev){
   if(!ev.altKey||ev.ctrlKey||ev.metaKey||ev.shiftKey)return false;
@@ -1905,6 +1920,7 @@ function atajo(ev){
   if(c==='KeyN')r=go('[data-st="nota"]');
   else if(c==='KeyP')r=go('[data-st="pase"]');
   else if(c==='KeyC')r=go('#nc-quick2,#nc-quick,#nc-copy');
+  else if(c==='KeyJ')r=go('#nc-hemo2,#nc-hemo');
   else if(c==='KeyV')r=go('#nc-open2,#nc-open');
   else if(c==='KeyH')r=go('#e-nota');
   else if(c==='KeyO'){const e=vis('#e-com');if(e){e.focus();r=true}}
@@ -2282,6 +2298,8 @@ const LABN={};LABG.forEach(g=>g[1].forEach(x=>{LABN[x[0]]=x}));
 const HEMO={hb:'DBAE25',eri:'DBAE24',hto:'DBAE26',vcm:'DBAE27',hcm:'DBAE28',chcm:'DBAE29',plq:'DBAE35',leu:'DBAE23',mon:'DBAE32',eos:'DBAE33',seg:'DBAE30',lin:'DBAE31',tp:'DBAE18',tpt:'DBAE19',glu:'DBAE9',bun:'DBAE1',cre:'DBAE3',aur:'DBAE10',alb:'DBAE11',tgo:'DBAE16',tgp:'DBAE17',fa:'DBAE20',ca:'DBAE6',p:'DBAE7',cl:'DBAE39',na:'DBAE4',k:'DBAE5',col:'DBAE12',tg:'DBAE15',hdl:'DBAE13',ldl:'DBAE14',prot:'DBAE40',co2:'DBAE21',pth:'DBAE22',ferr:'DBAE36',trf:'DBAE41',sat:'DBAE37',ktv:'TIWDBADVEDIT1',urr:'TIWDBADVEDIT2'};
 const HEMOS={hbs:'DBCB1',hcv:'DBCB2',hiv:'DBCB3'};
 const HEMO_BM=`javascript:(async()=>{const top=window;const fnd=w=>{try{if(w.document.getElementById('DBAE3'))return w}catch(e){}try{for(let i=0;i<w.frames.length;i++){const r=fnd(w.frames[i]);if(r)return r}}catch(e){}return null};const msg=(t,bad)=>{try{const d=top.document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;z-index:99999;left:12px;right:12px;top:12px;text-align:center;padding:12px 18px;border-radius:10px;font:14px Arial;color:white;box-shadow:0 4px 14px rgba(0,0,0,.4);background:'+(bad?'rgb(179,38,30)':'rgb(11,122,90)');top.document.body.appendChild(d);setTimeout(()=>d.remove(),9000)}catch(e){alert(t)}};let tx='';try{tx=await navigator.clipboard.readText()}catch(e){}const ps=s=>{try{const o=JSON.parse(s);return o&&o.k==='pasehd-labs'?o:null}catch(e){return null}};let d=ps(tx);if(!d){d=ps(prompt('Pega aquí los valores copiados de Pase HD'))}if(!d){msg('No encontré valores de Pase HD. En la app toca Copiar para HemoHL7.',1);return}const w=fnd(top);if(!w){msg('No veo los campos de laboratorio. Abre la pantalla de labs y toca Nueva.',1);return}const D=w.document;let n=0;const sk=[];const ev=(el,t)=>el.dispatchEvent(new w.Event(t,{bubbles:true}));for(const id in d.d){const el=D.getElementById(id);const v=String(d.d[id]);if(!el){sk.push(id);continue}if(el.tagName==='SELECT'){el.value=v;ev(el,'change');ev(el,'blur')}else{if(el.maxLength>0&&v.length>el.maxLength){sk.push(id+' muy largo');continue}el.value=v;ev(el,'input');ev(el,'blur');try{if(w.containsName&&!w.containsName(id))w.ChangedControls+=id+','}catch(e){}}n++}let fm='';{const h=D.getElementById('DBDATE1_INPUT');if(d.f&&h&&h.value!==d.f)fm=' OJO: elige a mano en el calendario la fecha '+d.f+' (la plataforma tiene '+h.value+').'}msg('Listo: '+n+' campos llenados. Revisa y toca Aceptar.'+fm+(sk.length?' No se pudo: '+sk.join(', '):''),sk.length>0||fm!=='')})();`;
+/* Marcador «Nota HD»: lee «EXPEDIENTE|||nota» del portapapeles; HemoHL7 (IntraWeb) solo toma los campos con su copia oculta llena y StateChanged */
+const HEMO_NOTA_BM=auto=>String.raw`javascript:(async()=>{const AUTO=AUTOVAL;const W=()=>window.frames[0]||window,D=()=>W().document,S=ms=>new Promise(r=>setTimeout(r,ms)),q=n=>D().getElementsByName(n)[0],set=(n,v)=>{D().querySelectorAll('[name="'+n+'"]').forEach(e=>e.value=v);const c=W()[n+'IWCL'];if(c)c.StateChanged=true;q(n).dispatchEvent(new Event('change',{bubbles:true}))},until=async(f,ms=10000)=>{for(let i=0;i<ms/200;i++){try{if(f())return true}catch(e){}await S(200)}return false},nm=()=>((D().getElementById('IWLABEL25')||{}).textContent||'').trim(),ae=()=>D().getElementById('AE1').value.trim().toUpperCase();let t;try{t=await navigator.clipboard.readText()}catch(e){alert('Chrome no dejó leer el portapapeles');return}const k=t.indexOf('|||'),exp=(k<0?t:t.slice(0,k)).trim().toUpperCase(),nota=(k<0?'':t.slice(k+3)).trim();if(!/^[A-Z]{0,3}\d{1,6}$/.test(exp)){alert('No parece expediente: '+exp.slice(0,20));return}if(nota.length>4000){alert('La nota tiene '+nota.length+' caracteres (máximo 4000)');return}if(!q('AE1')){alert('Abre Notas médicas en HemoHL7');return}if(!(ae()===exp&&nm().length>1)){D().getElementById('IWLABEL25').textContent='';set('AE1',exp);q('SELECPAC').click();if(!await until(()=>nm().length>1&&ae()===exp)){alert('HemoHL7 no cargó el expediente '+exp);return}}if(!nota)return;if(!await until(()=>!q('NUEVA').disabled)){alert('No se habilitó Nueva');return}q('NUEVA').click();if(!await until(()=>!D().querySelector('select[name=TIPOCB]').disabled&&!D().querySelector('textarea[name=IWDBMEMO1]').readOnly&&q('NUEVA').disabled)){alert('No se abrió la nota nueva');return}set('TIPOCB','2');set('IWDBMEMO1',nota);await S(300);q('REVISARTAMANIO').click();await S(800);if(AUTO)q('ACEPTAR').click();})();`.replace('AUTOVAL',auto?'true':'false');
 /* Formato por campo de HemoHL7: largo máximo de cada caja y decimales que admite */
 const HEMOML={DBAE1:4,DBAE2:4,DBAE3:4,DBAE4:5,DBAE5:4,DBAE39:5,DBAE6:4,DBAE7:4,DBAE8:3,DBAE9:3,DBAE40:5,DBAE10:4,DBAE11:3,DBAE12:3,DBAE13:3,DBAE14:3,DBAE15:4,DBAE16:4,DBAE17:4,DBAE18:3,DBAE19:3,DBAE20:3,DBAE21:2,DBAE22:4,DBAE23:5,DBAE24:5,DBAE25:4,DBAE26:4,DBAE27:3,DBAE28:4,DBAE29:4,DBAE30:4,DBAE31:4,DBAE32:4,DBAE33:4,DBAE34:4,DBAE35:5,DBAE36:4,DBAE41:3,DBAE37:2};
 const HEMOD0={bun:1,cre:1,k:1,cl:1,ca:1,p:1,aur:1,alb:1,prot:1,leu:1,eri:1,hto:1,hb:1,hcm:1,chcm:1,seg:1,lin:1,mon:1,eos:1,ktv:2,urr:1,glu:0,col:0,hdl:0,ldl:0,tg:0,vcm:0,plq:0,ferr:0,sat:0,na:0,tgo:0,tgp:0,fa:0,tp:0,tpt:0,co2:0,pth:0,trf:0};
@@ -2573,6 +2591,7 @@ document.addEventListener('click',async ev=>{
   if(t.id==='sg-ini'){openLabIni();return}
   if(t.id==='sg-cal'){openLabCal();return}
   if(t.id==='atj-btn'){openAtajos();return}
+  if(t.id==='hn-bm0'||t.id==='hn-bm1'){const ok=await copyText(HEMO_NOTA_BM(t.id==='hn-bm1'));toast(ok?'Código copiado. Pégalo como URL de un marcador':'No se pudo copiar');return}
   const lbp=t.closest('[data-labp]');if(lbp){await labsPrint(lbp.dataset.labp);return}
   if(t.closest('[data-hojasp]')){hojasPrint();return}
   if(t.id==='hj-pick'){$('#hj-files').click();return}
