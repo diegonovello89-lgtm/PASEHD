@@ -299,7 +299,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.81';
+const VERSION='11.83';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -1165,7 +1165,7 @@ async function openEntry(id){
             <div class="pv" id="nr-enctxt"></div>
             <div style="margin-top:6px"><button type="button" class="cp2" data-cp="fecha" data-lbl="fecha">Copiar solo la fecha</button></div></div>
           <div class="blk"><div class="bh"><b>Signos vitales y pesos</b><button type="button" class="cp" data-cp="svpe" data-lbl="signos y pesos">Copiar</button></div>
-            <div class="row3" style="margin-top:6px"><div><label for="nr-hd">No. de HD</label><input id="nr-hd" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="p. ej. 343"></div></div>
+            <div class="row3" style="margin-top:6px"><div><label for="nr-hd">No. de HD</label><input id="nr-hd" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="p. ej. 343"></div><div><label for="nr-maq">No. de máquina</label><input id="nr-maq" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="p. ej. 12"></div></div>
             <div class="row3" style="margin-top:6px"><div><label for="nr-seco">Peso seco</label><input id="nr-seco" inputmode="decimal" autocomplete="off"></div><div><label for="nr-ing">Al ingreso</label><input id="nr-ing" inputmode="decimal" autocomplete="off"></div><div><label for="nr-gan">Peso ganado</label><input id="nr-gan" inputmode="decimal" autocomplete="off"></div></div>
             <div class="pv" id="nr-petxt"></div>
             <div style="margin-top:8px"></div>
@@ -1202,14 +1202,15 @@ async function openEntry(id){
   const val=id=>q(id).value.trim();
   const num=x=>{const n=parseFloat(String(x).replace(',','.'));return isNaN(n)?null:n};
   const fechaTxt=()=>String(e.fecha||'').split('-').reverse().join('/');
-  const encTxt=()=>`NOTA DIARIA             ${fechaTxt()}              SALA ${val('#nr-sala')||'__'}      TURNO ${e.turno}`;
+  const maqTxt=()=>{const m=val('#nr-maq').trim();return m?'      MÁQUINA '+m:''};
+  const encTxt=()=>`NOTA DIARIA             ${fechaTxt()}              SALA ${val('#nr-sala')||'__'}      TURNO ${e.turno}${maqTxt()}`;
   const ganTxt=()=>val('#nr-gan');
   const svTxt=()=>`Signos vitales: FC: ${val('#nr-fc')||'__'} lpm FR: ${val('#nr-fr')||'__'} rpm TA: ${val('#nr-tas')||'__'}/${val('#nr-tad')||'__'}mmHg SpO2 ${val('#nr-sp')||'__'}% Temp ${val('#nr-tp')||'__'}°C`;
   const peTxt=()=>`Peso seco: ${val('#nr-seco')||'__'}kg Peso al ingreso: ${val('#nr-ing')||'__'}kg Ganancia interdialítica: ${ganTxt()||'__'}kg`;
   const ufT=()=>val('#nr-uft')||val('#nr-ufp')||'0';
   const ufTxt=()=>`Paciente en sesión de hemodiálisis con UF programada de ${val('#nr-ufp')||'0'} mL y UF tolerada de ${ufT()} mL.`;
   const uf2Txt=()=>`tolera UF ${ufT()} ml`;
-  const NRIN={'#nr-sala':'sala','#nr-fc':'fc','#nr-fr':'fr','#nr-sp':'sp','#nr-tas':'tas','#nr-tad':'tad','#nr-tp':'tp','#nr-hd':'hd','#nr-seco':'seco','#nr-ing':'ing','#nr-gan':'gan','#nr-ufp':'ufp','#nr-uft':'uft'};
+  const NRIN={'#nr-sala':'sala','#nr-fc':'fc','#nr-fr':'fr','#nr-sp':'sp','#nr-tas':'tas','#nr-tad':'tad','#nr-tp':'tp','#nr-hd':'hd','#nr-maq':'maq','#nr-seco':'seco','#nr-ing':'ing','#nr-gan':'gan','#nr-ufp':'ufp','#nr-uft':'uft'};
   const fillNR=()=>{for(const [id,k] of Object.entries(NRIN))q(id).value=nr[k]||''};
   const drawNR=()=>{
     q('#nr-enctxt').textContent=encTxt();q('#nr-svtxt').textContent=svTxt();q('#nr-petxt').textContent=peTxt();q('#nr-uftxt').textContent=ufTxt();
@@ -1230,7 +1231,7 @@ async function openEntry(id){
     if(last<t.length)out.push({t:t.slice(last)});return out};
   const hashT=t=>{let h=0;for(let k=0;k<t.length;k++)h=(h*31+t.charCodeAt(k))|0;return t.length+':'+h};
   const genAuto=(kind,tx)=>{
-    if(kind==='fecha'){let ch=false;const r=tx.replace(/\d{1,2}\/\d{1,2}\/\d{2,4}/,()=>{ch=true;return fechaTxt()}).replace(/(SALA\s+)\S+/i,(m,a)=>{ch=true;return a+(val('#nr-sala')||'__')}).replace(/(TURNO\s+)\S+/i,(m,a)=>{ch=true;return a+e.turno});return ch?r:encTxt()}
+    if(kind==='fecha'){let ch=false;const r=tx.replace(/[ \t]+M[AÁ]Q(?:UINA|\.)?[ \t]+\S+/i,'').replace(/\d{1,2}\/\d{1,2}\/\d{2,4}/,()=>{ch=true;return fechaTxt()}).replace(/(SALA\s+)\S+/i,(m,a)=>{ch=true;return a+(val('#nr-sala')||'__')}).replace(/(TURNO\s+)\S+/i,(m,a)=>{ch=true;return a+e.turno+maqTxt()});return ch?r:encTxt()}
     if(kind==='signos')return svTxt()+(/\n/.test(tx)?'\n':' ')+peTxt();
     if(kind==='uf'){if(!/UF programada/i.test(tx))return ufTxt();return tx.replace(/(UF programada de\s+)[\d.,_]+/i,(m,a)=>a+(val('#nr-ufp')||'0')).replace(/(UF tolerada de\s+)[\d.,_]+/i,(m,a)=>a+ufT())}
     return tx};
@@ -1791,6 +1792,14 @@ const xe=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','
 const colL=i=>String.fromCharCode(65+i);
 const XS={H:1,B:2,L:3,T:4,K:5};
 const xH=v=>({v,s:1}),xB=v=>({v,s:2}),xN=v=>{const t=String(v==null?'':v).replace(',','.').trim();return /^-?\d+(\.\d+)?$/.test(t)?{n:+t,s:2}:{v:v==null?'':v,s:2}};
+const XEXTRA={fonts:[],fills:[],xfs:[],fk:new Map(),flk:new Map(),xk:new Map()};
+function xsty(o){
+  const fk=[!!o.b,!!o.i,!!o.u,o.sz||10,o.c||''].join('|');let fi=XEXTRA.fk.get(fk);
+  if(fi===undefined){fi=5+XEXTRA.fonts.length;XEXTRA.fonts.push(`<font>${o.b?'<b/>':''}${o.i?'<i/>':''}${o.u?'<u/>':''}<sz val="${o.sz||10}"/>${o.c?`<color rgb="FF${o.c}"/>`:''}<name val="Arial"/></font>`);XEXTRA.fk.set(fk,fi)}
+  let li=0;if(o.bg){li=XEXTRA.flk.get(o.bg);if(li===undefined){li=4+XEXTRA.fills.length;XEXTRA.fills.push(`<fill><patternFill patternType="solid"><fgColor rgb="FF${o.bg}"/><bgColor indexed="64"/></patternFill></fill>`);XEXTRA.flk.set(o.bg,li)}}
+  const xk=[fi,li,o.bd?1:0,o.h||'',o.v||'center',o.w?1:0,o.ind||0].join('|');let xi=XEXTRA.xk.get(xk);
+  if(xi===undefined){xi=8+XEXTRA.xfs.length;XEXTRA.xfs.push(`<xf numFmtId="0" fontId="${fi}" fillId="${li}" borderId="${o.bd?1:0}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment${o.h?` horizontal="${o.h}"`:''} vertical="${o.v||'center'}"${o.w?' wrapText="1"':''}${o.ind?` indent="${o.ind}"`:''}/></xf>`);XEXTRA.xk.set(xk,xi)}
+  return xi}
 function xlsxBook(sheets){
   const cellXml=(rn,ci,c)=>{
     if(c==null||c==='')return '';
@@ -1805,16 +1814,17 @@ function xlsxBook(sheets){
     let sd='';
     sh.rows.forEach((r,ri)=>{const rn=ri+1,ht=sh.heights&&sh.heights[ri];sd+=`<row r="${rn}"${ht?` ht="${ht}" customHeight="1"`:''}>${r.map((c,ci)=>cellXml(rn,ci,c)).join('')}</row>`});
     const fz=sh.freeze?`<pane ySplit="${sh.freeze}" topLeftCell="A${sh.freeze+1}" activePane="bottomLeft" state="frozen"/>`:'';
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0">${fz}</sheetView></sheetViews><cols>${sh.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sd}</sheetData>${sh.filter?`<autoFilter ref="${sh.filter}"/>`:''}${(sh.links&&sh.links.length)?`<hyperlinks>${sh.links.map(l=>`<hyperlink ref="${l.ref}" location="${xe(l.loc)}" display="${xe(l.tip||'')}"/>`).join('')}</hyperlinks>`:''}<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr>${sh.tab?`<tabColor rgb="FF${sh.tab}"/>`:''}<pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${sh.grid===false?' showGridLines="0"':''}>${fz}</sheetView></sheetViews><cols>${sh.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sd}</sheetData>${sh.filter?`<autoFilter ref="${sh.filter}"/>`:''}${(sh.merges&&sh.merges.length)?`<mergeCells count="${sh.merges.length}">${sh.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}${(sh.links&&sh.links.length)?`<hyperlinks>${sh.links.map(l=>`<hyperlink ref="${l.ref}" location="${xe(l.loc)}" display="${xe(l.tip||'')}"/>`).join('')}</hyperlinks>`:''}<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
   };
   const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font><font><u/><color rgb="FF0B6BCB"/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="15"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B6BCB"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEAF1FB"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFC7D1"/></left><right style="thin"><color rgb="FFBFC7D1"/></right><top style="thin"><color rgb="FFBFC7D1"/></top><bottom style="thin"><color rgb="FFBFC7D1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="4" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`;
+  const stl=styles.replace('<fonts count="5">',`<fonts count="${5+XEXTRA.fonts.length}">`).replace('</fonts>',XEXTRA.fonts.join('')+'</fonts>').replace('<fills count="4">',`<fills count="${4+XEXTRA.fills.length}">`).replace('</fills>',XEXTRA.fills.join('')+'</fills>').replace('<cellXfs count="8">',`<cellXfs count="${8+XEXTRA.xfs.length}">`).replace('</cellXfs>',XEXTRA.xfs.join('')+'</cellXfs>');
   const hojas=sheets.map((sh,i)=>({...sh,id:i+1}));
   return zipStore([
    ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+hojas.map(h=>`<Override PartName="/xl/worksheets/sheet${h.id}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'</Types>'],
    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
    ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${hojas.map(h=>`<sheet name="${xe(h.name)}" sheetId="${h.id}" r:id="rId${h.id}"/>`).join('')}</sheets></workbook>`],
    ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+hojas.map(h=>`<Relationship Id="rId${h.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${h.id}.xml"/>`).join('')+`<Relationship Id="rId${hojas.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
-   ['xl/styles.xml',styles],
+   ['xl/styles.xml',stl],
    ...hojas.map(h=>['xl/worksheets/sheet'+h.id+'.xml',sheetXml(h)])]);
 }
 function xlsxBlob(titulo,cols,rows,anchos){
@@ -1822,13 +1832,157 @@ function xlsxBlob(titulo,cols,rows,anchos){
 }
 const nomHoja=(txt,usados)=>{let b=String(txt||'Paciente').replace(/[\\\/\?\*\[\]:]/g,'-').replace(/^'+|'+$/g,'').trim().slice(0,31)||'Paciente';let n=b,k=2;while(usados.has(n.toLowerCase())){const suf=' ('+k+')';n=b.slice(0,31-suf.length)+suf;k++}usados.add(n.toLowerCase());return n};
 const ganSes=nr=>{if(nr.gan&&String(nr.gan).trim())return nr.gan;const a=parseFloat(String(nr.ing||'').replace(',','.')),b=parseFloat(String(nr.seco||'').replace(',','.'));return isNaN(a)||isNaN(b)?'':String(parseFloat((a-b).toFixed(3)))};
+/* ---------- Censo organizado por turno (hojas de colores con enlaces a cada paciente) ---------- */
+const CENSO_UM=3,CENSO_ING=21,CENSO_OBS=7,CENSO_INACT=30;
+function censoClasif(pats,ents,corte,hoy){
+  const P=new Map(pats.map(p=>[p.expediente,p]));
+  const por=new Map(),cal=new Set();
+  for(const e of ents){if(!e.fecha||e.fecha>corte||!P.has(e.expediente))continue;cal.add(e.fecha);let m=por.get(e.expediente);if(!m){m=new Map();por.set(e.expediente,m)}if(!m.has(e.fecha))m.set(e.fecha,e)}
+  const CAL=[...cal].sort(),wd=f=>new Date(f+'T12:00:00').getDay();
+  const LET={1:'L',2:'M',3:'M',4:'J',5:'V',6:'S',0:'D'},ord=d=>(d+6)%7;
+  const diasStr=G=>[...G].sort((a,b)=>ord(a)-ord(b)).map(d=>LET[d]).join('');
+  const modo=a=>{const c=new Map();a.forEach(x=>c.set(x,(c.get(x)||0)+1));let b=null,bn=0;c.forEach((n,x)=>{if(n>bn){b=x;bn=n}});return b};
+  const ref=corte>=hoy?([...CAL].filter(d=>d<hoy).pop()||corte):corte;
+  const MWF=new Set([1,3,5]),TTS=new Set([2,4,6]);
+  const rows=[];
+  for(const p of pats){
+    const v=[...(por.get(p.expediente)||new Map()).values()].sort((a,b)=>a.fecha.localeCompare(b.fecha));
+    const r={exp:p.expediente,nombre:String(p.nombre||'').replace(/\s+/g,' ').trim().toUpperCase().replace(/\s*-\s*(ACTIVO|AC)\s*$/,''),n:v.length,acceso:p.acceso||'',br:/^BR/i.test(p.expediente),first:null,last:null,racha:0,faltas:0,dias:p.dias?String(p.dias):'',turno:+p.turnoHab||null,sillon:null,ult:null};
+    if(v.length){
+      const dates=v.map(e=>e.fecha);r.first=dates[0];r.last=dates[dates.length-1];const att=new Set(dates);
+      const run=G=>{let c=0,b=0;for(const d of CAL){if(!G.has(wd(d)))continue;c=att.has(d)?c+1:0;if(c>b)b=c}return b};
+      const rec=dates.filter(x=>diasEntre(x,r.last)<=21),base=rec.length>=3?rec:dates;
+      const cw=new Map();base.forEach(x=>cw.set(wd(x),(cw.get(wd(x))||0)+1));
+      let G=new Set([...cw].filter(([w,c])=>c/base.length>=0.25).map(([w])=>w));if(!G.size)G=new Set(cw.keys());
+      const ca=new Map();dates.forEach(x=>ca.set(wd(x),(ca.get(wd(x))||0)+1));
+      let Ga=new Set([...ca].filter(([w,c])=>c/dates.length>=0.2).map(([w])=>w));if(!Ga.size)Ga=new Set(ca.keys());
+      r.racha=Math.max(run(G),run(Ga),run(MWF),run(TTS));
+      r.faltas=CAL.filter(d=>G.has(wd(d))&&d>r.last&&d<=ref).length;
+      r.dias=diasStr(G);
+      const tm=v.map(e=>+e.turno).filter(t=>t===3||t===4);
+      r.turno=modo(tm.slice(-6))||modo(tm)||([3,4].includes(+p.turnoHab)?+p.turnoHab:null)||modo(v.map(e=>+e.turno));
+      const sil=v.slice(-6).map(e=>String(e.sillon||'').trim()).filter(x=>/^\d+$/.test(x));
+      r.sillon=modo(sil.length?sil:v.map(e=>String(e.sillon||'').trim()).filter(x=>/^\d+$/.test(x)));
+      r.ult=+v[v.length-1].turno;
+    }
+    const lf=(p.labs||[]).map(l=>l&&l.f).filter(Boolean).sort();r.labs=lf.length?lf[lf.length-1]:'';
+    const conf=[3,4,5].includes(+p.turnoHab)||!!p.dias;
+    r.regular=r.n>=CENSO_UM||r.racha>=CENSO_UM||conf;
+    r.ingreso=(r.first&&diasEntre(r.first,corte)<=CENSO_ING)||(r.br&&r.n===0&&corte>=hoy);
+    r.sinVenir=r.last?diasEntre(r.last,corte):null;
+    rows.push(r);
+  }
+  const reciente=r=>r.last&&diasEntre(r.last,corte)<=CENSO_OBS;
+  const inact=rows.filter(r=>r.regular&&(!r.last||r.sinVenir>CENSO_INACT));
+  const reg=rows.filter(r=>r.regular&&!inact.includes(r));
+  const t5=rows.filter(r=>!r.regular&&r.ult===5&&reciente(r));
+  const obs=rows.filter(r=>!r.regular&&!t5.includes(r)&&((reciente(r)&&r.first&&diasEntre(r.first,corte)<=CENSO_ING)||(r.br&&r.n===0&&corte>=hoy)));
+  const ev=rows.filter(r=>!r.regular&&!t5.includes(r)&&!obs.includes(r));
+  const ing=[...reg.filter(r=>r.ingreso),...t5,...obs];
+  return {rows,reg,inact,t5,obs,ev,ing,ref};
+}
+function censoHojas(C,corte,nom,censoRow){
+  const fd=f=>f?f.slice(8)+'/'+f.slice(5,7)+'/'+f.slice(2,4):'';
+  const COL={t3:'FFE699',t4:'F4B6C2',t5:'C9B6E4',ev:'F4B183',ing:'A9D08E',inact:'BFBFBF'};
+  const OK=['C6EFCE','006100'],F2=['FFC7CE','9C0006'],F1=['FFEB9C','7F6000'],EV=['FFF2CC','7F6000'],NV=['E7E6E6','595959'];
+  const ACC={'FAV':'E2EFDA','Catéter tunelizado':'FFF2CC','Catéter temporal':'FCE4D6'};
+  const S={hdr:xsty({b:1,c:'FFFFFF',bg:'404040',bd:1,h:'center',w:1}),c:xsty({bd:1,h:'center'}),l:xsty({bd:1,h:'left',w:1}),lk:xsty({bd:1,h:'left',u:1,c:'0B6BCB',w:1}),sub:xsty({i:1,sz:9,c:'595959',h:'center'}),nota:xsty({sz:9,w:1,v:'top'}),b:xsty({b:1}),mu:xsty({sz:9,c:'595959'})};
+  const title=(txt,bg)=>xsty({b:1,sz:16,bg,h:'center'});
+  const band=bg=>xsty({b:1,sz:11,bg,h:'left',ind:1});
+  const est=c=>c?xsty({b:1,c:c[1],bg:c[0],bd:1,h:'center'}):S.c;
+  const acc=a=>ACC[a]?xsty({bd:1,h:'center',bg:ACC[a]}):S.c;
+  const where=new Map();
+  const loc=exp=>{const h=nom.get(exp);return h?`'${h.replace(/'/g,"''")}'!A1`:`'Censo'!A${censoRow.get(exp)||1}`};
+  const estado=r=>r.ingreso?['Ingreso',OK]:r.faltas>=2?['Sin acudir ('+r.faltas+')',F2]:r.faltas===1?['Faltó 1',F1]:['Activo',null];
+  const cabecera=(ncols,txt,bg,sub)=>{const last=colL(ncols-1);const fill=(s,n)=>Array.from({length:n-1},()=>({v:'',s}));return {rows:[[{v:txt,s:title(txt,bg)},...fill(title(txt,bg),ncols)],[{v:sub,s:S.sub},...fill(S.sub,ncols)],[]],merges:[`A1:${last}1`,`A2:${last}2`],heights:[30,16,8]}};
+  const encab=cols=>cols.map(xH2=>({v:xH2,s:S.hdr}));
+  const sillonN=r=>/^\d+$/.test(r.sillon||'')?+r.sillon:999;
+  const ordenar=a=>a.sort((x,y)=>sillonN(x)-sillonN(y)||x.nombre.localeCompare(y.nombre,'es'));
+  const nameCell=(r,links,rn,col,sheetName)=>{links.push({ref:col+rn,loc:loc(r.exp),tip:'Ir a la hoja del paciente'});if(!where.has(r.exp))where.set(r.exp,{sheet:sheetName,row:rn});return {v:r.nombre||'(sin nombre)',s:S.lk}};
+  // ---- hojas de turno
+  const GR=[['L-M-V  ·  lunes, miércoles, viernes','LMV','DDEBF7'],['M-J-S  ·  martes, jueves, sábado','MJS','E2EFDA'],['Otros esquemas de días','','EDEDED']];
+  function hojaTurno(t,name,bg,lista,grupos,sub){
+    const cols=['Sillón','Días','Paciente','Expediente','Acceso','Sesiones','Última sesión','Últimos labs','Estado','Observaciones (nefrólogo)'];
+    const h=cabecera(10,({3:'3ER TURNO',4:'4TO TURNO',5:'5TO TURNO'})[t]+'  ·  VESPERTINO',bg,sub);
+    const rows=h.rows,heights=h.heights,links=[],merges=h.merges;
+    rows.push(encab(cols));heights.push(30);
+    for(const [gn,gk,gc] of grupos){
+      const g=ordenar(lista.filter(r=>gk==='*'||(gk?r.dias===gk:(r.dias!=='LMV'&&r.dias!=='MJS'))));
+      if(!g.length)continue;
+      const rn0=rows.length+1;rows.push([{v:gn+'   ('+g.length+')',s:band(gc)},...Array.from({length:9},()=>({v:'',s:band(gc)}))]);merges.push(`A${rn0}:J${rn0}`);heights.push(22);
+      for(const r of g){
+        const rn=rows.length+1,[et,ec]=estado(r);
+        rows.push([{v:r.sillon||'',s:S.c},{v:r.dias,s:S.c},nameCell(r,links,rn,'C',name),{v:r.exp,s:S.c},{v:r.acceso,s:acc(r.acceso)},{n:r.n,s:S.c},{v:fd(r.last),s:S.c},{v:fd(r.labs),s:S.c},{v:et,s:est(ec)},{v:'',s:S.l}]);heights.push(18);
+      }
+    }
+    return {name,widths:[8,8,48,13,19,9,12,12,16,38],freeze:4,rows,heights,merges,links,tab:bg,grid:false};
+  }
+  const hojas=[];
+  const sub3='Corte: '+fd(corte)+'  ·  fuente: Pase HD  ·  pacientes con 3 o más sesiones registradas (clic en el nombre para ir a su hoja)';
+  hojas.push(hojaTurno(3,'3er turno',COL.t3,C.reg.filter(r=>r.turno===3),GR,sub3));
+  hojas.push(hojaTurno(4,'4to turno',COL.t4,C.reg.filter(r=>r.turno===4),GR,sub3));
+  const l5=[...C.reg.filter(r=>r.turno===5),...C.t5];
+  hojas.push(hojaTurno(5,'5to turno',COL.t5,l5,[['Ingresos en 5º turno','*','E4DFEC']],'Corte: '+fd(corte)+'  ·  ingresos asignados al 5º turno; pasan a su turno fijo cuando juntan '+CENSO_UM+' sesiones'));
+  // ---- eventuales
+  { const cols=['Paciente','Expediente','Turno','Sillón','Días','Sesiones','Primera sesión','Última sesión','Faltan para pasar a la lista','Situación','Tipo','Observaciones (nefrólogo)'];
+    const h=cabecera(12,'EVENTUALES  ·  vinieron 1 o 2 veces y no han vuelto',COL.ev,'Corte: '+fd(corte)+'  ·  pasan a su turno cuando juntan '+CENSO_UM+' sesiones. Los ingresos nuevos que siguen viniendo están en «Ingresos».');
+    const rows=h.rows,heights=h.heights,links=[];rows.push(encab(cols));heights.push(42);
+    const sit=r=>r.n===0?'Sin sesión':(diasEntre(r.last,corte)<=CENSO_OBS?'Vigente':'No ha vuelto');
+    const ord={'Vigente':0,'Sin sesión':1,'No ha vuelto':2};
+    const L=[...C.ev].sort((a,b)=>ord[sit(a)]-ord[sit(b)]||String(b.last||'').localeCompare(String(a.last||''))||a.nombre.localeCompare(b.nombre,'es'));
+    for(const r of L){const rn=rows.length+1,s=sit(r);
+      rows.push([nameCell(r,links,rn,'A','Eventuales'),{v:r.exp,s:S.c},{v:r.turno||'',s:S.c},{v:r.sillon||'',s:S.c},{v:r.dias,s:S.c},{n:r.n,s:S.c},{v:fd(r.first),s:S.c},{v:fd(r.last),s:S.c},{n:Math.max(0,CENSO_UM-r.n),s:S.c},{v:s,s:est(s==='Vigente'?EV:NV)},{v:r.n===0?'Sin sesión':r.n===1?'Una sesión':r.n+' sesiones',s:S.c},{v:'',s:S.l}]);heights.push(18)}
+    hojas.push({name:'Eventuales',widths:[48,13,8,8,8,9,12,12,15,16,16,34],freeze:4,rows,heights,merges:h.merges,links,tab:COL.ev,grid:false}); }
+  // ---- ingresos
+  { const cols=['Paciente','Expediente','Primera sesión','Días desde la primera','Sesiones','Dónde está ahora','Acceso','Cómo se identificó'];
+    const h=cabecera(8,'INGRESOS RECIENTES',COL.ing,'Corte: '+fd(corte)+'  ·  ingreso = primera sesión registrada hace '+CENSO_ING+' días o menos (o BR sin sesión). Después de ese tiempo deja de aparecer aquí.');
+    const rows=h.rows,heights=h.heights,links=[];rows.push(encab(cols));heights.push(32);
+    const L=[...C.ing].sort((a,b)=>String(b.first||'').localeCompare(String(a.first||''))||a.nombre.localeCompare(b.nombre,'es'));
+    for(const r of L){const rn=rows.length+1;
+      const donde=r.regular&&[3,4,5].includes(r.turno)?({3:'3er turno',4:'4to turno',5:'5to turno'})[r.turno]:(C.t5.includes(r)?'5to turno':(r.n===0?'Sin sesión':'En observación'));
+      const dc=donde==='En observación'||donde==='Sin sesión'?est(EV):S.c;
+      rows.push([nameCell(r,links,rn,'A','Ingresos'),{v:r.exp,s:S.c},{v:fd(r.first)||'—',s:S.c},{v:r.first?String(diasEntre(r.first,corte)):'—',s:S.c},{n:r.n,s:S.c},{v:donde,s:dc},{v:r.acceso,s:acc(r.acceso)},{v:r.br?'Prefijo BR':'Primera sesión reciente',s:S.c}]);heights.push(18)}
+    hojas.push({name:'Ingresos',widths:[48,13,13,13,9,18,19,26],freeze:4,rows,heights,merges:h.merges,links,tab:COL.ing,grid:false}); }
+  // ---- inactivos
+  { const cols=['Paciente','Expediente','Turno','Días','Sesiones','Última sesión','Días sin venir','Acceso','Observaciones (nefrólogo)'];
+    const h=cabecera(9,'SIN VENIR  ·  pacientes de turno que no han vuelto en más de '+CENSO_INACT+' días',COL.inact,'Corte: '+fd(corte)+'  ·  tenían turno o 3 o más sesiones. Si regresan, vuelven solos a su turno.');
+    const rows=h.rows,heights=h.heights,links=[];rows.push(encab(cols));heights.push(32);
+    const L=[...C.inact].sort((a,b)=>String(b.last||'').localeCompare(String(a.last||''))||a.nombre.localeCompare(b.nombre,'es'));
+    for(const r of L){const rn=rows.length+1;
+      rows.push([nameCell(r,links,rn,'A','Sin venir'),{v:r.exp,s:S.c},{v:r.turno||'',s:S.c},{v:r.dias,s:S.c},{n:r.n,s:S.c},{v:fd(r.last)||'—',s:S.c},{v:r.sinVenir==null?'—':String(r.sinVenir),s:est(F2)},{v:r.acceso,s:acc(r.acceso)},{v:'',s:S.l}]);heights.push(18)}
+    hojas.push({name:'Sin venir',widths:[48,13,8,9,9,12,13,19,34],freeze:4,rows,heights,merges:h.merges,links,tab:COL.inact,grid:false}); }
+  // ---- resumen
+  { const rows=[],heights=[],merges=['A1:C1'];
+    rows.push([{v:'SALA DE HEMODIÁLISIS  ·  TURNO VESPERTINO',s:xsty({b:1,sz:16,c:'FFFFFF',bg:'404040',h:'center'})},{v:'',s:xsty({bg:'404040'})},{v:'',s:xsty({bg:'404040'})}]);heights.push(32);rows.push([]);
+    const kv=(a,b,c,bold)=>{rows.push([{v:a,s:bold?S.b:xsty({})},{n:b,s:xsty({b:1,h:'center'})},{v:c||'',s:S.mu}]);heights.push(null)};
+    rows.push([{v:'Fecha de corte',s:S.b},{v:fd(corte),s:xsty({b:1,h:'center',c:'0000FF'})},{v:'Hasta aquí se cuentan las sesiones registradas',s:S.mu}]);heights.push(null,null);
+    const c3=C.reg.filter(r=>r.turno===3).length,c4=C.reg.filter(r=>r.turno===4).length;
+    kv('Pacientes · 3er turno',c3,'',1);kv('Pacientes · 4to turno',c4,'',1);kv('Pacientes · 5to turno',l5.length,'Ingresos asignados al 5º turno',1);
+    kv('Ingresos recientes',C.ing.length,'Primera sesión hace '+CENSO_ING+' días o menos',1);
+    kv('   · en observación (1-2 sesiones, aún sin turno)',C.obs.length,'');
+    kv('Eventuales',C.ev.length,'Vinieron 1 o 2 veces y no volvieron',1);
+    kv('Sin venir (más de '+CENSO_INACT+' días)',C.inact.length,'Pacientes de turno que dejaron de venir',1);
+    kv('Con «Sin acudir» o «Faltó 1» en las listas',C.reg.filter(r=>!r.ingreso&&r.faltas>=1&&[3,4].includes(r.turno)).length,'Faltó a sesiones que le tocaban hasta el '+fd(C.ref));
+    rows.push([]);heights.push(null);
+    rows.push([{v:'COLORES',s:xsty({b:1,sz:11})}]);heights.push(null);
+    for(const [a,c,t] of [['Ingreso',OK,'Primera sesión hace '+CENSO_ING+' días o menos'],['Sin acudir (n)',F2,'Faltó a 2 o más sesiones que le tocaban'],['Faltó 1',F1,'Faltó a la última sesión que le tocaba'],['Eventual / En observación',EV,'Menos de '+CENSO_UM+' sesiones; vino en la última semana'],['No ha vuelto / Sin sesión',NV,'Vino 1 o 2 veces y no regresó']]){rows.push([{v:a,s:xsty({b:1,c:c[1],bg:c[0]})},{v:'',s:xsty({})},{v:t,s:S.mu}]);heights.push(null)}
+    for(const [a,c] of [['Acceso: FAV','E2EFDA'],['Acceso: catéter tunelizado','FFF2CC'],['Acceso: catéter temporal','FCE4D6']]){rows.push([{v:a,s:xsty({bg:c})}]);heights.push(null)}
+    rows.push([]);heights.push(null);rows.push([{v:'CÓMO SE CALCULÓ',s:xsty({b:1,sz:11})}]);heights.push(null);
+    for(const t of ['Turno, sillón y días: los más frecuentes en las últimas sesiones registradas. Los días se deducen de cuándo vino, no de la ficha.','Lista de turno: 3 o más sesiones registradas, o 3 consecutivas, o ya tiene turno/días en su ficha.','Ingresos: primera sesión hace '+CENSO_ING+' días o menos. Con 3+ sesiones ya está en su turno (verde); con 1-2 sigue «En observación», o en el 5to turno.','Eventuales: menos de 3 sesiones, no es ingreso reciente y no ha vuelto en más de '+CENSO_OBS+' días.','Sin venir: tenía turno o 3+ sesiones y no vuelve hace más de '+CENSO_INACT+' días. Si regresa, vuelve a su turno solo.','Si una sesión no se capturó en Pase, puede salir como falta o como eventual.','Clic en el nombre de un paciente para ir a su hoja (o a su fila del Censo si no tuvo sesiones en el mes). La hoja «Censo» conserva el detalle clínico completo.']){const rn=rows.length+1;rows.push([{v:'• '+t,s:S.nota},{v:'',s:S.nota},{v:'',s:S.nota}]);merges.push(`A${rn}:C${rn}`);heights.push(26)}
+    hojas.unshift({name:'Resumen',widths:[46,12,66],rows,heights,merges,tab:'404040',grid:false}); }
+  return {hojas,where};
+}
 async function libroLista(ym){
   ym=ym||todayStr().slice(0,7);
   const filas=await listaFilas(ym);
   const mesTxt=new Date(ym+'-15T12:00:00').toLocaleDateString('es-MX',{month:'long',year:'numeric'});
-  const usados=new Set(['censo']);
+  const usados=new Set(['censo','resumen','3er turno','4to turno','5to turno','eventuales','ingresos','sin venir']);
   const nom=new Map();
   filas.forEach(f=>{if(f.mes.length)nom.set(f.exp,nomHoja(f.nombre||('Exp '+f.exp),usados))});
+  const hoy=todayStr(),finMes=ym+'-'+String(new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate()).padStart(2,'0'),corte=finMes>hoy?hoy:finMes;
+  const censoRow=new Map(filas.map((f,i)=>[f.exp,i+2]));
+  const CL=censoClasif((await all('patients')).filter(p=>!p.deleted),(await all('entries')).filter(e=>!e.deleted),corte,hoy);
+  const org=censoHojas(CL,corte,nom,censoRow);
   const colsC=['Paciente','Expediente','Turno','Días','Sillón','Peso seco (kg)','Acceso vascular','Edad','Inicio HD','Diagnósticos','Medicamentos (toma)','Prescripción','Etiquetas','Aviso','Última sesión','Sesiones del mes','Eventualidades del mes','Labs por pedir','Seguimiento de labs','Pendientes'];
   const rowsC=[colsC.map(xH)],links=[];
   filas.forEach((f,i)=>{
@@ -1862,13 +2016,14 @@ async function libroLista(ym){
       const rt=fRxTxt(fx.rx);if(rt)fl.push('Prescripción de diálisis: '+rt);
     }
     if(f.res&&f.res.length){const lu=f.res[f.res.length-1];fl.push('Labs '+(lu.f.startsWith(ym)?'del mes':'últimos')+' ('+labFec(lu.f)+'): '+labsLinea(lu));if(f.res.length>1){const la=f.res[f.res.length-2];fl.push('Labs previos ('+labFec(la.f)+'): '+labsLinea(la))}}
-    const hdr=[[{v:f.nombre||('Exp '+f.exp),s:4}],[{v:'← Volver al Censo',s:7}],[P(l1)],[P(l2)],[P(l3)],...fl.map(t=>[P(t)]),[]];
+    const wh=org.where.get(f.exp);
+    const hdr=[[{v:f.nombre||('Exp '+f.exp),s:4}],[{v:'← Volver al Censo',s:7},null,null,null,null,wh?{v:'← Volver a su lista',s:7}:null],[P(l1)],[P(l2)],[P(l3)],...fl.map(t=>[P(t)]),[]];
     const hRow=hdr.length+1;
     const rows=[...hdr,colsP.map(xH),...ses];
     const hs=[24];for(let z=1;z<hRow-1;z++)hs.push(null);hs.push(34);ses.forEach(()=>hs.push(30));
-    hojas.push({name:hoja,widths:[13,7,8,8,12,13,12,8,10,8,9,9,12,12,40,36,22,60],rows,heights:hs,filter:`A${hRow}:${colL(colsP.length-1)}${hRow+ses.length}`,links:[{ref:'A2',loc:"'Censo'!A1",tip:'Volver al Censo'}]});
+    hojas.push({name:hoja,widths:[13,7,8,8,12,13,12,8,10,8,9,9,12,12,40,36,22,60],rows,heights:hs,filter:`A${hRow}:${colL(colsP.length-1)}${hRow+ses.length}`,links:[{ref:'A2',loc:"'Censo'!A1",tip:'Volver al Censo'},...(wh?[{ref:'F2',loc:`'${wh.sheet}'!A${wh.row}`,tip:'Volver a su lista'}]:[])]});
   });
-  return {libro:xlsxBook(hojas),pacientes:filas.length,hojas:hojas.length-1,mesTxt};
+  return {libro:xlsxBook([...org.hojas,...hojas]),pacientes:filas.length,hojas:hojas.length-1,mesTxt};
 }
 async function exportarLista(ym){
   const r=await libroLista(ym);
