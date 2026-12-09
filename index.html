@@ -299,7 +299,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.83';
+const VERSION='11.84';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -501,7 +501,7 @@ async function hojasPrint(){
         const pos=await hojaPosiciones(pdfjs,h.buf);const pg0=src.getPage(0),ft=await src.embedFont(L.StandardFonts.HelveticaBold);
         const put=(p,t)=>{if(p&&t)pg0.drawText(String(t),{x:p.x,y:p.y,size:8.5,font:ft})};
         const num=hojaNumHD(e,ents2);if(!num)sinNum++;
-        put(pos.nohd,num);put(pos.prev,hojaFec(hoy));put(pos.seco,e.nr&&e.nr.seco?String(e.nr.seco).trim():'');llenas++;
+        put(pos.nohd,num);put(pos.prev,hojaFec(S.fecha));put(pos.seco,e.nr&&e.nr.seco?String(e.nr.seco).trim():'');llenas++;
       }catch(err){logErr('prellenado '+e.expediente,err)}}
       (await out.copyPages(src,src.getPageIndices())).forEach(pg=>out.addPage(pg))}
     const bytes=await out.save();const name='hojas_T'+S.turno+'_'+S.fecha+'.pdf';
