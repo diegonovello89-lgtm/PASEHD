@@ -299,7 +299,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.85';
+const VERSION='11.86';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -1814,7 +1814,7 @@ function xlsxBook(sheets){
     let sd='';
     sh.rows.forEach((r,ri)=>{const rn=ri+1,ht=sh.heights&&sh.heights[ri];sd+=`<row r="${rn}"${ht?` ht="${ht}" customHeight="1"`:''}>${r.map((c,ci)=>cellXml(rn,ci,c)).join('')}</row>`});
     const fz=sh.freeze?`<pane ySplit="${sh.freeze}" topLeftCell="A${sh.freeze+1}" activePane="bottomLeft" state="frozen"/>`:'';
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr>${sh.tab?`<tabColor rgb="FF${sh.tab}"/>`:''}<pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${sh.grid===false?' showGridLines="0"':''}>${fz}</sheetView></sheetViews><cols>${sh.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sd}</sheetData>${sh.filter?`<autoFilter ref="${sh.filter}"/>`:''}${(sh.merges&&sh.merges.length)?`<mergeCells count="${sh.merges.length}">${sh.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}${(sh.links&&sh.links.length)?`<hyperlinks>${sh.links.map(l=>`<hyperlink ref="${l.ref}" location="${xe(l.loc)}"${l.tip?` tooltip="${xe(l.tip)}"`:''}/>`).join('')}</hyperlinks>`:''}<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr>${sh.tab?`<tabColor rgb="FF${sh.tab}"/>`:''}<pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${sh.grid===false?' showGridLines="0"':''}>${fz}</sheetView></sheetViews><cols>${sh.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sd}</sheetData>${sh.filter?`<autoFilter ref="${sh.filter}"/>`:''}${(sh.merges&&sh.merges.length)?`<mergeCells count="${sh.merges.length}">${sh.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}${(sh.links&&sh.links.length)?`<hyperlinks>${sh.links.map(l=>`<hyperlink ref="${l.ref}" location="${xe(l.loc)}"${l.tip?` tooltip="${xe(l.tip)}"`:''}${l.disp?` display="${xe(l.disp)}"`:''}/>`).join('')}</hyperlinks>`:''}<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
   };
   const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font><font><u/><color rgb="FF0B6BCB"/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="15"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B6BCB"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEAF1FB"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFC7D1"/></left><right style="thin"><color rgb="FFBFC7D1"/></right><top style="thin"><color rgb="FFBFC7D1"/></top><bottom style="thin"><color rgb="FFBFC7D1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="4" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`;
   const stl=styles.replace('<fonts count="5">',`<fonts count="${5+XEXTRA.fonts.length}">`).replace('</fonts>',XEXTRA.fonts.join('')+'</fonts>').replace('<fills count="4">',`<fills count="${4+XEXTRA.fills.length}">`).replace('</fills>',XEXTRA.fills.join('')+'</fills>').replace('<cellXfs count="8">',`<cellXfs count="${8+XEXTRA.xfs.length}">`).replace('</cellXfs>',XEXTRA.xfs.join('')+'</cellXfs>');
@@ -1898,7 +1898,7 @@ function censoHojas(C,corte,nom,censoRow){
   const encab=cols=>cols.map(xH2=>({v:xH2,s:S.hdr}));
   const sillonN=r=>/^\d+$/.test(r.sillon||'')?+r.sillon:999;
   const ordenar=a=>a.sort((x,y)=>sillonN(x)-sillonN(y)||x.nombre.localeCompare(y.nombre,'es'));
-  const nameCell=(r,links,rn,col,sheetName)=>{links.push({ref:col+rn,loc:loc(r.exp),tip:'Ir a la hoja del paciente'});if(!where.has(r.exp))where.set(r.exp,{sheet:sheetName,row:rn});return {v:r.nombre||'(sin nombre)',s:S.lk}};
+  const nameCell=(r,links,rn,col,sheetName)=>{links.push({ref:col+rn,loc:loc(r.exp),tip:'Ir a la hoja del paciente',disp:r.nombre||'(sin nombre)'});if(!where.has(r.exp))where.set(r.exp,{sheet:sheetName,row:rn});return {v:r.nombre||'(sin nombre)',s:S.lk}};
   // ---- hojas de turno
   const GR=[['L-M-V  ·  lunes, miércoles, viernes','LMV','DDEBF7'],['M-J-S  ·  martes, jueves, sábado','MJS','E2EFDA'],['Otros esquemas de días','','EDEDED']];
   function hojaTurno(t,name,bg,lista,grupos,sub){
@@ -1989,7 +1989,7 @@ async function libroLista(ym){
     const evs=f.mes.flatMap(x=>(x.evs||[]).map(v=>x.fecha.slice(8)+'/'+x.fecha.slice(5,7)+': '+evNom(v)));
     const hoja=nom.get(f.exp),fx=f.ficha;
     rowsC.push([hoja?{v:f.nombre||('Exp '+f.exp),s:3}:xB(f.nombre),xB(f.exp),xB(f.turTxt),xB(f.diasTxt),xB(f.sil),xN(f.seco),xB(f.acceso),xB(fx?fx.proc:''),xN(fx?fEdad(fx.nac):''),xB(fx?fFec(fx.ini):''),xB(fx?fx.dxs.map(d=>d.t+(d.y?' ('+d.y+')':'')).join('\n'):''),xB(fx?fx.meds.map(m=>fMedTxt(m)+(m.toma?'':' — NO la toma')).join('\n'):''),xB(fx?fRxTxt(fx.rx):''),xB(f.tags),xB(f.aviso),xB(f.ult?fmtFecha(f.ult):''),xN(f.mes.length||''),xB(evs.join('\n')),xB(f.labs),xB(f.seg),xB(f.pend)]);
-    if(hoja)links.push({ref:'A'+(i+2),loc:`'${hoja.replace(/'/g,"''")}'!A1`,tip:'Ir a '+hoja});
+    if(hoja)links.push({ref:'A'+(i+2),loc:`'${hoja.replace(/'/g,"''")}'!A1`,tip:'Ir a '+hoja,disp:f.nombre||('Exp '+f.exp)});
   });
   const hojas=[{name:'Censo',widths:[30,13,16,28,9,13,18,17,7,11,40,44,50,24,22,16,11,40,28,40,44],freeze:1,filter:`A1:${colL(colsC.length-1)}${rowsC.length}`,rows:rowsC,heights:[26],links}];
   const colsP=['Fecha','Día','Turno','Sillón','Peso seco (kg)','Peso ingreso (kg)','Ganancia (kg)','FC','TA','FR','SpO2 %','Temp °C','UF prog. (mL)','UF tol. (mL)','Eventualidades','Comentario','Etiquetas','Nota del día'];
@@ -2021,7 +2021,7 @@ async function libroLista(ym){
     const hRow=hdr.length+1;
     const rows=[...hdr,colsP.map(xH),...ses];
     const hs=[24];for(let z=1;z<hRow-1;z++)hs.push(null);hs.push(34);ses.forEach(()=>hs.push(30));
-    hojas.push({name:hoja,widths:[13,7,8,8,12,13,12,8,10,8,9,9,12,12,40,36,22,60],rows,heights:hs,filter:`A${hRow}:${colL(colsP.length-1)}${hRow+ses.length}`,links:[{ref:'A2',loc:"'Censo'!A1",tip:'Volver al Censo'},...(wh?[{ref:'F2',loc:`'${wh.sheet}'!A${wh.row}`,tip:'Volver a su lista'}]:[])]});
+    hojas.push({name:hoja,widths:[13,7,8,8,12,13,12,8,10,8,9,9,12,12,40,36,22,60],rows,heights:hs,filter:`A${hRow}:${colL(colsP.length-1)}${hRow+ses.length}`,links:[{ref:'A2',loc:"'Censo'!A1",tip:'Volver al Censo',disp:'← Volver al Censo'},...(wh?[{ref:'F2',loc:`'${wh.sheet}'!A${wh.row}`,tip:'Volver a su lista',disp:'← Volver a su lista'}]:[])]});
   });
   return {libro:xlsxBook([...org.hojas,...hojas]),pacientes:filas.length,hojas:hojas.length-1,mesTxt};
 }
