@@ -299,7 +299,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.84';
+const VERSION='11.85';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -1814,7 +1814,7 @@ function xlsxBook(sheets){
     let sd='';
     sh.rows.forEach((r,ri)=>{const rn=ri+1,ht=sh.heights&&sh.heights[ri];sd+=`<row r="${rn}"${ht?` ht="${ht}" customHeight="1"`:''}>${r.map((c,ci)=>cellXml(rn,ci,c)).join('')}</row>`});
     const fz=sh.freeze?`<pane ySplit="${sh.freeze}" topLeftCell="A${sh.freeze+1}" activePane="bottomLeft" state="frozen"/>`:'';
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr>${sh.tab?`<tabColor rgb="FF${sh.tab}"/>`:''}<pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${sh.grid===false?' showGridLines="0"':''}>${fz}</sheetView></sheetViews><cols>${sh.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sd}</sheetData>${sh.filter?`<autoFilter ref="${sh.filter}"/>`:''}${(sh.merges&&sh.merges.length)?`<mergeCells count="${sh.merges.length}">${sh.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}${(sh.links&&sh.links.length)?`<hyperlinks>${sh.links.map(l=>`<hyperlink ref="${l.ref}" location="${xe(l.loc)}" display="${xe(l.tip||'')}"/>`).join('')}</hyperlinks>`:''}<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr>${sh.tab?`<tabColor rgb="FF${sh.tab}"/>`:''}<pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${sh.grid===false?' showGridLines="0"':''}>${fz}</sheetView></sheetViews><cols>${sh.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sd}</sheetData>${sh.filter?`<autoFilter ref="${sh.filter}"/>`:''}${(sh.merges&&sh.merges.length)?`<mergeCells count="${sh.merges.length}">${sh.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}${(sh.links&&sh.links.length)?`<hyperlinks>${sh.links.map(l=>`<hyperlink ref="${l.ref}" location="${xe(l.loc)}"${l.tip?` tooltip="${xe(l.tip)}"`:''}/>`).join('')}</hyperlinks>`:''}<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
   };
   const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font><font><u/><color rgb="FF0B6BCB"/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="15"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B6BCB"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEAF1FB"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFC7D1"/></left><right style="thin"><color rgb="FFBFC7D1"/></right><top style="thin"><color rgb="FFBFC7D1"/></top><bottom style="thin"><color rgb="FFBFC7D1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="4" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`;
   const stl=styles.replace('<fonts count="5">',`<fonts count="${5+XEXTRA.fonts.length}">`).replace('</fonts>',XEXTRA.fonts.join('')+'</fonts>').replace('<fills count="4">',`<fills count="${4+XEXTRA.fills.length}">`).replace('</fills>',XEXTRA.fills.join('')+'</fills>').replace('<cellXfs count="8">',`<cellXfs count="${8+XEXTRA.xfs.length}">`).replace('</cellXfs>',XEXTRA.xfs.join('')+'</cellXfs>');
@@ -1847,7 +1847,7 @@ function censoClasif(pats,ents,corte,hoy){
   const rows=[];
   for(const p of pats){
     const v=[...(por.get(p.expediente)||new Map()).values()].sort((a,b)=>a.fecha.localeCompare(b.fecha));
-    const r={exp:p.expediente,nombre:String(p.nombre||'').replace(/\s+/g,' ').trim().toUpperCase().replace(/\s*-\s*(ACTIVO|AC)\s*$/,''),n:v.length,acceso:p.acceso||'',br:/^BR/i.test(p.expediente),first:null,last:null,racha:0,faltas:0,dias:p.dias?String(p.dias):'',turno:+p.turnoHab||null,sillon:null,ult:null};
+    const r={exp:p.expediente,nombre:String(p.nombre||'').replace(/\s+/g,' ').trim().toUpperCase().replace(/\s*-\s*(ACTIVO|AC)\s*$/,''),n:v.length,acceso:p.acceso||'',proc:(p.ficha&&p.ficha.proc)||'',br:/^BR/i.test(p.expediente),first:null,last:null,racha:0,faltas:0,dias:p.dias?String(p.dias):'',turno:+p.turnoHab||null,sillon:null,ult:null};
     if(v.length){
       const dates=v.map(e=>e.fecha);r.first=dates[0];r.last=dates[dates.length-1];const att=new Set(dates);
       const run=G=>{let c=0,b=0;for(const d of CAL){if(!G.has(wd(d)))continue;c=att.has(d)?c+1:0;if(c>b)b=c}return b};
@@ -1902,20 +1902,20 @@ function censoHojas(C,corte,nom,censoRow){
   // ---- hojas de turno
   const GR=[['L-M-V  ·  lunes, miércoles, viernes','LMV','DDEBF7'],['M-J-S  ·  martes, jueves, sábado','MJS','E2EFDA'],['Otros esquemas de días','','EDEDED']];
   function hojaTurno(t,name,bg,lista,grupos,sub){
-    const cols=['Sillón','Días','Paciente','Expediente','Acceso','Sesiones','Última sesión','Últimos labs','Estado','Observaciones (nefrólogo)'];
-    const h=cabecera(10,({3:'3ER TURNO',4:'4TO TURNO',5:'5TO TURNO'})[t]+'  ·  VESPERTINO',bg,sub);
+    const cols=['Sillón','Días','Paciente','Expediente','Acceso','Procedencia','Sesiones','Última sesión','Últimos labs','Estado','Observaciones (nefrólogo)'];
+    const h=cabecera(11,({3:'3ER TURNO',4:'4TO TURNO',5:'5TO TURNO'})[t]+'  ·  VESPERTINO',bg,sub);
     const rows=h.rows,heights=h.heights,links=[],merges=h.merges;
     rows.push(encab(cols));heights.push(30);
     for(const [gn,gk,gc] of grupos){
       const g=ordenar(lista.filter(r=>gk==='*'||(gk?r.dias===gk:(r.dias!=='LMV'&&r.dias!=='MJS'))));
       if(!g.length)continue;
-      const rn0=rows.length+1;rows.push([{v:gn+'   ('+g.length+')',s:band(gc)},...Array.from({length:9},()=>({v:'',s:band(gc)}))]);merges.push(`A${rn0}:J${rn0}`);heights.push(22);
+      const rn0=rows.length+1;rows.push([{v:gn+'   ('+g.length+')',s:band(gc)},...Array.from({length:10},()=>({v:'',s:band(gc)}))]);merges.push(`A${rn0}:K${rn0}`);heights.push(22);
       for(const r of g){
         const rn=rows.length+1,[et,ec]=estado(r);
-        rows.push([{v:r.sillon||'',s:S.c},{v:r.dias,s:S.c},nameCell(r,links,rn,'C',name),{v:r.exp,s:S.c},{v:r.acceso,s:acc(r.acceso)},{n:r.n,s:S.c},{v:fd(r.last),s:S.c},{v:fd(r.labs),s:S.c},{v:et,s:est(ec)},{v:'',s:S.l}]);heights.push(18);
+        rows.push([{v:r.sillon||'',s:S.c},{v:r.dias,s:S.c},nameCell(r,links,rn,'C',name),{v:r.exp,s:S.c},{v:r.acceso,s:acc(r.acceso)},{v:r.proc,s:S.c},{n:r.n,s:S.c},{v:fd(r.last),s:S.c},{v:fd(r.labs),s:S.c},{v:et,s:est(ec)},{v:'',s:S.l}]);heights.push(18);
       }
     }
-    return {name,widths:[8,8,48,13,19,9,12,12,16,38],freeze:4,rows,heights,merges,links,tab:bg,grid:false};
+    return {name,widths:[8,8,48,13,19,17,9,12,12,16,38],freeze:4,rows,heights,merges,links,tab:bg,grid:false};
   }
   const hojas=[];
   const sub3='Corte: '+fd(corte)+'  ·  fuente: Pase HD  ·  pacientes con 3 o más sesiones registradas (clic en el nombre para ir a su hoja)';
@@ -1934,15 +1934,15 @@ function censoHojas(C,corte,nom,censoRow){
       rows.push([nameCell(r,links,rn,'A','Eventuales'),{v:r.exp,s:S.c},{v:r.turno||'',s:S.c},{v:r.sillon||'',s:S.c},{v:r.dias,s:S.c},{n:r.n,s:S.c},{v:fd(r.first),s:S.c},{v:fd(r.last),s:S.c},{n:Math.max(0,CENSO_UM-r.n),s:S.c},{v:s,s:est(s==='Vigente'?EV:NV)},{v:r.n===0?'Sin sesión':r.n===1?'Una sesión':r.n+' sesiones',s:S.c},{v:'',s:S.l}]);heights.push(18)}
     hojas.push({name:'Eventuales',widths:[48,13,8,8,8,9,12,12,15,16,16,34],freeze:4,rows,heights,merges:h.merges,links,tab:COL.ev,grid:false}); }
   // ---- ingresos
-  { const cols=['Paciente','Expediente','Primera sesión','Días desde la primera','Sesiones','Dónde está ahora','Acceso','Cómo se identificó'];
-    const h=cabecera(8,'INGRESOS RECIENTES',COL.ing,'Corte: '+fd(corte)+'  ·  ingreso = primera sesión registrada hace '+CENSO_ING+' días o menos (o BR sin sesión). Después de ese tiempo deja de aparecer aquí.');
+  { const cols=['Paciente','Expediente','Primera sesión','Días desde la primera','Sesiones','Dónde está ahora','Acceso','Procedencia','Cómo se identificó'];
+    const h=cabecera(9,'INGRESOS RECIENTES',COL.ing,'Corte: '+fd(corte)+'  ·  ingreso = primera sesión registrada hace '+CENSO_ING+' días o menos (o BR sin sesión). Después de ese tiempo deja de aparecer aquí.');
     const rows=h.rows,heights=h.heights,links=[];rows.push(encab(cols));heights.push(32);
     const L=[...C.ing].sort((a,b)=>String(b.first||'').localeCompare(String(a.first||''))||a.nombre.localeCompare(b.nombre,'es'));
     for(const r of L){const rn=rows.length+1;
       const donde=r.regular&&[3,4,5].includes(r.turno)?({3:'3er turno',4:'4to turno',5:'5to turno'})[r.turno]:(C.t5.includes(r)?'5to turno':(r.n===0?'Sin sesión':'En observación'));
       const dc=donde==='En observación'||donde==='Sin sesión'?est(EV):S.c;
-      rows.push([nameCell(r,links,rn,'A','Ingresos'),{v:r.exp,s:S.c},{v:fd(r.first)||'—',s:S.c},{v:r.first?String(diasEntre(r.first,corte)):'—',s:S.c},{n:r.n,s:S.c},{v:donde,s:dc},{v:r.acceso,s:acc(r.acceso)},{v:r.br?'Prefijo BR':'Primera sesión reciente',s:S.c}]);heights.push(18)}
-    hojas.push({name:'Ingresos',widths:[48,13,13,13,9,18,19,26],freeze:4,rows,heights,merges:h.merges,links,tab:COL.ing,grid:false}); }
+      rows.push([nameCell(r,links,rn,'A','Ingresos'),{v:r.exp,s:S.c},{v:fd(r.first)||'—',s:S.c},{v:r.first?String(diasEntre(r.first,corte)):'—',s:S.c},{n:r.n,s:S.c},{v:donde,s:dc},{v:r.acceso,s:acc(r.acceso)},{v:r.proc,s:S.c},{v:r.br?'Prefijo BR':'Primera sesión reciente',s:S.c}]);heights.push(18)}
+    hojas.push({name:'Ingresos',widths:[48,13,13,13,9,18,19,17,26],freeze:4,rows,heights,merges:h.merges,links,tab:COL.ing,grid:false}); }
   // ---- inactivos
   { const cols=['Paciente','Expediente','Turno','Días','Sesiones','Última sesión','Días sin venir','Acceso','Observaciones (nefrólogo)'];
     const h=cabecera(9,'SIN VENIR  ·  pacientes de turno que no han vuelto en más de '+CENSO_INACT+' días',COL.inact,'Corte: '+fd(corte)+'  ·  tenían turno o 3 o más sesiones. Si regresan, vuelven solos a su turno.');
@@ -1983,15 +1983,15 @@ async function libroLista(ym){
   const censoRow=new Map(filas.map((f,i)=>[f.exp,i+2]));
   const CL=censoClasif((await all('patients')).filter(p=>!p.deleted),(await all('entries')).filter(e=>!e.deleted),corte,hoy);
   const org=censoHojas(CL,corte,nom,censoRow);
-  const colsC=['Paciente','Expediente','Turno','Días','Sillón','Peso seco (kg)','Acceso vascular','Edad','Inicio HD','Diagnósticos','Medicamentos (toma)','Prescripción','Etiquetas','Aviso','Última sesión','Sesiones del mes','Eventualidades del mes','Labs por pedir','Seguimiento de labs','Pendientes'];
+  const colsC=['Paciente','Expediente','Turno','Días','Sillón','Peso seco (kg)','Acceso vascular','Procedencia','Edad','Inicio HD','Diagnósticos','Medicamentos (toma)','Prescripción','Etiquetas','Aviso','Última sesión','Sesiones del mes','Eventualidades del mes','Labs por pedir','Seguimiento de labs','Pendientes'];
   const rowsC=[colsC.map(xH)],links=[];
   filas.forEach((f,i)=>{
     const evs=f.mes.flatMap(x=>(x.evs||[]).map(v=>x.fecha.slice(8)+'/'+x.fecha.slice(5,7)+': '+evNom(v)));
     const hoja=nom.get(f.exp),fx=f.ficha;
-    rowsC.push([hoja?{v:f.nombre||('Exp '+f.exp),s:3}:xB(f.nombre),xB(f.exp),xB(f.turTxt),xB(f.diasTxt),xB(f.sil),xN(f.seco),xB(f.acceso),xN(fx?fEdad(fx.nac):''),xB(fx?fFec(fx.ini):''),xB(fx?fx.dxs.map(d=>d.t+(d.y?' ('+d.y+')':'')).join('\n'):''),xB(fx?fx.meds.map(m=>fMedTxt(m)+(m.toma?'':' — NO la toma')).join('\n'):''),xB(fx?fRxTxt(fx.rx):''),xB(f.tags),xB(f.aviso),xB(f.ult?fmtFecha(f.ult):''),xN(f.mes.length||''),xB(evs.join('\n')),xB(f.labs),xB(f.seg),xB(f.pend)]);
+    rowsC.push([hoja?{v:f.nombre||('Exp '+f.exp),s:3}:xB(f.nombre),xB(f.exp),xB(f.turTxt),xB(f.diasTxt),xB(f.sil),xN(f.seco),xB(f.acceso),xB(fx?fx.proc:''),xN(fx?fEdad(fx.nac):''),xB(fx?fFec(fx.ini):''),xB(fx?fx.dxs.map(d=>d.t+(d.y?' ('+d.y+')':'')).join('\n'):''),xB(fx?fx.meds.map(m=>fMedTxt(m)+(m.toma?'':' — NO la toma')).join('\n'):''),xB(fx?fRxTxt(fx.rx):''),xB(f.tags),xB(f.aviso),xB(f.ult?fmtFecha(f.ult):''),xN(f.mes.length||''),xB(evs.join('\n')),xB(f.labs),xB(f.seg),xB(f.pend)]);
     if(hoja)links.push({ref:'A'+(i+2),loc:`'${hoja.replace(/'/g,"''")}'!A1`,tip:'Ir a '+hoja});
   });
-  const hojas=[{name:'Censo',widths:[30,13,16,28,9,13,18,7,11,40,44,50,24,22,16,11,40,28,40,44],freeze:1,filter:`A1:${colL(colsC.length-1)}${rowsC.length}`,rows:rowsC,heights:[26],links}];
+  const hojas=[{name:'Censo',widths:[30,13,16,28,9,13,18,17,7,11,40,44,50,24,22,16,11,40,28,40,44],freeze:1,filter:`A1:${colL(colsC.length-1)}${rowsC.length}`,rows:rowsC,heights:[26],links}];
   const colsP=['Fecha','Día','Turno','Sillón','Peso seco (kg)','Peso ingreso (kg)','Ganancia (kg)','FC','TA','FR','SpO2 %','Temp °C','UF prog. (mL)','UF tol. (mL)','Eventualidades','Comentario','Etiquetas','Nota del día'];
   filas.forEach(f=>{
     if(!f.mes.length)return;const hoja=nom.get(f.exp);
@@ -2002,7 +2002,7 @@ async function libroLista(ym){
     const nev=f.mes.reduce((a,x)=>a+(x.evs||[]).length,0);
     const P=t=>({v:t,s:6});
     const l1=`Expediente: ${f.exp}   ·   ${f.turTxt||'Turno: —'}   ·   Días: ${f.diasTxt||'—'}`;
-    const l2=`Acceso vascular: ${f.acceso||'—'}   ·   Aviso: ${f.aviso||'—'}   ·   Etiquetas: ${f.tags||'—'}`;
+    const l2=`Acceso vascular: ${f.acceso||'—'}   ·   Procedencia: ${(f.ficha&&f.ficha.proc)||'—'}   ·   Aviso: ${f.aviso||'—'}   ·   Etiquetas: ${f.tags||'—'}`;
     const l3=`${mesTxt}: ${f.mes.length} sesión(es)  ·  ganancia promedio ${gp} kg  ·  ${nev} eventualidad(es)`;
     const fx=f.ficha,fl=[];
     if(fx){
@@ -2267,7 +2267,7 @@ const FREC=['cada 8 horas','cada 12 horas','cada 24 horas','por las noches','por
 const FRXL={ses:'Sesiones/sem',tiempo:'Tiempo',qs:'QS',qd:'QD',filtro:'Filtro',na:'Na',k:'K',ca:'Ca',tmp:'Temp (°C)',hep:'Heparina bolo/inf',sello:'Sello de catéter',otros:'Otros (EPO, etc.)'};
 const fS=x=>String(x==null?'':x).trim();
 function fNorm(f){
-  f=f||{};const o={nac:fS(f.nac),ini:fS(f.ini),ing:fS(f.ing),gpo:fS(f.gpo),alerg:fS(f.alerg),trasp:fS(f.trasp),accF:fS(f.accF),accI:fS(f.accI),ures:fS(f.ures),bact:fS(f.bact)};
+  f=f||{};const o={nac:fS(f.nac),ini:fS(f.ini),ing:fS(f.ing),gpo:fS(f.gpo),alerg:fS(f.alerg),proc:fS(f.proc),trasp:fS(f.trasp),accF:fS(f.accF),accI:fS(f.accI),ures:fS(f.ures),bact:fS(f.bact)};
   o.dxs=(Array.isArray(f.dxs)?f.dxs:[]).map(d=>({t:fS(d.t),y:fS(d.y)})).filter(d=>d.t);
   o.meds=(Array.isArray(f.meds)?f.meds:[]).map(m=>({n:fS(m.n),pr:fS(m.pr),d:fS(m.d),f:fS(m.f),toma:m.toma!==false})).filter(m=>m.n);
   o.rx={};Object.keys(FRXL).forEach(k=>{o.rx[k]=fS((f.rx||{})[k])});
@@ -2366,7 +2366,7 @@ function fichaHTML(){
   ${hojaPC()?`<details class="box" data-fc="hoj"><summary><b>Leer datos de la hoja PDF</b> <span class="mu">(solo PC)</span></summary><p class="mu">Toma de la hoja de HemoHL7 el nacimiento, ingreso, alergias, prescripción, sello, EPO y uresis, y los pone aquí para que los revises. Solo lee cuando tocas el botón.</p><button type="button" class="cp2" id="fc-hojago">Leer la hoja guardada</button> <button type="button" class="cp2" id="fc-hojaf">Elegir otro PDF…</button><input type="file" id="fc-hojain" accept="application/pdf" style="display:none"></details>`:''}
   <details class="box" data-fc="imp"><summary><b>Importar desde la nota</b></summary><p class="mu">Lee diagnósticos, medicamentos y plan de una nota ya escrita y llena la ficha para que la revises.</p><textarea id="fc-impt" rows="6" placeholder="Pega aquí una nota, o deja la plantilla de este paciente"></textarea><button type="button" class="cp2" id="fc-impgo">Leer nota</button></details>
   <details class="box" data-fc="dat"><summary><b>Datos generales</b></summary>
-   <div class="fcg"><label class="fcl">Fecha de nacimiento<input type="date" data-fk="nac"></label><label class="fcl">Edad<input id="fc-edad" readonly></label><label class="fcl">Inicio de hemodiálisis<input type="date" data-fk="ini"></label><label class="fcl">Ingreso a la clínica<input type="date" data-fk="ing"></label><label class="fcl">Gpo y Rh<input data-fk="gpo" placeholder="O Rh+" autocomplete="off"></label><label class="fcl">Protocolo de trasplante<select data-fk="trasp"><option value="">—</option><option>No</option><option>Sí, en protocolo</option><option>Sí, lista de espera</option></select></label></div>
+   <div class="fcg"><label class="fcl">Fecha de nacimiento<input type="date" data-fk="nac"></label><label class="fcl">Edad<input id="fc-edad" readonly></label><label class="fcl">Inicio de hemodiálisis<input type="date" data-fk="ini"></label><label class="fcl">Ingreso a la clínica<input type="date" data-fk="ing"></label><label class="fcl">Gpo y Rh<input data-fk="gpo" placeholder="O Rh+" autocomplete="off"></label><label class="fcl">Procedencia<input data-fk="proc" list="fc-proclist" placeholder="Hospital cercano / IMSS / Particular" autocomplete="off"><datalist id="fc-proclist"><option value="Hospital cercano"><option value="IMSS"><option value="Particular"></datalist></label><label class="fcl">Protocolo de trasplante<select data-fk="trasp"><option value="">—</option><option>No</option><option>Sí, en protocolo</option><option>Sí, lista de espera</option></select></label></div>
    <label>Alergias</label><input data-fk="alerg" placeholder="Negadas / especificar" autocomplete="off"></details>
   <details class="box" data-fc="dx"><summary><b>Diagnósticos con año</b> <span class="mu" id="fc-dxn"></span></summary><div id="fc-dxl"></div><button type="button" class="cp2" data-fnew="dx">+ Escribir otro</button><div class="fcq"><input id="fc-dxq" placeholder="Buscar en el catálogo (diabetes, hepatitis, catéter…)" autocomplete="off"></div><div id="fc-dxc" class="fcc"></div></details>
   <details class="box" data-fc="med"><summary><b>Medicamentos</b> <span class="mu" id="fc-mdn"></span></summary><div id="fc-mdl"></div><button type="button" class="cp2" data-fnew="med">+ Escribir otro</button><div class="fcq"><input id="fc-mdq" placeholder="Buscar en el catálogo (insulina, sertralina…)" autocomplete="off"></div><div id="fc-mdc" class="fcc"></div></details>
@@ -2399,7 +2399,7 @@ function fichaBind(sh,p){
     const pdfjs=await loadPdfJs();const r=hojaParse(await hojaTexto(pdfjs,buf));
     if(r.exp&&p.expediente&&normExp(r.exp)!==normExp(p.expediente)&&!confirm('Esta hoja es del expediente '+r.exp+' y no del '+p.expediente+'. ¿Usarla de todos modos?'))return;
     const got=[];
-    [['nac','nacimiento'],['ing','ingreso'],['ini','inicio de HD'],['alerg','alergias'],['ures','uresis']].forEach(([k,n])=>{if(r[k]){F[k]=r[k];got.push(n)}});
+    [['nac','nacimiento'],['ing','ingreso'],['ini','inicio de HD'],['alerg','alergias'],['proc','procedencia'],['ures','uresis']].forEach(([k,n])=>{if(r[k]){F[k]=r[k];got.push(n)}});
     const rk=Object.keys(r.rx);rk.forEach(k=>{F.rx[k]=r.rx[k]});if(rk.length)got.push('prescripción');
     fill();['dat','rx','ot'].forEach(k=>{const d=q('[data-fc="'+k+'"]');if(d)d.open=true});
     toast(got.length?'Leído de la hoja: '+got.join(', ')+'. Revisa y toca «Guardar cambios».':'No encontré datos en esa hoja',6000)};
@@ -2453,6 +2453,9 @@ function hojaParse(txt){
   const al=g(/Alergias:\s*([A-Za-zÁÉÍÓÚáéíóúñÑ]+)/);if(al)o.alerg=al.charAt(0).toUpperCase()+al.slice(1).toLowerCase();
   o.acceso=g(/Acceso:\s*(.+?)(?:\s{2,}Fecha\s*de\s*colocaci[oó]n|\n|$)/);
   o.exp=g(/Expediente:\s*([A-Z]{0,3}\d+)/);
+  // Procedencia (encabezado): «HOSPITAL» baja a la línea siguiente como «CERCANO»; también IMSS y PARTICULAR
+  {const pr=g(/Procedencia:\s+(.+?)(?:\s{2,}|\n|$)/).toUpperCase();
+   if(pr){if(pr==='HOSPITAL'&&/Dx\.\s*Primario:\s*CERCANO/i.test(T))o.proc='Hospital cercano';else if(pr==='IMSS')o.proc='IMSS';else o.proc=pr.charAt(0)+pr.slice(1).toLowerCase()}}
   const r=o.rx;
   r.filtro=g(/Dializador\s*\(Filtro\):\s*(.+?)\s{2,}Tiempo:/);
   const ti=g(/Tiempo:\s*(\d{2,3})/);if(ti)r.tiempo=ti+' min';
