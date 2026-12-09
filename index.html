@@ -299,7 +299,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.86';
+const VERSION='11.87';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -1165,7 +1165,7 @@ async function openEntry(id){
             <div class="pv" id="nr-enctxt"></div>
             <div style="margin-top:6px"><button type="button" class="cp2" data-cp="fecha" data-lbl="fecha">Copiar solo la fecha</button></div></div>
           <div class="blk"><div class="bh"><b>Signos vitales y pesos</b><button type="button" class="cp" data-cp="svpe" data-lbl="signos y pesos">Copiar</button></div>
-            <div class="row3" style="margin-top:6px"><div><label for="nr-hd">No. de HD</label><input id="nr-hd" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="p. ej. 343"></div><div><label for="nr-maq">No. de máquina</label><input id="nr-maq" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="p. ej. 12"></div></div>
+            <div class="row3" style="margin-top:6px"><div><label for="nr-hd">No. de HD</label><input id="nr-hd" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="p. ej. 343"></div></div>
             <div class="row3" style="margin-top:6px"><div><label for="nr-seco">Peso seco</label><input id="nr-seco" inputmode="decimal" autocomplete="off"></div><div><label for="nr-ing">Al ingreso</label><input id="nr-ing" inputmode="decimal" autocomplete="off"></div><div><label for="nr-gan">Peso ganado</label><input id="nr-gan" inputmode="decimal" autocomplete="off"></div></div>
             <div class="pv" id="nr-petxt"></div>
             <div style="margin-top:8px"></div>
@@ -1202,7 +1202,7 @@ async function openEntry(id){
   const val=id=>q(id).value.trim();
   const num=x=>{const n=parseFloat(String(x).replace(',','.'));return isNaN(n)?null:n};
   const fechaTxt=()=>String(e.fecha||'').split('-').reverse().join('/');
-  const maqTxt=()=>{const m=val('#nr-maq').trim();return m?'      MÁQUINA '+m:''};
+  const maqTxt=()=>{const m=(q('#e-sil')?q('#e-sil').value:e.sillon||'').trim();return m?'      MÁQUINA '+m:''};
   const encTxt=()=>`NOTA DIARIA             ${fechaTxt()}              SALA ${val('#nr-sala')||'__'}      TURNO ${e.turno}${maqTxt()}`;
   const ganTxt=()=>val('#nr-gan');
   const svTxt=()=>`Signos vitales: FC: ${val('#nr-fc')||'__'} lpm FR: ${val('#nr-fr')||'__'} rpm TA: ${val('#nr-tas')||'__'}/${val('#nr-tad')||'__'}mmHg SpO2 ${val('#nr-sp')||'__'}% Temp ${val('#nr-tp')||'__'}°C`;
@@ -1210,7 +1210,7 @@ async function openEntry(id){
   const ufT=()=>val('#nr-uft')||val('#nr-ufp')||'0';
   const ufTxt=()=>`Paciente en sesión de hemodiálisis con UF programada de ${val('#nr-ufp')||'0'} mL y UF tolerada de ${ufT()} mL.`;
   const uf2Txt=()=>`tolera UF ${ufT()} ml`;
-  const NRIN={'#nr-sala':'sala','#nr-fc':'fc','#nr-fr':'fr','#nr-sp':'sp','#nr-tas':'tas','#nr-tad':'tad','#nr-tp':'tp','#nr-hd':'hd','#nr-maq':'maq','#nr-seco':'seco','#nr-ing':'ing','#nr-gan':'gan','#nr-ufp':'ufp','#nr-uft':'uft'};
+  const NRIN={'#nr-sala':'sala','#nr-fc':'fc','#nr-fr':'fr','#nr-sp':'sp','#nr-tas':'tas','#nr-tad':'tad','#nr-tp':'tp','#nr-hd':'hd','#nr-seco':'seco','#nr-ing':'ing','#nr-gan':'gan','#nr-ufp':'ufp','#nr-uft':'uft'};
   const fillNR=()=>{for(const [id,k] of Object.entries(NRIN))q(id).value=nr[k]||''};
   const drawNR=()=>{
     q('#nr-enctxt').textContent=encTxt();q('#nr-svtxt').textContent=svTxt();q('#nr-petxt').textContent=peTxt();q('#nr-uftxt').textContent=ufTxt();
@@ -1478,6 +1478,7 @@ async function openEntry(id){
   sheetCb=async()=>{try{await flush()}finally{if(ncLock){document.body.classList.remove('lock');ncLock=false}$('#ncm').classList.remove('on');$('#ncm-c').replaceChildren();if(vwHook===myHook){vwHook=vwPush=vwCopy=vwNav=null;if($('#vw').classList.contains('on'))$('#v-x').onclick()}urls.forEach(u=>URL.revokeObjectURL(u));const prev=q('#e-prev-fotos');if(prev&&prev._photoUrls)prev._photoUrls.forEach(u=>URL.revokeObjectURL(u))}};
   ['#e-com','#e-sil','#e-nom','#e-av','#x-peso','#x-gan','#x-ta','#x-otro'].forEach(s=>q(s).addEventListener('input',later));
   Object.keys(NRIN).forEach(s=>q(s).addEventListener('input',()=>{drawNR();later()}));
+  q('#e-sil').addEventListener('input',drawNR);
   // Enter pasa al siguiente campo de signos y pesos
   const orden=['#nr-seco','#nr-ing','#nr-gan','#nr-fc','#nr-tas','#nr-tad','#nr-fr','#nr-tp','#nr-sp','#nr-ufp','#nr-uft'];
   orden.forEach((id,i)=>q(id).addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();const n=orden[i+1];if(n)q(n).focus();else ev.target.blur()}}));
