@@ -305,7 +305,8 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 #npane .nph{padding:12px 14px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:10px}
 #npane .npn{min-width:0}#npane .npn b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #npane .cp{background:var(--ac);color:var(--onac);border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:14px;flex:none}
-#npane pre{margin:0;padding:14px 16px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;flex:1}
+#npane textarea{margin:0;padding:14px 16px;border:0;border-radius:0;background:transparent;color:var(--tx);resize:none;outline:none;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;flex:1;min-height:320px;width:100%}
+#npane .npf{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;border-top:1px solid var(--bd);font-size:12px}#npane .npf button{border:1px solid var(--bd);background:var(--card);color:var(--ac);border-radius:10px;padding:6px 10px;font-weight:700;font-size:13px}
 @media(min-width:900px){
   body{padding-left:78px}
   nav{top:0;right:auto;width:78px;flex-direction:column;justify-content:flex-start;gap:6px;padding:16px 6px;border-top:0;border-right:1px solid var(--bd)}
@@ -350,7 +351,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.95';
+const VERSION='11.97';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -1215,7 +1216,7 @@ async function openEntry(id){
       <div class="ncp-b"><button type="button" class="cp" id="nc-hemo2">Copiar para HemoHL7</button><button type="button" class="cp" id="nc-quick2">Copiar nota</button><button type="button" class="cp2" id="nc-view2">👁 Ver nota</button><button type="button" class="cp2" id="nc-open2">Abrir en ventana grande</button><button type="button" class="cp2" id="nc-sig2">Signos y pesos</button></div></div>
     <div class="box" style="margin:7px 0;padding:9px">
       <div id="ev-box" style="border:1px solid var(--bd,#d5dbe3);border-radius:10px;padding:8px 10px;margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center"><b>Eventualidades</b><span class="mu" id="ev-cnt"></span></div><div class="tags" id="ev-chips" style="margin:6px 0"></div><div id="ev-sel"></div><div class="addrow" style="margin-top:6px"><input id="ev-new" placeholder="Otra eventualidad…" autocomplete="off"><button type="button" class="tg" id="ev-add">Agregar</button></div><p class="mu" id="ev-txt" style="margin:6px 0 0"></p><button type="button" class="tg" id="ev-edit" style="margin-top:6px">Editar lista</button><div id="ev-editbox"></div></div>
-      <div id="lb-nota" style="margin:0 0 10px;padding-bottom:9px;border-bottom:1px solid var(--bd)"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="lb-on" style="width:auto;margin:0"><b>Reportar labs en la nota</b></label><div id="lb-det" style="display:none;margin-top:7px"><select id="lb-f" aria-label="Fecha de los labs"></select><div class="mu" id="lb-prev" style="margin-top:5px;font-size:13px;word-break:break-word"></div></div></div>
+      <div id="lb-nota" style="margin:0 0 10px;padding-bottom:9px;border-bottom:1px solid var(--bd)"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="lb-on" style="width:auto;margin:0"><b>Reportar labs en la nota</b></label><div id="lb-det" style="display:none;margin-top:7px"><select id="lb-f" aria-label="Fecha de los labs"></select><textarea id="lb-txt" rows="2" style="margin-top:6px;font-size:14px" aria-label="Línea de labs (editable)"></textarea><div style="margin-top:4px;display:flex;gap:8px;align-items:center"><button type="button" class="mini" id="lb-reset">↺ Regenerar</button><span class="mu" style="font-size:12px">Puedes corregir el texto; se usa tal cual en la nota.</span></div></div></div>
       <label for="e-com"><b>Comentario de hoy</b></label>
       <textarea id="e-com" rows="3" placeholder="Comentario de esta sesión…">${esc(e.comentario)}</textarea>
       <div id="e-prev-info" style="margin-top:5px">Buscando última sesión…</div>
@@ -1335,7 +1336,7 @@ async function openEntry(id){
   /* Labs en la nota: «14/05 Hb 9.2, Hto 27.1, …» con los valores capturados de esa fecha (solo si el interruptor está activo) */
   const LABNOTA=[['hb','Hb'],['hto','Hto'],['leu','Leu'],['plq','Plaq'],['neu','Neutr'],['glu','Glu'],['ure','Urea'],['bun','BUN'],['cre','Cr'],['na','Na'],['k','K'],['cl','Cl'],['ca','Ca'],['p','P'],['mg','Mg']];
   const labEnt=()=>{const L=labsNorm(pat.labs);if(!L.length)return null;const f=(e.labsNota&&e.labsNota.f)||'';return (f&&L.find(x=>x.f===f))||L[L.length-1]};
-  const ncLabLinea=()=>{if(!e.labsNota||!e.labsNota.on)return '';const x=labEnt();if(!x)return '';
+  const ncLabLinea=()=>{if(!e.labsNota||!e.labsNota.on)return '';if(typeof e.labsNota.txt==='string'&&e.labsNota.txt.trim())return e.labsNota.txt.trim();const x=labEnt();if(!x)return '';
     const v=LABNOTA.filter(([k])=>x.v[k]!==undefined&&String(x.v[k]).trim()!=='').map(([k,n])=>n+' '+String(x.v[k]).trim().replace(',','.'));
     return v.length?x.f.slice(8)+'/'+x.f.slice(5,7)+' '+v.join(', '):''};
   const labRefresh=async()=>{try{const p=await get('patients',e.expediente);if(p)pat.labs=p.labs}catch(_){}};
@@ -1348,7 +1349,7 @@ async function openEntry(id){
     if(fin<0)return raw;
     const at=raw[fin-1]==='\n'?fin-1:(()=>{const nl=raw.indexOf('\n',fin);return nl<0?raw.length:nl})();
     return raw.slice(0,at)+'\n'+ext+raw.slice(at)};
-  const ncFull=()=>evAplica(ncConCom(),e.evs).t;
+  const ncFull=()=>(typeof e.notaEdit==='string')?e.notaEdit:evAplica(ncConCom(),e.evs).t;
   // Aviso (dentro de la app) si la nota lleva signos vitales y faltan datos
   const signosFalt=()=>{if(!ncParts().some(p=>p.b&&NCA(p.label)==='signos'))return [];
     return [['FC','#nr-fc'],['FR','#nr-fr'],['TA sistólica','#nr-tas'],['TA diastólica','#nr-tad'],['SpO2','#nr-sp'],['Temp','#nr-tp']].filter(([n,id])=>!val(id)).map(x=>x[0])};
@@ -1500,7 +1501,7 @@ async function openEntry(id){
     e.nr={blk:nr.blk||{},blkSig:nr.blkSig||''};
     for(const [id,k] of Object.entries(NRIN))e.nr[k]=val(id);
   };
-  const sig=()=>JSON.stringify([e.comentario||'',e.sillon||'',e.extras,e.nr,!!e.nota,e.tags,e.turno,e.asistencia||'',e.fotos,e.evs||[],e.labsNota||null]);
+  const sig=()=>JSON.stringify([e.comentario||'',e.sillon||'',e.extras,e.nr,!!e.nota,e.tags,e.turno,e.asistencia||'',e.fotos,e.evs||[],e.labsNota||null,e.notaEdit===undefined?null:e.notaEdit]);
   const drawEv=()=>{
     const evs=e.evs||(e.evs=[]),lst=evList(),sel=new Set(evs.map(x=>x.k)),all2=[...lst,...evs.map(x=>x.k).filter(k=>!lst.includes(k))];
     const abE=q('#ev-chips').dataset.open==='1';
@@ -1600,14 +1601,16 @@ async function openEntry(id){
   sheetCb=async()=>{try{await flush()}finally{npCerrado=true;clearTimeout(npT);{const np=$('#npane');if(np&&window.__npTok===npTok)np.replaceChildren()}if(ncLock){document.body.classList.remove('lock');ncLock=false}$('#ncm').classList.remove('on');$('#ncm-c').replaceChildren();if(vwHook===myHook){vwHook=vwPush=vwCopy=vwNav=null;if($('#vw').classList.contains('on'))$('#v-x').onclick()}urls.forEach(u=>URL.revokeObjectURL(u));const prev=q('#e-prev-fotos');if(prev&&prev._photoUrls)prev._photoUrls.forEach(u=>URL.revokeObjectURL(u))}};
   ['#e-com','#e-sil','#e-nom','#e-av','#x-peso','#x-gan','#x-ta','#x-otro'].forEach(s=>q(s).addEventListener('input',later));
   const drawLb=async()=>{await labRefresh();const L=labsNorm(pat.labs),on=q('#lb-on'),sel=q('#lb-f');
-    if(!L.length){on.checked=false;on.disabled=true;q('#lb-det').style.display='none';q('#lb-prev').textContent='';return}
+    if(!L.length){on.checked=false;on.disabled=true;q('#lb-det').style.display='none';q('#lb-txt').value='';return}
     on.disabled=false;on.checked=!!(e.labsNota&&e.labsNota.on);
     const cur=(e.labsNota&&e.labsNota.f)||'',ult=L[L.length-1].f;
     sel.innerHTML='<option value="">Más reciente ('+labFec(ult)+')</option>'+L.slice().reverse().map(x=>'<option value="'+x.f+'" '+(x.f===cur?'selected':'')+'>'+labFec(x.f)+'</option>').join('');
     q('#lb-det').style.display=on.checked?'':'none';
-    const t=ncLabLinea();q('#lb-prev').textContent=on.checked?(t?'Labs: '+t:'Esa fecha no tiene los estudios de la lista.'):''};
-  const setLb=()=>{e.labsNota={on:q('#lb-on').checked,f:q('#lb-f').value};drawLb();later()};
-  q('#lb-on').onchange=setLb;q('#lb-f').onchange=setLb;drawLb();
+    const ta=q('#lb-txt');if(document.activeElement!==ta){ta.value=on.checked?(ncLabLinea()):'';ta.placeholder='Esa fecha no tiene los estudios de la lista'}};
+  const setLb=(reset)=>{const o=e.labsNota||{};e.labsNota={on:q('#lb-on').checked,f:q('#lb-f').value,txt:reset?'':(o.txt||'')};drawLb();later()};
+  q('#lb-on').onchange=()=>setLb(false);q('#lb-f').onchange=()=>setLb(true);
+  q('#lb-txt').addEventListener('input',()=>{const o=e.labsNota||{on:true,f:q('#lb-f').value};e.labsNota=Object.assign({},o,{txt:q('#lb-txt').value});later()});
+  q('#lb-reset').onclick=()=>{setLb(true)};drawLb();
   /* Modo PC (≥1360 px): la nota completa se ve en vivo en la tercera columna */
   const npTok={};let npCerrado=false,npT=0;
   const npRender=()=>{const el=$('#npane');if(!el||npCerrado)return;
@@ -1615,9 +1618,14 @@ async function openEntry(id){
     window.__npTok=npTok;
     try{collect()}catch(_){}
     let txt='';try{txt=ncFull()}catch(_){}
-    if(!el.querySelector('pre'))el.innerHTML='<div class="npb"><div class="nph"><div class="npn"><b></b><small class="mu">Nota completa en vivo</small></div><button type="button" class="cp" id="np-cp">Copiar nota</button></div><pre></pre></div>';
+    if(!el.querySelector('textarea'))el.innerHTML='<div class="npb"><div class="nph"><div class="npn"><b></b><small class="mu">Nota completa · puedes escribir aquí</small></div><button type="button" class="cp" id="np-cp">Copiar nota</button></div><textarea id="np-ta" spellcheck="false"></textarea><div class="npf"><span class="mu" id="np-st"></span><button type="button" id="np-auto">↺ Volver a automática</button></div></div>';
     el.querySelector('.npn b').textContent=(q('#e-nom').value||pat.nombre||'').trim()||'(sin nombre)';
-    const pre=el.querySelector('pre');pre.textContent=(txt||'').trim()||'Este paciente aún no tiene plantilla de nota. Ábrela en ventana grande para crearla.';
+    const ta=el.querySelector('#np-ta'),ed=typeof e.notaEdit==='string';
+    if(document.activeElement!==ta){ta.value=(txt||'').trim()?txt:'';ta.placeholder='Este paciente aún no tiene plantilla de nota. Ábrela en ventana grande para crearla.'}
+    el.querySelector('#np-st').textContent=ed?'Editada a mano: ya no se actualiza sola.':'Se actualiza sola mientras capturas.';
+    el.querySelector('#np-auto').style.display=ed?'':'none';
+    ta.oninput=()=>{e.notaEdit=ta.value;el.querySelector('#np-st').textContent='Editada a mano: ya no se actualiza sola.';el.querySelector('#np-auto').style.display='';later()};
+    el.querySelector('#np-auto').onclick=()=>{if(!confirm('¿Descartar tus cambios y volver a la nota automática?'))return;delete e.notaEdit;ta.blur();npRender();later()};
     el.querySelector('#np-cp').onclick=()=>ncQuick()};
   const npLater=()=>{clearTimeout(npT);npT=setTimeout(npRender,220)};
   ['input','change','click'].forEach(t=>sh.addEventListener(t,npLater));
