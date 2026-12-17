@@ -273,9 +273,57 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 .evtop{margin:6px 0 4px}.evtop .tags{gap:6px}
 .cpx{padding:5px 12px;border-radius:10px;background:var(--ac);color:#fff;font-weight:700;font-size:13px;margin-left:6px}
 </style>
+<style id="ui93">
+/* ===== 11.93: tarjetas, barra fija, iconos, modo PC ===== */
+.card{border-left-width:5px;box-shadow:0 1px 3px rgba(15,27,36,.07);transition:box-shadow .15s,transform .05s}
+.card:active{transform:scale(.995)}
+.card.st-ok{border-left-color:var(--ok)}.card.st-pend{border-left-color:var(--wa)}.card.st-ev{border-left-color:var(--dn)}
+.card.sel{border-left-color:var(--ac)}
+.card .nm{font-size:16px;font-weight:700;line-height:1.2}.card .ex{color:var(--mu);font-size:13px;margin-top:1px}
+#cols.dens .card{padding:6px 10px;margin-top:6px;border-radius:12px}
+#cols.dens .card .chips .chip:not(.ev):not(.al){display:none}#cols.dens .card .chips{margin-top:2px}#cols.dens .card .cm{display:none}
+#cols.dens .sil{padding:2px 0}#cols.dens .sil small{display:none}#cols.dens .sil b{font-size:19px}#cols.dens .nota{height:40px;font-size:19px}#cols.dens .nota small{display:none}
+.datebar .ib[data-batch]{font-size:11px;line-height:1.1;padding:0 6px;min-width:46px;white-space:nowrap}.datebar .ib[data-dens]{min-width:38px;padding:0;font-size:20px}
+.sfil{display:flex;gap:6px;overflow-x:auto;margin-top:7px;padding-bottom:2px;scrollbar-width:none}.sfil::-webkit-scrollbar{display:none}
+.sfil button{flex:none;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600}
+.sfil button:active{background:var(--ac2)}
+.sr.sr-h{cursor:default;font-size:13px;background:var(--ac2)}
+.tl{display:flex;gap:10px;align-items:flex-end;margin:4px 0}.tl .sil-f{width:92px;flex:none}.tl .sil-f input{width:100%}
+.tbar{display:flex;gap:6px;flex:1;justify-content:flex-end;flex-wrap:nowrap}
+.tbar .mini{flex:none;margin:0;padding:10px 12px;font-size:17px;line-height:1;border-radius:12px;white-space:nowrap}
+.tbar .lb{display:none;font-size:13px;margin-left:5px;font-weight:600;vertical-align:1px}
+@media(min-width:560px){.tbar .lb{display:inline}}
+.tg.more{background:transparent;border-style:dashed;color:var(--ac);font-weight:700}
+/* barra de copiar siempre visible */
+.sp .ncp{position:sticky;bottom:-1px;z-index:3;margin:10px -4px 0;padding:8px 10px;box-shadow:0 -8px 16px rgba(15,27,36,.12);border-radius:14px}
+.sp .ncp>b{display:none}.sp .ncp .ncp-b{margin-top:0;gap:6px}
+@media(max-width:899px){.sp .ncp .ncp-b{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.sp .ncp .ncp-b::-webkit-scrollbar{display:none}.sp .ncp .cp,.sp .ncp .cp2{flex:none!important;padding:10px 13px!important}}
+.sp .ncp .cp,.sp .ncp .cp2{font-size:14px!important;padding:10px 12px!important;flex:1 1 auto;white-space:nowrap}
+.sp .ncp .cp2:not(#nc-view2):not(#nc-view){background:var(--card)!important;color:var(--ac)!important;border:1px solid var(--bd)!important;flex:0 1 auto;font-weight:600}
+#npane{display:none}
+#npane .npb{background:var(--card);border:1px solid var(--bd);border-radius:16px;max-height:calc(100vh - 100px);display:flex;flex-direction:column;overflow:hidden}
+#npane .nph{padding:12px 14px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:10px}
+#npane .npn{min-width:0}#npane .npn b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#npane .cp{background:var(--ac);color:var(--onac);border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:14px;flex:none}
+#npane pre{margin:0;padding:14px 16px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;flex:1}
+@media(min-width:900px){
+  body{padding-left:78px}
+  nav{top:0;right:auto;width:78px;flex-direction:column;justify-content:flex-start;gap:6px;padding:16px 6px;border-top:0;border-right:1px solid var(--bd)}
+  nav button{flex:none;height:66px;border-radius:14px}nav button.on{background:var(--ac2)}nav button em{left:calc(50% + 8px);top:8px}
+  #app{padding-bottom:24px}
+  .card:hover{box-shadow:0 3px 10px rgba(15,27,36,.12)}
+}
+@media(min-width:1360px){
+  #app{max-width:1860px}
+  #cols[data-v=hoy]{grid-template-columns:minmax(340px,410px) minmax(500px,1fr) minmax(360px,500px)}
+  #cols[data-v=hoy] #npane{display:block;position:sticky;top:calc(10px + env(safe-area-inset-top))}
+  #npane:empty{display:none!important}
+}
+@media(min-width:1360px) and (max-width:1599px){.tbar .lb{display:none}}
+</style>
 </head>
 <body>
-<div id="app"><div id="cols" data-v="hoy"><div id="main"></div><div id="pane"></div></div></div>
+<div id="app"><div id="cols" data-v="hoy"><div id="main"></div><div id="pane"></div><div id="npane"></div></div></div>
 <nav>
   <button data-v="hoy"><span>🩺</span>Pase</button>
   <button data-v="pend"><span>⏳</span>Pendientes</button>
@@ -302,7 +350,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.92';
+const VERSION='11.95';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -701,7 +749,7 @@ async function render(){
   if(!db)return;
   sKeepSave();
   sCache.t=0;
-  $('#cols').dataset.v=S.view;
+  $('#cols').dataset.v=S.view;$('#cols').classList.toggle('dens',lsGet('dens')==='1');
   if(S.view==='hoy')await renderHoy();else if(S.view==='pend')await renderPend();else if(S.view==='calc')renderCalc();else if(S.view==='archivo')await renderArchivo();else await renderResp();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
   sKeepRestore();
@@ -729,7 +777,7 @@ async function renderHoy(){
   const hojasBtn=hjK.size&&list.length?`<div style="margin:8px 0"><button class="btn sec" data-hojasp style="width:100%">🖨 Imprimir hojas del turno <small>(${nHoja} de ${list.length} con hoja)</small></button></div>`:'';
   const cards=list.map(e=>{
     const pe=P[e.expediente];const open=pe?pAct(pe).length:0;
-    return `<div class="card ${e.id===S.sel?'sel':''}" data-id="${e.id}">
+    return `<div class="card ${e.id===S.sel?'sel':''} ${e.nota?'st-ok':'st-pend'}${((e.evs&&e.evs.length)||(pe&&pe.aviso))?' st-ev':''}" data-id="${e.id}">
       <div class="sil"><small>sillón</small><b>${esc(e.sillon||'–')}</b></div>
       <div><div class="nm">${esc(pe&&pe.nombre||'(sin nombre)')}</div><div class="ex">${e.temp?'sin expediente':esc(e.expediente)}</div>
         <div class="chips">${labChip(pe)}${pe&&accTxt(pe)?`<span class="chip ax">${esc(accTxt(pe))}</span>`:''}${pe&&pe.aviso?`<span class="chip al">⚠ ${esc(pe.aviso)}</span>`:''}${(e.tags||[]).map(g=>`<span class="chip ev">${esc(g)}</span>`).join('')}${e.fotos&&e.fotos.length?`<span class="chip">📷 ${e.fotos.length}</span>`:''}${e.notaTxt?'<span class="chip">📝 texto</span>':''}${e.asistencia==='ausente'?'<span class="chip al">No acudió</span>':''}${open?`<span class="chip w">⏳ ${open} pendiente${open>1?'s':''}</span>`:''}</div>
@@ -742,9 +790,9 @@ async function renderHoy(){
       <div class="datebar"><button class="ib" data-d="-1">‹</button>
         <div class="d">${esc(fmtFecha(S.fecha))}<small>${esHoy?'hoy':'<a data-d="0" style="color:var(--ac);text-decoration:underline">ir a hoy</a>'} · notas pendientes: ${pend} de ${ents.length}</small></div>
         <button class="ib" data-d="1">›</button>
-        <button class="ib" data-batch title="Cargar lista del turno">☷ Lista</button><button class="ib pl" data-add aria-label="Agregar paciente">＋</button></div>
+        <button class="ib" data-dens title="Vista compacta o cómoda" aria-label="Cambiar densidad de la lista">⇕</button><button class="ib" data-batch title="Cargar lista del turno">☷ Lista</button><button class="ib pl" data-add aria-label="Agregar paciente">＋</button></div>
       <div class="tabs">${tabs}</div>
-      <div class="sbar"><input id="s-q" type="search" placeholder="Buscar paciente (atajo: / o Ctrl+K)" autocomplete="off" autocorrect="off" enterkeyhint="search" value="${esc(S.q||'')}"><button type="button" id="s-scan" aria-label="Escanear código de barras de la hoja" title="Escanear código de barras">📷</button><div id="s-res" class="sres"></div></div></div>
+      <div class="sbar"><input id="s-q" type="search" placeholder="Buscar paciente (atajo: / o Ctrl+K)" autocomplete="off" autocorrect="off" enterkeyhint="search" value="${esc(S.q||'')}"><button type="button" id="s-scan" aria-label="Escanear código de barras de la hoja" title="Escanear código de barras">📷</button><div id="s-res" class="sres"></div></div><div class="sfil" aria-label="Filtrar por estado de tarjeta">${ESTADOS.filter(x=>x.chip).map(x=>`<button type="button" data-sf="${esc(x.k[0])}">${esc(x.chip)}</button>`).join('')}</div></div>
     ${lsGet('safe')==='1'?`<div class="banner"><div>Modo seguro: la app se cerró sola al iniciar la última vez. La sincronización y la limpieza de fotos están en pausa.${lsGet('safeWhy')?` <small>(Último paso antes del cierre: ${esc(lsGet('safeWhy'))})</small>`:''} <button type="button" class="mini" data-resume style="margin-top:6px">Reanudar</button></div></div>`:''}
     ${showBanner?`<div class="banner"><div>Para que iOS no borre tus datos, instala la app: botón Compartir → <b>Agregar a pantalla de inicio</b>, y úsala siempre desde ese ícono.</div><button data-bn>×</button></div>`:''}
     ${esHoy?secHoy(pats):''}${secLabs(pats)}${hojasBtn}
@@ -978,10 +1026,39 @@ async function searchIndex(){
     if(e.fecha===S.fecha)today[e.expediente]=e}
   sCache={t:now(),fecha:S.fecha,last,today};return sCache;
 }
+/* Estados de tarjeta que se pueden buscar (del día y todos los turnos) */
+const ESTADOS=[
+ {k:['sin nota','nota pendiente','notas pendientes','falta nota'],chip:'Sin nota',t:'Sin nota',f:e=>!e.nota},
+ {k:['nota hecha','notas hechas','con nota','nota lista'],chip:'Nota hecha',t:'Nota hecha',f:e=>!!e.nota},
+ {k:['eventualidad','eventualidades','evento','eventos'],chip:'Eventos',t:'Con eventualidad',f:e=>(e.evs&&e.evs.length>0)||(e.tags&&e.tags.length>0)},
+ {k:['pendientes','pendiente'],chip:'Pendientes',t:'Con pendientes abiertos',f:(e,p)=>!!p&&pAct(p).length>0},
+ {k:['labs'],chip:'Labs',t:'Con labs próximos',f:(e,p)=>!!labChip(p)},
+ {k:['sin foto','sin fotos'],t:'Sin foto',f:e=>!(e.fotos&&e.fotos.length)},
+ {k:['foto','fotos'],chip:'Con foto',t:'Con foto',f:e=>!!(e.fotos&&e.fotos.length)},
+ {k:['aviso','avisos'],chip:'Avisos',t:'Con aviso',f:(e,p)=>!!p&&!!p.aviso},
+ {k:['ausente','ausentes'],t:'Ausentes',f:e=>e.asistencia==='ausente'}
+];
+function estadoDe(qf){const w=' '+qf+' ';let best=null;
+  for(const st of ESTADOS)for(const k of st.k){const kk=' '+fold(k)+' ';if(w.includes(kk)&&(!best||k.length>best.k.length))best={st,k}}
+  if(!best)return null;
+  const rest=w.replace(' '+fold(best.k)+' ',' ').trim().split(/\s+/).filter(Boolean);
+  return {st:best.st,rest}}
+async function drawSearchEstado(qv,es){
+  const box=$('#s-res');
+  const [pats,ents]=await Promise.all([all('patients'),byDate(S.fecha)]);
+  if($('#s-q').value.trim()!==qv)return;
+  const P=Object.fromEntries(pats.map(p=>[p.expediente,p]));
+  const L=ents.filter(e=>!e.deleted).filter(e=>{const p=P[e.expediente];if(!es.st.f(e,p))return false;
+    if(!es.rest.length)return true;const h=fold(((p&&p.nombre)||'')+' '+e.expediente);return es.rest.every(t=>h.includes(t))})
+   .sort((a,b)=>a.turno-b.turno||cmpSillon(a,b));
+  const cuando=S.fecha===todayStr()?'hoy':fmtFecha(S.fecha);
+  const row=e=>{const p=P[e.expediente];return `<div class="sr" data-sexp="${esc(e.expediente)}"><div class="sr-m"><div class="nm">${esc((p&&p.nombre)||'(sin nombre)')}</div><div class="ex">${esc(e.expediente)} · T${esc(e.turno)}${e.sillon?' · sillón '+esc(e.sillon):''}${e.nota?' · nota hecha':' · sin nota'}</div></div></div>`};
+  box.innerHTML=`<div class="sr sr-h"><b>${esc(es.st.t)}</b> · ${L.length} ${L.length===1?'paciente':'pacientes'} (${cuando}, todos los turnos)</div>`+(L.length?L.slice(0,40).map(row).join(''):'<div class="sr"><div class="mu">Ninguno.</div></div>')}
 async function drawSearch(){
   const inp=$('#s-q'),box=$('#s-res');if(!inp||!box)return;
   const qv=inp.value.trim();S.q=qv;
   if(!qv){box.innerHTML='';return}
+  const es=estadoDe(fold(qv));if(es){await drawSearchEstado(qv,es);return}
   const [pats,ix]=await Promise.all([all('patients'),searchIndex()]);
   if(inp.value.trim()!==qv)return;
   const toks=fold(qv).split(/\s+/).filter(Boolean);
@@ -991,7 +1068,13 @@ async function drawSearch(){
   const row=p=>{const t=ix.today[p.expediente],l=ix.last[p.expediente];
     return `<div class="sr" data-sexp="${esc(p.expediente)}"><div class="sr-m"><div class="nm">${esc(p.nombre||'(sin nombre)')}</div><div class="ex">${esc(p.expediente)}${accTxt(p)?' · '+esc(accTxt(p)):''}${p.aviso?' · '+esc(p.aviso):''}</div><div class="mu" style="font-size:12px">${t?`En la lista de ${cuando} · T${esc(t.turno)}${t.sillon?' · sillón '+esc(t.sillon):''}`:l?`Última sesión ${esc(fmtFecha(l))} · toca para agregar a ${cuando}`:'Sin sesiones · toca para agregar'}</div></div><button type="button" class="mini" data-shist="${esc(p.expediente)}">Historial</button></div>`};
   const exists=pats.some(p=>p.expediente===normExp(qv));
-  box.innerHTML=m.map(row).join('')+(exists?'':`<div class="sr new" data-snew="${esc(qv)}">Agregar «${esc(qv)}» como paciente nuevo</div>`);
+  /* también busca en las etiquetas y eventualidades de las tarjetas de esta fecha */
+  let tgH='';
+  try{const ents=(await byDate(S.fecha)).filter(e=>!e.deleted&&toks.every(t=>fold([...(e.tags||[]),...(e.evs||[]).map(x=>x.k)].join(' ')).includes(t)));
+    if(ents.length){const P=Object.fromEntries(pats.map(p=>[p.expediente,p]));
+      tgH=`<div class="sr sr-h"><b>En etiquetas</b> · ${ents.length} ${ents.length===1?'paciente':'pacientes'} (${S.fecha===todayStr()?'hoy':fmtFecha(S.fecha)}, todos los turnos)</div>`+ents.sort((x,y)=>x.turno-y.turno||cmpSillon(x,y)).slice(0,40).map(e=>{const p=P[e.expediente];return `<div class="sr" data-sexp="${esc(e.expediente)}"><div class="sr-m"><div class="nm">${esc((p&&p.nombre)||'(sin nombre)')}</div><div class="ex">${esc(e.expediente)} · T${esc(e.turno)}${e.sillon?' · sillón '+esc(e.sillon):''} · ${esc([...(e.tags||[]),...(e.evs||[]).map(x=>x.k)].join(', '))}</div></div></div>`}).join('')}}catch(_){}
+  if(inp.value.trim()!==qv)return;
+  box.innerHTML=tgH+m.map(row).join('')+(exists?'':`<div class="sr new" data-snew="${esc(qv)}">Agregar «${esc(qv)}» como paciente nuevo</div>`);
 }
 function clearSearch(){S.q='';const i=$('#s-q');if(i)i.value='';const b=$('#s-res');if(b)b.innerHTML=''}
 async function pickPatient(exp){
@@ -1126,7 +1209,7 @@ async function openEntry(id){
     <div class="sp" data-pn="pase">
     <div class="evtop"><div class="tags" id="e-tags"></div></div>
     <div id="e-labs" style="margin:2px 0 6px">${labPaseLinea(pat)}</div>
-    <div class="row"><div><label>Sillón</label><input id="e-sil" inputmode="numeric" value="${esc(e.sillon)}"></div><div style="display:flex;align-items:end;flex-wrap:wrap;gap:6px"><button type="button" class="mini" id="e-cal">🧮 Calc.</button><button type="button" class="mini" id="e-rx">🖨 Receta</button><button type="button" class="mini" id="e-lab">🧪 Labs</button><button type="button" class="mini" id="e-lres">📈 Resultados</button></div></div>
+    <div class="tl"><div class="sil-f"><label>Sillón</label><input id="e-sil" inputmode="numeric" value="${esc(e.sillon)}"></div><div class="tbar"><button type="button" class="mini" id="e-cal" title="Calculadora" aria-label="Calculadora">🧮<span class="lb">Calc.</span></button><button type="button" class="mini" id="e-rx" title="Receta" aria-label="Receta">🖨<span class="lb">Receta</span></button><button type="button" class="mini" id="e-lab" title="Labs" aria-label="Labs">🧪<span class="lb">Labs</span></button><button type="button" class="mini" id="e-lres" title="Resultados" aria-label="Resultados">📈<span class="lb">Resultados</span></button></div></div>
       <div id="e-hoja" style="margin:6px 0"></div><input type="file" id="e-hoja-f" accept="application/pdf,.pdf" hidden>
     <div class="box ncp"><b>Nota completa</b>
       <div class="ncp-b"><button type="button" class="cp" id="nc-hemo2">Copiar para HemoHL7</button><button type="button" class="cp" id="nc-quick2">Copiar nota</button><button type="button" class="cp2" id="nc-view2">👁 Ver nota</button><button type="button" class="cp2" id="nc-open2">Abrir en ventana grande</button><button type="button" class="cp2" id="nc-sig2">Signos y pesos</button></div></div>
@@ -1420,7 +1503,8 @@ async function openEntry(id){
   const sig=()=>JSON.stringify([e.comentario||'',e.sillon||'',e.extras,e.nr,!!e.nota,e.tags,e.turno,e.asistencia||'',e.fotos,e.evs||[],e.labsNota||null]);
   const drawEv=()=>{
     const evs=e.evs||(e.evs=[]),lst=evList(),sel=new Set(evs.map(x=>x.k)),all2=[...lst,...evs.map(x=>x.k).filter(k=>!lst.includes(k))];
-    q('#ev-chips').innerHTML=all2.map(k=>`<button type="button" class="tg ${sel.has(k)?'on':''}" data-evk="${esc(k)}">${esc(k)}</button>`).join('');
+    const abE=q('#ev-chips').dataset.open==='1';
+    q('#ev-chips').innerHTML=(abE?all2.map(k=>`<button type="button" class="tg ${sel.has(k)?'on':''}" data-evk="${esc(k)}">${esc(k)}</button>`).join(''):'')+`<button type="button" class="tg more" data-evmore>${abE?'▴ Cerrar lista':'＋ Agregar eventualidad'}</button>`;
     q('#ev-sel').innerHTML=evs.map((x,i)=>`<div class="row" style="margin:4px 0;display:flex;gap:6px;align-items:center"><b style="min-width:96px;font-size:13px">${esc(x.k)}</b><input data-evn="${i}" placeholder="Nota corta (hora, manejo)…" value="${esc(x.n||'')}" autocomplete="off" style="flex:1"><button type="button" class="tg" data-evx="${i}" aria-label="Quitar">✕</button></div>`).join('');
     q('#ev-cnt').textContent=evs.length?evs.length+' registrada'+(evs.length>1?'s':''):'ninguna';
     drawEvTxt();
@@ -1429,7 +1513,8 @@ async function openEntry(id){
   const evSet=()=>{later();if(ncUpd)ncUpd()};
   q('#ev-box').addEventListener('click',ev=>{
     const b=ev.target.closest('button');if(!b)return;
-    if(b.dataset.evk!==undefined){const k=b.dataset.evk,i=(e.evs||[]).findIndex(x=>x.k===k);if(i>=0)e.evs.splice(i,1);else{(e.evs=e.evs||[]).push({k,n:''})}drawEv();evSet();if(i<0){const ins=q('#ev-sel').querySelectorAll('[data-evn]');ins[ins.length-1]&&ins[ins.length-1].focus()}return}
+    if(b.dataset.evmore!==undefined){const C=q('#ev-chips');C.dataset.open=C.dataset.open==='1'?'0':'1';drawEv();return}
+    if(b.dataset.evk!==undefined){q('#ev-chips').dataset.open='0';const k=b.dataset.evk,i=(e.evs||[]).findIndex(x=>x.k===k);if(i>=0)e.evs.splice(i,1);else{(e.evs=e.evs||[]).push({k,n:''})}drawEv();evSet();if(i<0){const ins=q('#ev-sel').querySelectorAll('[data-evn]');ins[ins.length-1]&&ins[ins.length-1].focus()}return}
     if(b.dataset.evx!==undefined){e.evs.splice(+b.dataset.evx,1);drawEv();evSet();return}
     if(b.id==='ev-add'){const v=q('#ev-new').value.trim();if(!v)return;e.evs=e.evs||[];if(!e.evs.some(x=>x.k.toLowerCase()===v.toLowerCase()))e.evs.push({k:v,n:''});q('#ev-new').value='';drawEv();evSet();return}
     if(b.id==='ev-edit'){const bx=q('#ev-editbox');if(bx.innerHTML){bx.innerHTML='';return}bx.innerHTML=`<textarea id="ev-lst" rows="8" style="margin-top:6px">${esc(evList().join('\n'))}</textarea><p class="mu" style="margin:4px 0">Una por línea. Se guarda en este dispositivo.</p><button type="button" class="tg" id="ev-lsave">Guardar lista</button> <button type="button" class="tg" id="ev-lreset">Restablecer</button>`;return}
@@ -1512,7 +1597,7 @@ async function openEntry(id){
   q('#e-prev').onclick=()=>goToPatient(prevId);
   q('#e-next').onclick=()=>goToPatient(nextId);
 
-  sheetCb=async()=>{try{await flush()}finally{if(ncLock){document.body.classList.remove('lock');ncLock=false}$('#ncm').classList.remove('on');$('#ncm-c').replaceChildren();if(vwHook===myHook){vwHook=vwPush=vwCopy=vwNav=null;if($('#vw').classList.contains('on'))$('#v-x').onclick()}urls.forEach(u=>URL.revokeObjectURL(u));const prev=q('#e-prev-fotos');if(prev&&prev._photoUrls)prev._photoUrls.forEach(u=>URL.revokeObjectURL(u))}};
+  sheetCb=async()=>{try{await flush()}finally{npCerrado=true;clearTimeout(npT);{const np=$('#npane');if(np&&window.__npTok===npTok)np.replaceChildren()}if(ncLock){document.body.classList.remove('lock');ncLock=false}$('#ncm').classList.remove('on');$('#ncm-c').replaceChildren();if(vwHook===myHook){vwHook=vwPush=vwCopy=vwNav=null;if($('#vw').classList.contains('on'))$('#v-x').onclick()}urls.forEach(u=>URL.revokeObjectURL(u));const prev=q('#e-prev-fotos');if(prev&&prev._photoUrls)prev._photoUrls.forEach(u=>URL.revokeObjectURL(u))}};
   ['#e-com','#e-sil','#e-nom','#e-av','#x-peso','#x-gan','#x-ta','#x-otro'].forEach(s=>q(s).addEventListener('input',later));
   const drawLb=async()=>{await labRefresh();const L=labsNorm(pat.labs),on=q('#lb-on'),sel=q('#lb-f');
     if(!L.length){on.checked=false;on.disabled=true;q('#lb-det').style.display='none';q('#lb-prev').textContent='';return}
@@ -1523,6 +1608,20 @@ async function openEntry(id){
     const t=ncLabLinea();q('#lb-prev').textContent=on.checked?(t?'Labs: '+t:'Esa fecha no tiene los estudios de la lista.'):''};
   const setLb=()=>{e.labsNota={on:q('#lb-on').checked,f:q('#lb-f').value};drawLb();later()};
   q('#lb-on').onchange=setLb;q('#lb-f').onchange=setLb;drawLb();
+  /* Modo PC (≥1360 px): la nota completa se ve en vivo en la tercera columna */
+  const npTok={};let npCerrado=false,npT=0;
+  const npRender=()=>{const el=$('#npane');if(!el||npCerrado)return;
+    if(!matchMedia('(min-width:1360px)').matches){if(window.__npTok===npTok)el.replaceChildren();return}
+    window.__npTok=npTok;
+    try{collect()}catch(_){}
+    let txt='';try{txt=ncFull()}catch(_){}
+    if(!el.querySelector('pre'))el.innerHTML='<div class="npb"><div class="nph"><div class="npn"><b></b><small class="mu">Nota completa en vivo</small></div><button type="button" class="cp" id="np-cp">Copiar nota</button></div><pre></pre></div>';
+    el.querySelector('.npn b').textContent=(q('#e-nom').value||pat.nombre||'').trim()||'(sin nombre)';
+    const pre=el.querySelector('pre');pre.textContent=(txt||'').trim()||'Este paciente aún no tiene plantilla de nota. Ábrela en ventana grande para crearla.';
+    el.querySelector('#np-cp').onclick=()=>ncQuick()};
+  const npLater=()=>{clearTimeout(npT);npT=setTimeout(npRender,220)};
+  ['input','change','click'].forEach(t=>sh.addEventListener(t,npLater));
+  npRender();
   Object.keys(NRIN).forEach(s=>q(s).addEventListener('input',()=>{drawNR();later()}));
   q('#e-sil').addEventListener('input',drawNR);
   // Enter pasa al siguiente campo de signos y pesos
@@ -1545,11 +1644,13 @@ async function openEntry(id){
   sh.addEventListener('focusout',()=>{clearTimeout(tm);tm=setTimeout(()=>flush().catch(()=>{}),60)});
   const drawTags=()=>{
     const lista=[...catalogo,...e.tags.filter(g=>!catalogo.includes(g))];
-    q('#e-tags').innerHTML=lista.length?lista.map((g,i)=>`<button class="tg ${e.tags.includes(g)?'on':''}" data-tg="${i}">${esc(g)}</button>`).join(''):'<div class="mu">Sin etiquetas. Agrégalas en Ajustes.</div>';
+    const ab=q('#e-tags').dataset.open==='1';
+    q('#e-tags').innerHTML=lista.length?lista.map((g,i)=>({g,i,on:e.tags.includes(g)})).filter(x=>x.on||ab).map(x=>`<button class="tg ${x.on?'on':''}" data-tg="${x.i}">${esc(x.g)}</button>`).join('')+`<button class="tg more" data-tgmore>${ab?'▴ Menos':'＋ Etiquetas'}</button>`:'<div class="mu">Sin etiquetas. Agrégalas en Ajustes.</div>';
     q('#e-tags').dataset.lista=JSON.stringify(lista);
   };
   drawTags();
   q('#e-tags').addEventListener('click',async ev=>{
+    if(ev.target.closest('[data-tgmore]')){const T=q('#e-tags');T.dataset.open=T.dataset.open==='1'?'0':'1';drawTags();return}
     const b=ev.target.closest('[data-tg]');if(!b)return;
     const g=JSON.parse(q('#e-tags').dataset.lista)[+b.dataset.tg];
     e.tags=e.tags.includes(g)?e.tags.filter(x=>x!==g):[...e.tags,g];
@@ -2126,7 +2227,7 @@ async function focusSearch(){
   const i=$('#s-q');if(!i)return;i.focus();i.select();sKeepSave();window.scrollTo(0,0)}
 
 /* ---------- Atajos de teclado (Alt + letra) ---------- */
-const ATAJOS=[['Alt+N','Nota rápida (pestaña)'],['Alt+P','Pestaña Pase'],['Alt+C','Copiar nota'],['Alt+J','Copiar para HemoHL7 (expediente + nota, la marca como hecha)'],['Alt+V','Abrir la nota en ventana grande'],['Alt+H','Marcar / desmarcar «Nota hecha»'],['Alt+O','Ir al comentario de la sesión'],['Alt+L','Resultados de laboratorio (captura)'],['Alt+S','Solicitud de laboratorios'],['Alt+R','Receta'],['Alt+X','Editar expediente y ficha'],['Alt+,  /  Alt+.','Paciente anterior / siguiente'],['Alt+1 / 2 / 3','Turno 1 / 2 / 3 en la lista de Pase'],['Alt+A','Ver esta lista'],['Ctrl+K  o  /','Buscar paciente'],['Esc','Cerrar la ventana abierta']];
+const ATAJOS=[['Alt+N','Nota rápida (pestaña)'],['Alt+P','Pestaña Pase'],['Alt+C','Copiar nota'],['Alt+J','Copiar para HemoHL7 (expediente + nota, la marca como hecha)'],['Alt+V','Abrir la nota en ventana grande'],['Alt+W','Ver la nota completa en pantalla grande (otra vez la cierra)'],['Alt+H','Marcar / desmarcar «Nota hecha»'],['Alt+O','Ir al comentario de la sesión'],['Alt+L','Resultados de laboratorio (captura)'],['Alt+S','Solicitud de laboratorios'],['Alt+R','Receta'],['Alt+X','Editar expediente y ficha'],['Alt+,  /  Alt+.','Paciente anterior / siguiente'],['Alt+1 / 2 / 3','Turno 1 / 2 / 3 en la lista de Pase'],['Alt+A','Ver esta lista'],['Ctrl+K  o  /','Buscar paciente'],['Esc','Cerrar la ventana abierta']];
 function openAtajos(){openSheet(`<div class="sh-head"><b>⌨️ Atajos de teclado</b><button data-close>Cerrar</button></div><p class="mu">Funcionan con el teclado de la computadora. Los de la sesión necesitan tener un paciente abierto.</p><table class="lbt">${ATAJOS.map(a=>`<tr><th style="white-space:nowrap">${esc(a[0])}</th><td>${esc(a[1])}</td></tr>`).join('')}</table>`)}
 function atajo(ev){
   if(!ev.altKey||ev.ctrlKey||ev.metaKey||ev.shiftKey)return false;
@@ -2138,6 +2239,7 @@ function atajo(ev){
   else if(c==='KeyC')r=go('#nc-quick2,#nc-quick,#nc-copy');
   else if(c==='KeyJ')r=go('#nc-hemo2,#nc-hemo');
   else if(c==='KeyV')r=go('#nc-open2,#nc-open');
+  else if(c==='KeyW'){const x=document.querySelector('#ncv-x');r=x?(x.click(),true):go('#nc-view2,#nc-view')}
   else if(c==='KeyH')r=go('#e-nota');
   else if(c==='KeyO'){const e=vis('#e-com');if(e){e.focus();r=true}}
   else if(c==='KeyL')r=go('#e-lres');
@@ -2884,6 +2986,8 @@ document.addEventListener('click',async ev=>{
   if(t.id==='settings-archivo'){S.view='archivo';await render();window.scrollTo(0,0);return}
   if(t.closest('[data-add]')){openAdd();return}
   if(t.closest('[data-batch]')){openBatch();return}
+  if(t.closest('[data-dens]')){lsSet('dens',lsGet('dens')==='1'?'0':'1');render();return}
+  const sf=t.closest('[data-sf]');if(sf){const i=$('#s-q');if(i){i.value=sf.dataset.sf;i.focus();drawSearch().catch(()=>{})}return}
   const profile=t.closest('[data-profile]');if(profile){openProfile(profile.dataset.profile);return}
   if(t.closest('[data-close]')){closeSheet();return}
   if(t.id==='ov'){closeSheet();return}
