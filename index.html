@@ -302,7 +302,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.91';
+const VERSION='11.92';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -1132,6 +1132,7 @@ async function openEntry(id){
       <div class="ncp-b"><button type="button" class="cp" id="nc-hemo2">Copiar para HemoHL7</button><button type="button" class="cp" id="nc-quick2">Copiar nota</button><button type="button" class="cp2" id="nc-view2">👁 Ver nota</button><button type="button" class="cp2" id="nc-open2">Abrir en ventana grande</button><button type="button" class="cp2" id="nc-sig2">Signos y pesos</button></div></div>
     <div class="box" style="margin:7px 0;padding:9px">
       <div id="ev-box" style="border:1px solid var(--bd,#d5dbe3);border-radius:10px;padding:8px 10px;margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center"><b>Eventualidades</b><span class="mu" id="ev-cnt"></span></div><div class="tags" id="ev-chips" style="margin:6px 0"></div><div id="ev-sel"></div><div class="addrow" style="margin-top:6px"><input id="ev-new" placeholder="Otra eventualidad…" autocomplete="off"><button type="button" class="tg" id="ev-add">Agregar</button></div><p class="mu" id="ev-txt" style="margin:6px 0 0"></p><button type="button" class="tg" id="ev-edit" style="margin-top:6px">Editar lista</button><div id="ev-editbox"></div></div>
+      <div id="lb-nota" style="margin:0 0 10px;padding-bottom:9px;border-bottom:1px solid var(--bd)"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="lb-on" style="width:auto;margin:0"><b>Reportar labs en la nota</b></label><div id="lb-det" style="display:none;margin-top:7px"><select id="lb-f" aria-label="Fecha de los labs"></select><div class="mu" id="lb-prev" style="margin-top:5px;font-size:13px;word-break:break-word"></div></div></div>
       <label for="e-com"><b>Comentario de hoy</b></label>
       <textarea id="e-com" rows="3" placeholder="Comentario de esta sesión…">${esc(e.comentario)}</textarea>
       <div id="e-prev-info" style="margin-top:5px">Buscando última sesión…</div>
@@ -1248,15 +1249,22 @@ async function openEntry(id){
   const ncShown=p=>{const k=NCA(p.label);if(k)return genAuto(k,p.text);const ta=ncBody.querySelector('[data-nb="'+p.i+'"]');return ta?ta.value:(nr.blk&&nr.blk[p.i]!==undefined?nr.blk[p.i]:ncDef(p))};
   const ncRaw=()=>ncParts().map(p=>p.b?ncShown(p):p.t).join('');
   // «Comentario:» de la sesión, justo después del análisis y la UF (la última de las dos que aparezca en la nota)
+  /* Labs en la nota: «14/05 Hb 9.2, Hto 27.1, …» con los valores capturados de esa fecha (solo si el interruptor está activo) */
+  const LABNOTA=[['hb','Hb'],['hto','Hto'],['leu','Leu'],['plq','Plaq'],['neu','Neutr'],['glu','Glu'],['ure','Urea'],['bun','BUN'],['cre','Cr'],['na','Na'],['k','K'],['cl','Cl'],['ca','Ca'],['p','P'],['mg','Mg']];
+  const labEnt=()=>{const L=labsNorm(pat.labs);if(!L.length)return null;const f=(e.labsNota&&e.labsNota.f)||'';return (f&&L.find(x=>x.f===f))||L[L.length-1]};
+  const ncLabLinea=()=>{if(!e.labsNota||!e.labsNota.on)return '';const x=labEnt();if(!x)return '';
+    const v=LABNOTA.filter(([k])=>x.v[k]!==undefined&&String(x.v[k]).trim()!=='').map(([k,n])=>n+' '+String(x.v[k]).trim().replace(',','.'));
+    return v.length?x.f.slice(8)+'/'+x.f.slice(5,7)+' '+v.join(', '):''};
+  const labRefresh=async()=>{try{const p=await get('patients',e.expediente);if(p)pat.labs=p.labs}catch(_){}};
   const ncConCom=()=>{
-    const com=String(e.comentario||'').trim(),ps=ncParts(),txts=ps.map(p=>p.b?ncShown(p):p.t),raw=txts.join('');
-    if(!com)return raw;
+    const com=String(e.comentario||'').trim(),lab=ncLabLinea(),ps=ncParts(),txts=ps.map(p=>p.b?ncShown(p):p.t),raw=txts.join(''),ext=[lab?'Labs: '+lab:'',com?'Comentario: '+com:''].filter(Boolean).join('\n');
+    if(!ext)return raw;
     let fin=-1,len=0;
     ps.forEach((p,i)=>{len+=txts[i].length;if(p.b&&/^(an[aá]lisis|ultrafiltrado)$/i.test(String(p.label||'').trim()))fin=len});
     if(fin<0){const rs=[/UF tolerada de[^\n]*/i,/An[aá]lisis:[^\n]*/i];rs.forEach(re=>{const m=re.exec(raw);if(m)fin=Math.max(fin,m.index+m[0].length)})}
     if(fin<0)return raw;
     const at=raw[fin-1]==='\n'?fin-1:(()=>{const nl=raw.indexOf('\n',fin);return nl<0?raw.length:nl})();
-    return raw.slice(0,at)+'\nComentario: '+com+raw.slice(at)};
+    return raw.slice(0,at)+'\n'+ext+raw.slice(at)};
   const ncFull=()=>evAplica(ncConCom(),e.evs).t;
   // Aviso (dentro de la app) si la nota lleva signos vitales y faltan datos
   const signosFalt=()=>{if(!ncParts().some(p=>p.b&&NCA(p.label)==='signos'))return [];
@@ -1349,12 +1357,13 @@ async function openEntry(id){
   q('#nc-del2').onclick=async()=>{if(!(pat.plantilla||'').trim()){toast('Este paciente no tiene nota guardada');return}if(!confirm('¿Borrar la nota de este paciente para volver a crearla? No afecta a otros pacientes.'))return;try{await setTpl('');nr.blk={};renderNC();toast('Nota borrada: pega la nueva en Abrir en ventana grande')}catch(err){logErr('borrar nota',err);toast('No se pudo borrar')}};
   q('#nc-open2').onclick=()=>ncOpenM(q('#nc-open2'));
   q('#nc-sig2').onclick=async()=>{const ok=await copyText(svTxt()+' '+peTxt());toast(ok?'Copiados: signos y pesos':'No se pudo copiar')};
-  const ncQuick=async()=>{if(!(pat.plantilla||'').trim()){ncOpenM(q('#nc-open'));return}if(!(await signosOk()))return;const ok=await copyText(ncFull());if(ok)await ncKeep();toast(ok?'Copiada la nota completa':'No se pudo copiar')};
+  const ncQuick=async()=>{if(!(pat.plantilla||'').trim()){ncOpenM(q('#nc-open'));return}await labRefresh();if(!(await signosOk()))return;const ok=await copyText(ncFull());if(ok)await ncKeep();toast(ok?'Copiada la nota completa':'No se pudo copiar')};
   q('#nc-quick').onclick=ncQuick;q('#nc-quick2').onclick=ncQuick;
   // Expediente + nota en un solo portapapeles para el marcador «Nota a HemoHL7»; marca la nota como hecha
   const ncHemo=async()=>{
     if(e.temp){toast('Primero asigna el expediente');return}
     if(!(pat.plantilla||'').trim()){ncOpenM(q('#nc-open'));return}
+    await labRefresh();
     if(!(await signosOk()))return;
     const nota=ncFull().trim();
     if(nota.length>4000&&!(await askUI('La nota tiene '+nota.length+' caracteres y HemoHL7 acepta 4000. El marcador no la va a pegar.\n\n¿Copiarla de todos modos?','Copiar así','Revisar')))return;
@@ -1366,9 +1375,9 @@ async function openEntry(id){
     toast('Copiado '+expFull(e.expediente)+' + nota ('+nota.length+' car.). En HemoHL7 toca el marcador',4000)};
   q('#nc-hemo').onclick=ncHemo;q('#nc-hemo2').onclick=ncHemo;
   /* Visor de solo lectura de la nota completa (letra grande, ajustable) */
-  const ncVer=()=>{
+  const ncVer=async()=>{
     if(!(pat.plantilla||'').trim()){toast('Este paciente aún no tiene nota: ábrela en ventana grande para crearla');return}
-    if($('#ncv'))return;
+    if($('#ncv'))return;await labRefresh();if($('#ncv'))return;
     let fs=+(lsGet('ncvfs')||0)||18;
     const o=document.createElement('div');o.id='ncv';
     o.innerHTML='<div class="ncvh"><div class="ncvt"><b></b><small></small></div><div class="ncvz"><button type="button" id="ncv-m">A−</button><button type="button" id="ncv-p">A+</button></div><button type="button" id="ncv-x" aria-label="Cerrar">✕</button></div><div class="ncvb"><pre></pre></div><div class="ncvf"><button type="button" id="ncv-c">Copiar nota</button><button type="button" id="ncv-h">Copiar para HemoHL7</button></div>';
@@ -1408,7 +1417,7 @@ async function openEntry(id){
     e.nr={blk:nr.blk||{},blkSig:nr.blkSig||''};
     for(const [id,k] of Object.entries(NRIN))e.nr[k]=val(id);
   };
-  const sig=()=>JSON.stringify([e.comentario||'',e.sillon||'',e.extras,e.nr,!!e.nota,e.tags,e.turno,e.asistencia||'',e.fotos,e.evs||[]]);
+  const sig=()=>JSON.stringify([e.comentario||'',e.sillon||'',e.extras,e.nr,!!e.nota,e.tags,e.turno,e.asistencia||'',e.fotos,e.evs||[],e.labsNota||null]);
   const drawEv=()=>{
     const evs=e.evs||(e.evs=[]),lst=evList(),sel=new Set(evs.map(x=>x.k)),all2=[...lst,...evs.map(x=>x.k).filter(k=>!lst.includes(k))];
     q('#ev-chips').innerHTML=all2.map(k=>`<button type="button" class="tg ${sel.has(k)?'on':''}" data-evk="${esc(k)}">${esc(k)}</button>`).join('');
@@ -1505,6 +1514,15 @@ async function openEntry(id){
 
   sheetCb=async()=>{try{await flush()}finally{if(ncLock){document.body.classList.remove('lock');ncLock=false}$('#ncm').classList.remove('on');$('#ncm-c').replaceChildren();if(vwHook===myHook){vwHook=vwPush=vwCopy=vwNav=null;if($('#vw').classList.contains('on'))$('#v-x').onclick()}urls.forEach(u=>URL.revokeObjectURL(u));const prev=q('#e-prev-fotos');if(prev&&prev._photoUrls)prev._photoUrls.forEach(u=>URL.revokeObjectURL(u))}};
   ['#e-com','#e-sil','#e-nom','#e-av','#x-peso','#x-gan','#x-ta','#x-otro'].forEach(s=>q(s).addEventListener('input',later));
+  const drawLb=async()=>{await labRefresh();const L=labsNorm(pat.labs),on=q('#lb-on'),sel=q('#lb-f');
+    if(!L.length){on.checked=false;on.disabled=true;q('#lb-det').style.display='none';q('#lb-prev').textContent='';return}
+    on.disabled=false;on.checked=!!(e.labsNota&&e.labsNota.on);
+    const cur=(e.labsNota&&e.labsNota.f)||'',ult=L[L.length-1].f;
+    sel.innerHTML='<option value="">Más reciente ('+labFec(ult)+')</option>'+L.slice().reverse().map(x=>'<option value="'+x.f+'" '+(x.f===cur?'selected':'')+'>'+labFec(x.f)+'</option>').join('');
+    q('#lb-det').style.display=on.checked?'':'none';
+    const t=ncLabLinea();q('#lb-prev').textContent=on.checked?(t?'Labs: '+t:'Esa fecha no tiene los estudios de la lista.'):''};
+  const setLb=()=>{e.labsNota={on:q('#lb-on').checked,f:q('#lb-f').value};drawLb();later()};
+  q('#lb-on').onchange=setLb;q('#lb-f').onchange=setLb;drawLb();
   Object.keys(NRIN).forEach(s=>q(s).addEventListener('input',()=>{drawNR();later()}));
   q('#e-sil').addEventListener('input',drawNR);
   // Enter pasa al siguiente campo de signos y pesos
@@ -2522,7 +2540,7 @@ function hojaParse(txt){
 /*HOJA-END*/
 /* ---------- Resultados de laboratorio (captura desde la hoja física) ---------- */
 const LABG=[
- ['Hematología',[['hb','Hemoglobina','g/dL'],['eri','Eritrocitos','10⁶/µL'],['hto','Hematocrito','%'],['vcm','VCM (MCV)','fL'],['hcm','HCM (MCH)','pg'],['chcm','CMHC (MCHC)','g/dL'],['rdw','RDW','%'],['plq','Plaquetas','10³/µL'],['leu','Leucocitos','10³/µL'],['mon','Monocitos','%'],['eos','Eosinófilos','%'],['seg','Segmentados','%'],['lin','Linfocitos','%'],['vsg','VSG',''],['ban','Bandas','%'],['ret','Reticulocitos','%'],['tp','TP','s'],['tpt','TPT','s'],['inr','INR','']]],
+ ['Hematología',[['hb','Hemoglobina','g/dL'],['eri','Eritrocitos','10⁶/µL'],['hto','Hematocrito','%'],['vcm','VCM (MCV)','fL'],['hcm','HCM (MCH)','pg'],['chcm','CMHC (MCHC)','g/dL'],['rdw','RDW','%'],['plq','Plaquetas','10³/µL'],['leu','Leucocitos','10³/µL'],['neu','Neutrófilos','10³/µL'],['mon','Monocitos','%'],['eos','Eosinófilos','%'],['seg','Segmentados','%'],['lin','Linfocitos','%'],['vsg','VSG',''],['ban','Bandas','%'],['ret','Reticulocitos','%'],['tp','TP','s'],['tpt','TPT','s'],['inr','INR','']]],
  ['Química sanguínea',[['glu','Glucosa','mg/dL'],['ure','Urea','mg/dL'],['cre','Creatinina','mg/dL'],['aur','Ác. úrico','mg/dL'],['bun','BUN','mg/dL'],['bt','BT',''],['bi','BI',''],['bd','BD',''],['alb','Albúmina','g/dL'],['glo','Globulina','g/dL'],['rag','Rel. A-G',''],['tgo','TGO/AST','U/L'],['tgp','TGP/ALT','U/L'],['fa','FA','U/L'],['mg','Magnesio','mg/dL'],['ca','Calcio','mg/dL'],['p','Fósforo','mg/dL'],['cl','Cloro','mEq/L'],['na','Sodio','mEq/L'],['k','Potasio','mEq/L'],['col','Colesterol','mg/dL'],['tg','TG','mg/dL'],['hdl','C-HDL','mg/dL'],['ldl','C-LDL','mg/dL'],['vldl','C-VLDL','mg/dL']]],
  ['Perfil de hierro y otros',[['fe','Hierro sérico','µg/dL'],['ctfh','CTFH (capacidad total)','µg/dL'],['ferr','Ferritina','ng/mL'],['trf','Transferrina','mg/dL'],['sat','Sat. transferrina','%'],['pth','PTH','pg/mL'],['co2','CO₂ total','mmHg'],['prot','Proteínas totales','g/dL'],['ktv','Kt/V',''],['urr','URR','']]],
  ['Serología',[['hbs','HBsAg','resultado'],['hcv','Anti-HCV','resultado'],['hiv','Anti-VIH','resultado']]],
