@@ -351,7 +351,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.97';
+const VERSION='11.98';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -990,7 +990,7 @@ function calcFromKeyboard(ev){
 }
 
 /* ---------- Hojas (sheets): modal en pantallas chicas, panel derecho en grandes ---------- */
-let sheetCb=null,sheetEl=null,sheetDocked=false,live=null,lastClose=Promise.resolve();
+let sheetCb=null,sheetEl=null,sheetDocked=false,live=null,lastClose=Promise.resolve(),sheetBack=null;
 const sheetOpen=()=>!!sheetEl;
 const settle=()=>Promise.race([lastClose,new Promise(r=>setTimeout(r,600))]);
 function refreshList(){if(sheetDocked&&sheetEl){clearTimeout(refreshList.t);refreshList.t=setTimeout(()=>render().catch(()=>{}),250)}}
@@ -1007,11 +1007,11 @@ function openSheet(html){
 function closeSheet(skipRender){
   if(!sheetEl)return Promise.resolve();
   const host=sheetDocked?$('#pane'):$('#ov');
-  const f=sheetCb;sheetCb=null;sheetEl=null;live=null;S.sel=null;
+  const f=sheetCb;sheetCb=null;sheetEl=null;live=null;S.sel=null;const back=sheetBack;sheetBack=null;
   host.classList.remove('on');host.innerHTML='';document.body.classList.remove('lock');
   const done=Promise.resolve().then(()=>f&&f()).catch(err=>logErr('guardar',err));
   lastClose=done;
-  if(skipRender!==true){render().catch(()=>{});done.then(()=>render()).catch(()=>{})}
+  if(skipRender!==true){render().catch(()=>{});done.then(()=>render()).catch(()=>{});if(back)done.then(()=>openEntry(back)).catch(()=>{})}
   return done;
 }
 const turnoOpts=sel=>TURNOS.map(t=>`<option value="${t}" ${t===sel?'selected':''}>Turno ${t}</option>`).join('');
@@ -1768,7 +1768,7 @@ async function openEntry(id){
     await flush().catch(()=>{});await drawFotos();toast('Foto guardada');
   };
   q('#e-lres').onclick=async()=>{try{await flush()}catch(_){}openResultados(e.expediente)};
-  q('#e-ficha').onclick=async()=>{try{await flush()}catch(_){}openProfile(e.expediente)};
+  q('#e-ficha').onclick=async()=>{try{await flush()}catch(_){}openProfile(e.expediente,e.id)};
   q('#e-del').onclick=async()=>{
     if(!confirm('¿Quitar a este paciente de la lista de esta fecha? Se borran sus fotos de hoja de signos; el paciente y sus pendientes se conservan.'))return;
     sheetCb=null;clearTimeout(tm);
@@ -2478,7 +2478,7 @@ function fHas(f,k){if(!f)return false;f=fNorm(f);return k==='dx'?f.dxs.length>0:
 // Texto de un bloque de la nota hecho con la ficha; conserva el encabezado y el tipo de viñeta del texto anterior
 function fBlock(k,f,old){
   f=fNorm(f);if(k==='rx')return fRxTxt(f.rx);
-  const items=k==='dx'?f.dxs.map(d=>fDot(d.t)):f.meds.filter(m=>m.toma).map(fMedTxt);
+  const items=k==='dx'?f.dxs.map(d=>fDot(d.t)+(String(d.y||'').trim()?' ('+String(d.y).trim()+')':'')):f.meds.filter(m=>m.toma).map(fMedTxt);
   const ls=String(old||'').split('\n'),bi=ls.findIndex(l=>/^\s*[-*•]\s/.test(l));
   let head=bi>0?ls.slice(0,bi).join('\n')+'\n':'';
   const b=bi>=0?/^\s*([-*•])\s/.exec(ls[bi])[1]:'-';
@@ -2528,7 +2528,7 @@ function fMerge(f,k,text){
   f=fNorm(f);
   if(k==='rx'){const r=fParseRx(text);Object.keys(r).forEach(x=>{if(r[x])f.rx[x]=r[x]});return f}
   const ls=String(text||'').split('\n').filter(l=>l.trim()&&!(/:\s*$/.test(l)&&!/^\s*[-*•]/.test(l))).map(fUnb).filter(Boolean);
-  if(k==='dx'){f.dxs=ls.map(a=>f.dxs.find(d=>fold(d.t)===fold(a))||{t:a,y:''});return f}
+  if(k==='dx'){f.dxs=ls.map(a=>{const m=/^(.*?)\s*\(([^()]{1,14})\)\s*$/.exec(a),t=m?m[1].trim():a,y=m?m[2].trim():'',old=f.dxs.find(d=>fold(d.t)===fold(t));return old?{t:old.t,y:m?y:(old.y||'')}:{t,y}});return f}
   const keep=f.meds.filter(m=>!m.toma&&!ls.some(a=>fold(a)===fold(fMedTxt(m))));
   f.meds=ls.map(a=>f.meds.find(m=>m.toma&&fold(fMedTxt(m))===fold(a))||{n:a,pr:'',d:'',f:'',toma:true}).concat(keep);
   return f;
@@ -2956,9 +2956,10 @@ async function openResultados(exp){
   draw();
 }
 
-async function openProfile(exp){
+async function openProfile(exp,backId){
  const p=await get('patients',exp);if(!p)return;
  const sh=openSheet(`<div class="sh-head"><b>Editar expediente</b><button data-close>Cerrar</button></div><label>Expediente (identificador)</label><input id="pr-exp" value="${esc(p.expediente)}" readonly><p class="mu">El número de expediente no se cambia aquí para evitar separar notas y sesiones del paciente.</p><label>Nombre</label><input id="pr-nom" value="${esc(p.nombre)}"><label>Acceso vascular</label><select id="pr-ac"><option value="">—</option>${ACCESOS.map(a=>`<option ${p.acceso===a?'selected':''}>${esc(a)}</option>`).join('')}</select><label>Aviso fijo</label><input id="pr-av" value="${esc(p.aviso)}"><label>Turno habitual</label><select id="pr-tur"><option value="">—</option>${[1,2,3,4].map(t=>`<option value="${t}" ${+p.turnoHab===t?'selected':''}>Turno ${t}</option>`).join('')}</select><label>Días de hemodiálisis</label><div class="tags" id="pr-dias">${DIAS.map(d=>`<button type="button" class="tg ${(p.dias||'').includes(d[0])?'on':''}" data-dia="${d[0]}">${d[1]}</button>`).join('')}</div><label>Nota fija</label><textarea id="pr-fija" rows="4">${esc(p.notaFija)}</textarea>${fichaHTML()}<button type="button" class="btn sec" id="pr-labs" style="margin-bottom:8px">📈 Resultados de laboratorio</button> <button class="btn" id="pr-save">Guardar cambios</button><h4>Historial</h4><div id="e-hist-list"></div><button class="dng" id="pr-del">Eliminar expediente</button>`);
+ sheetBack=backId||null;
  loadHistory(exp,null,sh);
  const FB=fichaBind(sh,p);
  $('#pr-labs',sh).onclick=()=>openResultados(exp);
