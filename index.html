@@ -351,7 +351,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.98';
+const VERSION='11.99';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -609,7 +609,7 @@ function openLabs(nombre,exp,api){
   const d0=labDef(exp,mk&&mk.datos);
   $('#rx-title').textContent='Solicitud de laboratorios';
   const box=$('#rx-c');
-  box.innerHTML=`<div class="rxg"><div><label for="lb-nom">Nombre</label><input id="lb-nom" value="${esc(nombre||'')}" autocomplete="off"></div><div><label for="lb-fn">Fecha de nacimiento (dd/mm/aaaa)</label><input id="lb-fn" value="${esc(d0.fn)}" inputmode="numeric" autocomplete="off" placeholder="16/04/1960"></div><div><label for="lb-ed">Edad (si no hay FN)</label><input id="lb-ed" value="${esc(d0.edad)}" inputmode="numeric" autocomplete="off"></div></div>
+  box.innerHTML=`<div class="rxg"><div style="grid-column:1/-1"><label for="lb-nom">Nombre</label><input id="lb-nom" value="${esc(nombre||'')}" autocomplete="off"></div><div><label for="lb-fn">Fecha de nacimiento (dd/mm/aaaa)</label><input id="lb-fn" value="${esc(d0.fn)}" inputmode="numeric" autocomplete="off" placeholder="16/04/1960"></div><div><label for="lb-ed">Edad (si no hay FN)</label><input id="lb-ed" value="${esc(d0.edad)}" inputmode="numeric" autocomplete="off"></div></div>
    <label for="lb-al">Alergias</label><input id="lb-al" value="${esc(d0.alerg)}" autocomplete="off">
    <b style="display:block;margin-top:10px">Estudios a solicitar</b><div id="lbm-list">${LAB_CAT.map(([id,t])=>`<label><input type="checkbox" data-lbs="${id}" ${d0.sel.includes(id)?'checked':''}>${esc(t.replace(/\s{2,}/g,' '))}</label>`).join('')}</div>
    <label for="lb-ex">Otros estudios (uno por renglón)</label><textarea id="lb-ex" rows="2" placeholder="Hemocultivo, Perfil de hierro…">${esc(d0.extra)}</textarea>
@@ -618,6 +618,7 @@ function openLabs(nombre,exp,api){
    <p class="mu" id="lb-info"></p>
    <details style="margin-top:6px"><summary>Ajustar posición de impresión</summary><p class="mu">Es la misma calibración de la receta (milímetros).</p><div class="rxo"><div><label for="rx-dx">Derecha/izquierda (mm)</label><input id="rx-dx" type="number" step="0.5" value="${rxCfg().dx}"></div><div><label for="rx-dy">Abajo/arriba (mm)</label><input id="rx-dy" type="number" step="0.5" value="${rxCfg().dy}"></div></div></details>
    <b style="display:block;margin-top:10px">Vista previa (A4)</b><div id="rxprev"></div>`;
+  $('#lb-fn').addEventListener('input',function(ev){if(ev.inputType&&ev.inputType.startsWith('delete'))return;const d=this.value.replace(/\D/g,'').slice(0,8);this.value=d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4):d.length>2?d.slice(0,2)+'/'+d.slice(2):d});
   const cur=()=>({fn:$('#lb-fn').value.trim(),edad:$('#lb-ed').value.trim(),alerg:$('#lb-al').value,sel:[...box.querySelectorAll('[data-lbs]')].filter(x=>x.checked).map(x=>x.dataset.lbs),extra:$('#lb-ex').value,p1:$('#lb-p1').value,p2:$('#lb-p2').value});
   const prev=()=>{const k=pvK();$('#rxprev').innerHTML=`<div style="transform:scale(${k});transform-origin:0 0;width:210mm;height:297mm;position:relative">${labHTML($('#lb-nom').value,cur())}</div>`};
   const persist=()=>{try{lsSet('lab:'+exp,JSON.stringify(cur()))}catch(e){}};
