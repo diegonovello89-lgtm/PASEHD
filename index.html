@@ -351,7 +351,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.99';
+const VERSION='11.100';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -569,8 +569,49 @@ async function hojasPrint(){
   }catch(err){cerrar();logErr('hojas',err);toast('No se pudieron unir las hojas: '+(err&&err.message||err),9000)}
   finally{hojasPrint.busy=false}}
 async function hjInfo(){
-  const el=$('#hj-info');if(!el)return;const a=await hojasAll();
-  el.textContent=a.length?`${a.length} hoja(s) guardadas · la más antigua: ${fmtFecha(new Date(Math.min(...a.map(x=>x.at))).toISOString().slice(0,10))}`:'Aún no hay hojas guardadas.'}
+  const el=$('#hj-info');if(!el)return;const a=await hojasAll();const dir=await hojaDir().catch(()=>null);
+  el.textContent=(a.length?`${a.length} hoja(s) guardadas · la más antigua: ${fmtFecha(new Date(Math.min(...a.map(x=>x.at))).toISOString().slice(0,10))}`:'Aún no hay hojas guardadas.')+(dir?` · Copias en la carpeta «${dir.name}»`:'')}
+// ---- Puente con HemoHL7 (marcador «Hojas HD»): el marcador corre en web.hemohl7.com, pide aquí la lista del turno
+// y manda cada hoja PDF; se guarda como si la hubieras cargado a mano (y, si elegiste carpeta, también como archivo <expediente>.pdf).
+const HL7_ORIGIN='https://web.hemohl7.com';
+const HL7_JS=new URL('hojas-hl7.js',location.href).href;
+const HL7_BM=()=>`javascript:(()=>{if(!/hemohl7\\.com$/.test(location.hostname)){alert('Usa este marcador estando en HemoHL7');return}const s=document.createElement('script');s.src='${HL7_JS}?'+Date.now();s.onerror=()=>alert('No se pudo cargar el marcador de Pase HD (¿sin internet?)');document.body.appendChild(s)})();`;
+const hojaDir=async()=>{const m=await get('meta','hojas-dir');return m&&m.h||null};
+async function hojaDirPerm(ask){const h=await hojaDir();if(!h||!h.queryPermission)return null;const o={mode:'readwrite'};let s=await h.queryPermission(o);if(s!=='granted'&&ask)s=await h.requestPermission(o);return s==='granted'?h:null}
+async function hojaDirWrite(name,buf){const h=await hojaDirPerm(false);if(!h)return false;const fh=await h.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(buf);await w.close();return true}
+async function hl7Lista(fecha){
+  const P=Object.fromEntries((await all('patients')).map(p=>[p.expediente,p]));const t={};
+  for(const e of (await byDate(fecha)).filter(e=>!e.deleted&&!e.temp).sort(cmpSillon))(t[e.turno]=t[e.turno]||[]).push({e:e.expediente,x:expFull(e.expediente),n:(P[e.expediente]&&P[e.expediente].nombre)||'',s:e.sillon||''});
+  return t}
+let hl7Fin=null;
+window.addEventListener('message',async ev=>{
+  if(ev.origin!==HL7_ORIGIN)return;const m=ev.data;if(!m||m.app!=='hl7')return;const src=ev.source;
+  const resp=o=>{try{src.postMessage(Object.assign({app:'pase'},o),HL7_ORIGIN)}catch(e){}};
+  if(m.t==='hola'){const fecha=/^\d{4}-\d\d-\d\d$/.test(m.fecha||'')?m.fecha:S.fecha;resp({t:'lista',fecha,turno:S.turno,turnos:await hl7Lista(fecha)});return}
+  if(m.t==='hoja'){
+    try{
+      if(!(m.buf instanceof ArrayBuffer)||m.buf.byteLength<100)throw new Error('PDF vacío');
+      const pats=(await all('patients')).filter(p=>!p.deleted);
+      const p=pats.find(p=>p.expediente===m.e)||hojaMatch(String(m.x||'')+'.pdf',pats);
+      if(!p)throw new Error('El expediente no está en Pase HD');
+      const nom=expFull(p.expediente).replace(/[^A-Za-z0-9]/g,'')+'.pdf';
+      await hojaSet(p.expediente,new File([m.buf],nom,{type:'application/pdf'}));
+      let dir=false;try{dir=await hojaDirWrite(nom,m.buf)}catch(err){logErr('hojas carpeta',err)}
+      resp({t:'hoja-ok',e:m.e,ok:true,dir})}
+    catch(err){logErr('hojas hl7',err);resp({t:'hoja-ok',e:m.e,ok:false,msg:err.message})}
+    clearTimeout(hl7Fin);hl7Fin=setTimeout(()=>{hjInfo();render().catch(()=>{})},1500);return}
+  if(m.t==='fin'){hjInfo();render().catch(()=>{});toast(`HemoHL7: ${m.ok} hoja(s) guardada(s)`+(m.mal?` · ${m.mal} con problema (míralo en HemoHL7)`:''),8000)}
+});
+async function hl7Abrir(){
+  try{await hojaDirPerm(true)}catch(e){}
+  let w=null,nueva=true;
+  try{w=window.open('','hemohl7')}catch(e){}
+  try{nueva=!w||w.location.href==='about:blank'}catch(e){nueva=false}   // si ya existe es de otro dominio: no se toca (conserva tu sesión)
+  if(w&&nueva)w.location.href=HL7_ORIGIN+'/';else if(!w)w=window.open(HL7_ORIGIN+'/','hemohl7');
+  try{w&&w.focus()}catch(e){}
+  // avisa a la pestaña de HemoHL7 que Pase está abierto, para que el marcador se conecte aunque se haya entrado de nuevo
+  if(w){clearInterval(hl7Abrir.iv);let n=0;hl7Abrir.iv=setInterval(()=>{if(++n>300||w.closed){clearInterval(hl7Abrir.iv);return}try{w.postMessage({app:'pase',t:'aqui'},HL7_ORIGIN)}catch(e){}},1000)}
+  toast(w?'En HemoHL7 entra con tu usuario y toca el marcador «Hojas HD»':'Chrome bloqueó la ventana de HemoHL7',9000)}
 const rxPage=h=>`<div class="rxp">${h}</div>`;
 function rxPrint(pagesHtml,done){
   $('#rx-page').innerHTML=pagesHtml;document.body.classList.add('prx');
@@ -776,7 +817,8 @@ async function renderHoy(){
     return `<button class="tab ${t===S.turno?'on':''}" data-t="${t}">T${t}${es.length?`<i class="${np?'w':'k'}">${np||'✓'}</i>`:''}</button>`}).join('');
   const list=ents.filter(e=>e.turno===S.turno).sort(cmpSillon);
   const hjK=await hojaKeys();const nHoja=list.filter(e=>!e.temp&&hjK.has(hojaKey(e.expediente))).length;
-  const hojasBtn=hjK.size&&list.length?`<div style="margin:8px 0"><button class="btn sec" data-hojasp style="width:100%">🖨 Imprimir hojas del turno <small>(${nHoja} de ${list.length} con hoja)</small></button></div>`:'';
+  const hl7Btn=!isIOS&&list.length?`<button class="btn sec" data-hl7open style="flex:1" title="Abre HemoHL7; ahí toca el marcador «Hojas HD»">⬇ Traer hojas de HemoHL7</button>`:'';
+  const hojasBtn=list.length&&(hjK.size||hl7Btn)?`<div style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap">${hjK.size?`<button class="btn sec" data-hojasp style="flex:2">🖨 Imprimir hojas del turno <small>(${nHoja} de ${list.length} con hoja)</small></button>`:''}${hl7Btn}</div>`:'';
   const cards=list.map(e=>{
     const pe=P[e.expediente];const open=pe?pAct(pe).length:0;
     return `<div class="card ${e.id===S.sel?'sel':''} ${e.nota?'st-ok':'st-pend'}${((e.evs&&e.evs.length)||(pe&&pe.aviso))?' st-ev':''}" data-id="${e.id}">
@@ -886,7 +928,13 @@ async function renderResp(){
     <p>Guarda aquí las hojas de monitoreo en PDF de tus pacientes (solo en este dispositivo). En Pase aparecerá <b>Imprimir hojas del turno</b> y las une en un solo PDF. El archivo debe llevar el expediente en el nombre, por ejemplo <code>RL0304.pdf</code>. Cargar otra hoja del mismo paciente reemplaza la anterior; tú las mantienes al día.</p>
     <input type="file" id="hj-files" accept="application/pdf,.pdf" multiple hidden>
     <button class="btn sec" id="hj-pick">Cargar PDFs…</button> <button class="btn sec" id="hj-clear">Borrar todas</button>
-    <p class="mu" id="hj-info"></p><div id="hj-res" class="mu"></div></details>
+    <p class="mu" id="hj-info"></p><div id="hj-res" class="mu"></div>
+    ${isIOS?'':`<p style="margin-top:12px"><b>⬇ Traerlas solas desde HemoHL7 (Chrome en PC)</b></p>
+    <ol class="mu" style="padding-left:18px"><li>Copia el código del marcador. En Chrome, Ctrl+Shift+O → menú ⋮ → Agregar marcador nuevo. Nombre: <b>Hojas HD</b>; en URL pega el código y guarda.</li>
+    <li>En Pase, en el turno que quieras, toca <b>⬇ Traer hojas de HemoHL7</b>. Entra a HemoHL7 (clínica correcta) y toca el marcador.</li>
+    <li>En el panel elige fecha y turno y da <b>Bajar hojas</b>. Cada hoja llega aquí con su expediente y reemplaza la anterior.</li></ol>
+    <button class="btn sec" id="hj-bm">Copiar marcador «Hojas HD»</button>
+    ${window.showDirectoryPicker?' <button class="btn sec" id="hj-dir">Carpeta para copias…</button> <button class="btn sec" id="hj-dir0">Sin carpeta</button><p class="mu">Opcional: además de guardarlas aquí, deja cada hoja como archivo (RL0215.pdf…) en la carpeta que elijas.</p>':''}`}</details>
   <details class="box" data-acc="prefijo-del-expediente"${accOpen('prefijo-del-expediente')}><summary><b>Prefijo del expediente</b></summary>
     <p>Para pegar el expediente en el sistema de la clínica. En pantalla ves el número (por ejemplo 1234) y el botón <b>Copiar</b> copia el prefijo más el número (RL1234 o LE1234).</p>
     <div class="tags"><button class="tg ${expPref()==='RL'?'on':''}" data-px="RL">RL</button><button class="tg ${expPref()==='LE'?'on':''}" data-px="LE">LE</button><button class="tg ${expPref()===''?'on':''}" data-px="">Sin prefijo</button></div>
@@ -3020,6 +3068,10 @@ document.addEventListener('click',async ev=>{
   if(t.id==='hn-bm0'||t.id==='hn-bm1'){const ok=await copyText(HEMO_NOTA_BM(t.id==='hn-bm1'));toast(ok?'Código copiado. Pégalo como URL de un marcador':'No se pudo copiar');return}
   const lbp=t.closest('[data-labp]');if(lbp){await labsPrint(lbp.dataset.labp);return}
   if(t.closest('[data-hojasp]')){hojasPrint();return}
+  if(t.closest('[data-hl7open]')){hl7Abrir();return}
+  if(t.id==='hj-bm'){const ok=await copyText(HL7_BM());toast(ok?'Código copiado. Pégalo como URL de un marcador llamado «Hojas HD»':'No se pudo copiar');return}
+  if(t.id==='hj-dir'){try{const h=await window.showDirectoryPicker({id:'hojas-hl7',mode:'readwrite'});await put('meta',{k:'hojas-dir',h},{nosync:true});hjInfo();toast('Las hojas también se guardarán en «'+h.name+'»')}catch(e){if(e&&e.name!=='AbortError'){logErr('hojas carpeta',e);toast('No se pudo usar esa carpeta')}}return}
+  if(t.id==='hj-dir0'){await del('meta','hojas-dir');hjInfo();toast('Ya no se guardan copias en carpeta');return}
   if(t.id==='hj-pick'){$('#hj-files').click();return}
   if(t.id==='hj-clear'){if(await askUI('¿Borrar todas las hojas PDF guardadas en este dispositivo?','Borrar')){for(const m of await hojasAll())await del('meta',m.k);await put('meta',{k:'hojas-at',v:{}},{nosync:true});hjInfo();render().catch(()=>{});toast('Hojas borradas')}return}
   const lbd=t.closest('[data-labpdf]');if(lbd){await labsPrint(lbd.dataset.labpdf,true);return}
