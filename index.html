@@ -344,6 +344,14 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 #sgtip{position:fixed;z-index:76;pointer-events:none;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:10px;box-shadow:0 4px 16px #0004;padding:8px 10px;font-size:13px;line-height:1.45;max-width:260px}
 #sgtip small{color:var(--mu)}
 @media(max-width:600px){#sgv .sgt{flex:1 1 60%}#sgv #sgv-x{order:1}#sgv .sgr{order:2}#sgv #sgv-t{order:3;margin-left:auto}#sgv .sgh button{padding:8px 9px}}
+/* ===== 11.102: recordatorios de HemoHL7 ===== */
+#e-rec{font-size:13px;margin:0 0 6px}#e-rec .rcb{display:block;width:100%;text-align:left;padding:3px 0;color:var(--mu);line-height:1.4;overflow-wrap:anywhere}#e-rec .rcb b{color:var(--tx);font-weight:600}
+#e-rec .rcp{color:var(--wa);font-weight:600}
+#e-rec .rce{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:9px 10px;margin:4px 0}
+#e-rec .rcr{display:flex;align-items:center;gap:8px;margin-top:6px}#e-rec .rcr input{flex:1;min-width:0;padding:9px 10px;font-size:15px}#e-rec .rcr small{flex:none;width:36px;text-align:right;color:var(--mu)}
+#e-rec .rcf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;color:var(--mu)}
+.rcav{font-size:13px;background:var(--wabg);color:var(--wa);border-radius:12px;padding:8px 11px;margin-top:8px}
+#vw-side .vr{position:relative;margin-top:6px}#vw-side .vr input{font-size:15px;padding:9px 46px 9px 8px;background:var(--card);background:color-mix(in srgb,var(--card) calc(var(--vwa)*100%),transparent)}#vw-side .vr small{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--mu);pointer-events:none}#vr-st{color:var(--wa);font-size:12px}#vr-no{font-size:12px;color:var(--mu);margin-top:4px}
 </style>
 </head>
 <body>
@@ -369,12 +377,15 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
  <h4>Ultrafiltración (mL)</h4>
  <div class="g"><div><label>Programada</label><input data-vk="ufp" inputmode="numeric" autocomplete="off" placeholder="0"></div><div><label>Tolerada</label><input data-vk="uft" inputmode="numeric" autocomplete="off" placeholder="igual"></div><div></div></div>
  <h4>Copiar <span><button type="button" class="cp" data-vcp="svpe">Signos y pesos</button> <button type="button" class="cp" data-vcp="uf">UF</button></span></h4>
+ <h4>Recordatorios de HemoHL7 <span id="vr-st"></span></h4>
+ <div id="vr-no">Aún no se leen de HemoHL7. Usa «Leer» en el panel «Hojas HD».</div>
+ <div id="vr-in"><div class="vr"><input data-vr="0" maxlength="45" autocomplete="off" aria-label="Recordatorio 1"><small></small></div><div class="vr"><input data-vr="1" maxlength="45" autocomplete="off" aria-label="Recordatorio 2"><small></small></div><div class="vr"><input data-vr="2" maxlength="45" autocomplete="off" aria-label="Recordatorio 3"><small></small></div></div>
 </div></div></div>
 <div id="toast"></div>
 
 <script>
 'use strict';
-const VERSION='11.101';
+const VERSION='11.103';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -602,6 +613,18 @@ const HL7_BM=()=>`javascript:(()=>{if(!/hemohl7\\.com$/.test(location.hostname))
 const hojaDir=async()=>{const m=await get('meta','hojas-dir');return m&&m.h||null};
 async function hojaDirPerm(ask){const h=await hojaDir();if(!h||!h.queryPermission)return null;const o={mode:'readwrite'};let s=await h.queryPermission(o);if(s!=='granted'&&ask)s=await h.requestPermission(o);return s==='granted'?h:null}
 async function hojaDirWrite(name,buf){const h=await hojaDirPerm(false);if(!h)return false;const fh=await h.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(buf);await w.close();return true}
+// ---- Recordatorios de la prescripción de HemoHL7 (3 renglones de 45): p.rec={l:lo que quieres,hl:lo último leído o guardado en HemoHL7,pv:fecha de esa prescripción,at}
+const RC_MAX=45,rcNorm=s=>String(s||'').replace(/\s+/g,' ').trim(),rc3=a=>[0,1,2].map(i=>String((a&&a[i])||''));
+const rcPend=p=>!!(p&&p.rec&&p.rec.hl&&rc3(p.rec.l).some((t,i)=>rcNorm(t)!==rcNorm(rc3(p.rec.hl)[i])));
+const rcPendientes=async()=>(await all('patients')).filter(p=>!p.deleted&&rcPend(p)).map(p=>({e:p.expediente,x:expFull(p.expediente),n:p.nombre||'',l:rc3(p.rec.l),hl:rc3(p.rec.hl)}));
+// llegó una lectura de HemoHL7: si había cambios tuyos sin enviar se conservan; si no, se toma lo de HemoHL7
+async function rcLeido(m){
+  if(!Array.isArray(m.l)||m.l.length!==3||m.l.some(x=>typeof x!=='string'||x.length>200))throw new Error('Recordatorios con formato inesperado');
+  const p=await get('patients',m.e);if(!p||p.deleted)throw new Error('El expediente no está en Pase HD');
+  const hl=rc3(m.l),l=rcPend(p)?rc3(p.rec.l):hl;
+  p.rec={l:l.every((t,i)=>rcNorm(t)===rcNorm(hl[i]))?hl:l,hl,pv:String(m.pv||'').slice(0,30),at:now()};p.pu=now();p.updatedAt=now();await put('patients',p);
+  if(live&&live.e.expediente===p.expediente)live.setPat(p);
+  return p}
 async function hl7Lista(fecha){
   const P=Object.fromEntries((await all('patients')).map(p=>[p.expediente,p]));const t={};
   for(const e of (await byDate(fecha)).filter(e=>!e.deleted&&!e.temp).sort(cmpSillon))(t[e.turno]=t[e.turno]||[]).push({e:e.expediente,x:expFull(e.expediente),n:(P[e.expediente]&&P[e.expediente].nombre)||'',s:e.sillon||''});
@@ -610,7 +633,10 @@ let hl7Fin=null;
 window.addEventListener('message',async ev=>{
   if(ev.origin!==HL7_ORIGIN)return;const m=ev.data;if(!m||m.app!=='hl7')return;const src=ev.source;
   const resp=o=>{try{src.postMessage(Object.assign({app:'pase'},o),HL7_ORIGIN)}catch(e){}};
-  if(m.t==='hola'){const fecha=/^\d{4}-\d\d-\d\d$/.test(m.fecha||'')?m.fecha:S.fecha;resp({t:'lista',fecha,turno:S.turno,turnos:await hl7Lista(fecha)});return}
+  if(m.t==='hola'){const fecha=/^\d{4}-\d\d-\d\d$/.test(m.fecha||'')?m.fecha:S.fecha;resp({t:'lista',fecha,turno:S.turno,turnos:await hl7Lista(fecha),pend:await rcPendientes()});return}
+  if(m.t==='rec'){
+    try{const p=await rcLeido(m);resp({t:'rec-ok',e:m.e,ok:true,pend:rcPend(p)})}catch(err){logErr('recordatorios hl7',err);resp({t:'rec-ok',e:m.e,ok:false,msg:err.message})}
+    clearTimeout(hl7Fin);hl7Fin=setTimeout(()=>{render().catch(()=>{})},1500);return}
   if(m.t==='hoja'){
     try{
       if(!(m.buf instanceof ArrayBuffer)||m.buf.byteLength<100)throw new Error('PDF vacío');
@@ -623,7 +649,7 @@ window.addEventListener('message',async ev=>{
       resp({t:'hoja-ok',e:m.e,ok:true,dir})}
     catch(err){logErr('hojas hl7',err);resp({t:'hoja-ok',e:m.e,ok:false,msg:err.message})}
     clearTimeout(hl7Fin);hl7Fin=setTimeout(()=>{hjInfo();render().catch(()=>{})},1500);return}
-  if(m.t==='fin'){hjInfo();render().catch(()=>{});toast(`HemoHL7: ${m.ok} hoja(s) guardada(s)`+(m.mal?` · ${m.mal} con problema (míralo en HemoHL7)`:''),8000)}
+  if(m.t==='fin'){hjInfo();render().catch(()=>{});toast(m.txt?String(m.txt):`HemoHL7: ${m.ok} hoja(s) guardada(s)`+(m.mal?` · ${m.mal} con problema (míralo en HemoHL7)`:''),8000)}
 });
 async function hl7Abrir(){
   try{await hojaDirPerm(true)}catch(e){}
@@ -775,7 +801,7 @@ const patStamp=p=>p.pu||p.updatedAt||0;
 function mergePat(cur,r){
   if(!cur)return r;
   const out={...cur};
-  if(patStamp(r)>patStamp(cur)){out.nombre=r.nombre;out.acceso=r.acceso;out.aviso=r.aviso;out.notaFija=r.notaFija;out.sexo=r.sexo;if(r.dias!==undefined)out.dias=r.dias;if(r.turnoHab!==undefined)out.turnoHab=r.turnoHab;if(r.plantilla!==undefined)out.plantilla=r.plantilla;if(r.ficha!==undefined)out.ficha=r.ficha;if(r.labs!==undefined)out.labs=r.labs;if(r.labPlan!==undefined)out.labPlan=r.labPlan;out.pu=patStamp(r)}
+  if(patStamp(r)>patStamp(cur)){out.nombre=r.nombre;out.acceso=r.acceso;out.aviso=r.aviso;out.notaFija=r.notaFija;out.sexo=r.sexo;if(r.dias!==undefined)out.dias=r.dias;if(r.turnoHab!==undefined)out.turnoHab=r.turnoHab;if(r.plantilla!==undefined)out.plantilla=r.plantilla;if(r.ficha!==undefined)out.ficha=r.ficha;if(r.labs!==undefined)out.labs=r.labs;if(r.labPlan!==undefined)out.labPlan=r.labPlan;if(r.rec!==undefined)out.rec=r.rec;out.pu=patStamp(r)}
   const m=new Map((cur.pendientes||[]).map(x=>[x.id,x]));
   for(const x of r.pendientes||[]){const c=m.get(x.id);if(!c||pStamp(x)>pStamp(c))m.set(x.id,x)}
   out.pendientes=[...m.values()];
@@ -842,12 +868,13 @@ async function renderHoy(){
   const hjK=await hojaKeys();const nHoja=list.filter(e=>!e.temp&&hjK.has(hojaKey(e.expediente))).length;
   const hl7Btn=!isIOS&&list.length?`<button class="btn sec" data-hl7open style="flex:1" title="Abre HemoHL7; ahí toca el marcador «Hojas HD»">⬇ Traer hojas de HemoHL7</button>`:'';
   const hojasBtn=list.length&&(hjK.size||hl7Btn)?`<div style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap">${hjK.size?`<button class="btn sec" data-hojasp style="flex:2">🖨 Imprimir hojas del turno <small>(${nHoja} de ${list.length} con hoja)</small></button>`:''}${hl7Btn}</div>`:'';
+  const nRc=isIOS?0:pats.filter(p=>!p.deleted&&rcPend(p)).length,rcAviso=nRc?`<div class="rcav">📌 ${nRc} paciente${nRc>1?'s':''} con recordatorios por enviar a HemoHL7. Ahí toca el marcador «Hojas HD» → «Actualizar modificados».</div>`:'';
   const cards=list.map(e=>{
     const pe=P[e.expediente];const open=pe?pAct(pe).length:0;
     return `<div class="card ${e.id===S.sel?'sel':''} ${e.nota?'st-ok':'st-pend'}${((e.evs&&e.evs.length)||(pe&&pe.aviso))?' st-ev':''}" data-id="${e.id}">
       <div class="sil"><small>sillón</small><b>${esc(e.sillon||'–')}</b></div>
       <div><div class="nm">${esc(pe&&pe.nombre||'(sin nombre)')}</div><div class="ex">${e.temp?'sin expediente':esc(e.expediente)}</div>
-        <div class="chips">${labChip(pe)}${pe&&accTxt(pe)?`<span class="chip ax">${esc(accTxt(pe))}</span>`:''}${pe&&pe.aviso?`<span class="chip al">⚠ ${esc(pe.aviso)}</span>`:''}${(e.tags||[]).map(g=>`<span class="chip ev">${esc(g)}</span>`).join('')}${e.fotos&&e.fotos.length?`<span class="chip">📷 ${e.fotos.length}</span>`:''}${e.notaTxt?'<span class="chip">📝 texto</span>':''}${e.asistencia==='ausente'?'<span class="chip al">No acudió</span>':''}${open?`<span class="chip w">⏳ ${open} pendiente${open>1?'s':''}</span>`:''}</div>
+        <div class="chips">${rcPend(pe)?'<span class="chip w">📌 por enviar a HL7</span>':''}${labChip(pe)}${pe&&accTxt(pe)?`<span class="chip ax">${esc(accTxt(pe))}</span>`:''}${pe&&pe.aviso?`<span class="chip al">⚠ ${esc(pe.aviso)}</span>`:''}${(e.tags||[]).map(g=>`<span class="chip ev">${esc(g)}</span>`).join('')}${e.fotos&&e.fotos.length?`<span class="chip">📷 ${e.fotos.length}</span>`:''}${e.notaTxt?'<span class="chip">📝 texto</span>':''}${e.asistencia==='ausente'?'<span class="chip al">No acudió</span>':''}${open?`<span class="chip w">⏳ ${open} pendiente${open>1?'s':''}</span>`:''}</div>
         ${e.comentario?`<div class="cm">${esc(e.comentario)}</div>`:''}${(e.evs&&e.evs.length)?`<div class="cm">⚠ ${esc(e.evs.map(evNom).join(', '))}</div>`:''}</div>
       <button class="nota ${e.nota?'ok':''}" data-nota="${e.id}">${e.nota?'✓':'○'}<small>nota</small></button></div>`}).join('');
   const showBanner=isIOS&&!standalone&&lsGet('bannerOff')!=='1';
@@ -862,7 +889,7 @@ async function renderHoy(){
       <div class="sbar"><input id="s-q" type="search" placeholder="Buscar paciente (atajo: / o Ctrl+K)" autocomplete="off" autocorrect="off" enterkeyhint="search" value="${esc(S.q||'')}"><button type="button" id="s-scan" aria-label="Escanear código de barras de la hoja" title="Escanear código de barras">📷</button><div id="s-res" class="sres"></div></div><div class="sfil" aria-label="Filtrar por estado de tarjeta">${ESTADOS.filter(x=>x.chip).map(x=>`<button type="button" data-sf="${esc(x.k[0])}">${esc(x.chip)}</button>`).join('')}</div></div>
     ${lsGet('safe')==='1'?`<div class="banner"><div>Modo seguro: la app se cerró sola al iniciar la última vez. La sincronización y la limpieza de fotos están en pausa.${lsGet('safeWhy')?` <small>(Último paso antes del cierre: ${esc(lsGet('safeWhy'))})</small>`:''} <button type="button" class="mini" data-resume style="margin-top:6px">Reanudar</button></div></div>`:''}
     ${showBanner?`<div class="banner"><div>Para que iOS no borre tus datos, instala la app: botón Compartir → <b>Agregar a pantalla de inicio</b>, y úsala siempre desde ese ícono.</div><button data-bn>×</button></div>`:''}
-    ${esHoy?secHoy(pats):''}${secLabs(pats)}${hojasBtn}
+    ${esHoy?secHoy(pats):''}${secLabs(pats)}${hojasBtn}${rcAviso}
     ${cards||`<div class="empty">Sin pacientes en el turno ${S.turno}.<br><button class="btn" data-loadprev style="margin-top:10px">Cargar desde la sesión anterior</button></div>`}
     <button class="addend" data-add>＋ Agregar paciente</button>`;
   if(S.q)drawSearch().catch(()=>{});
@@ -1283,6 +1310,7 @@ async function openEntry(id){
     <div class="evtop"><div class="tags" id="e-tags"></div></div>
     <div id="e-labs" style="margin:2px 0 6px">${labPaseLinea(pat)}</div>
     <div id="e-sig"></div>
+    <div id="e-rec"></div>
     <div class="tl"><div class="sil-f"><label>Sillón</label><input id="e-sil" inputmode="numeric" value="${esc(e.sillon)}"></div><div class="tbar"><button type="button" class="mini" id="e-cal" title="Calculadora" aria-label="Calculadora">🧮<span class="lb">Calc.</span></button><button type="button" class="mini" id="e-rx" title="Receta" aria-label="Receta">🖨<span class="lb">Receta</span></button><button type="button" class="mini" id="e-lab" title="Labs" aria-label="Labs">🧪<span class="lb">Labs</span></button><button type="button" class="mini" id="e-lres" title="Resultados" aria-label="Resultados">📈<span class="lb">Resultados</span></button></div></div>
       <div id="e-hoja" style="margin:6px 0"></div><input type="file" id="e-hoja-f" accept="application/pdf,.pdf" hidden>
     <div class="box ncp"><b>Nota completa</b>
@@ -1383,7 +1411,7 @@ async function openEntry(id){
   };
   const VK={};for(const [id,k] of Object.entries(NRIN))VK[k]=id;
   fillNR();drawNR();
-  const myHook=vwHook=()=>{document.querySelectorAll('#vw-side [data-vk]').forEach(i=>{if(document.activeElement!==i&&sheetEl===sh)i.value=q(VK[i.dataset.vk]).value});$('#vx-enc').textContent=encTxt()};
+  const myHook=vwHook=()=>{document.querySelectorAll('#vw-side [data-vk]').forEach(i=>{if(document.activeElement!==i&&sheetEl===sh)i.value=q(VK[i.dataset.vk]).value});$('#vx-enc').textContent=encTxt();vwRecDraw()};
   vwNav={p:!!prevId,n:!!nextId,go:async d=>{const t=d<0?prevId:nextId;if(!t)return;S.reopenViewer=true;await goToPatient(t)}};
   vwPush=(k,v)=>{if(sheetEl!==sh)return;const el=q(VK[k]);el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))};
   vwCopy=k=>{if(sheetEl===sh)q('[data-cp="'+k+'"]').click()};
@@ -1680,7 +1708,7 @@ async function openEntry(id){
   q('#e-prev').onclick=()=>goToPatient(prevId);
   q('#e-next').onclick=()=>goToPatient(nextId);
 
-  sheetCb=async()=>{try{await flush()}finally{npCerrado=true;if(ncvUI)ncvUI.cerrar();clearTimeout(npT);{const np=$('#npane');if(np&&window.__npTok===npTok)np.replaceChildren()}if(ncLock){document.body.classList.remove('lock');ncLock=false}$('#ncm').classList.remove('on');$('#ncm-c').replaceChildren();if(vwHook===myHook){vwHook=vwPush=vwCopy=vwNav=null;if($('#vw').classList.contains('on'))$('#v-x').onclick()}urls.forEach(u=>URL.revokeObjectURL(u));const prev=q('#e-prev-fotos');if(prev&&prev._photoUrls)prev._photoUrls.forEach(u=>URL.revokeObjectURL(u))}};
+  sheetCb=async()=>{try{await flush()}finally{npCerrado=true;if(ncvUI)ncvUI.cerrar();clearTimeout(npT);{const np=$('#npane');if(np&&window.__npTok===npTok)np.replaceChildren()}if(ncLock){document.body.classList.remove('lock');ncLock=false}$('#ncm').classList.remove('on');$('#ncm-c').replaceChildren();if(vwHook===myHook){vwHook=vwPush=vwCopy=vwNav=vwRec=null;if($('#vw').classList.contains('on'))$('#v-x').onclick()}urls.forEach(u=>URL.revokeObjectURL(u));const prev=q('#e-prev-fotos');if(prev&&prev._photoUrls)prev._photoUrls.forEach(u=>URL.revokeObjectURL(u))}};
   ['#e-com','#e-sil','#e-nom','#e-av','#x-peso','#x-gan','#x-ta','#x-otro'].forEach(s=>q(s).addEventListener('input',later));
   const drawLb=async()=>{await labRefresh();const L=labsNorm(pat.labs),on=q('#lb-on'),sel=q('#lb-f');
     if(!L.length){on.checked=false;on.disabled=true;q('#lb-det').style.display='none';q('#lb-txt').value='';return}
@@ -1805,6 +1833,7 @@ async function openEntry(id){
       pat=p;if(sheetEl!==sh)return;drawPend();drawNR();if(!ncBody.contains(document.activeElement))renderNC();
       const fo=document.activeElement;
       if(fo!==q('#e-nom'))q('#e-nom').value=p.nombre||'';
+      if(!q('#e-rec').contains(fo))drawRec();
       if(fo!==q('#e-av'))q('#e-av').value=p.aviso||'';
       curNotaFija=p.notaFija||'';
       if(fo!==q('#e-ac'))q('#e-ac').value=p.acceso||'';
@@ -1850,6 +1879,25 @@ async function openEntry(id){
     }catch(err){logErr('foto',err);toast('No se pudo procesar la foto')}}
     await flush().catch(()=>{});await drawFotos();toast('Foto guardada');
   };
+  // recordatorios de HemoHL7: una línea; al tocarla se editan los 3 renglones
+  let rcAb=false,rcT=0;
+  const drawRec=()=>{const el=q('#e-rec');if(!el)return;const r=pat.rec;
+    if(!r||!r.hl){el.innerHTML='';return}
+    const l=rc3(r.l),pn=rcPend(pat),tx=l.filter(t=>t.trim()).map(esc).join(' · ')||'sin recordatorios';
+    el.innerHTML=`<button type="button" class="rcb" data-rca title="Recordatorios de la prescripción en HemoHL7">📌 <b>${tx}</b> <span class="rcp">${pn?'por enviar a HL7':''}</span> ${rcAb?'▴':'✎'}</button>`+(rcAb?`<div class="rce"><span class="mu">Recordatorios en HemoHL7 · ${r.pv?'prescripción del '+esc(r.pv.slice(0,10)):''}</span>${l.map((t,i)=>`<div class="rcr"><input data-rci="${i}" maxlength="${RC_MAX}" value="${esc(t)}" autocomplete="off" aria-label="Recordatorio ${i+1}"><small>${t.length}/${RC_MAX}</small></div>`).join('')}<div class="rcf"><span data-rcs></span><button type="button" class="mini" data-rcu>↺ Como está en HemoHL7</button></div></div>`:'');
+    rcEst()};
+  const rcEst=()=>{const s=q('[data-rcs]');if(!s)return;const pn=rcPend(pat);q('.rcb b').textContent=rc3(pat.rec.l).filter(x=>x.trim()).join(' · ')||'sin recordatorios';q('.rcp').textContent=pn?'por enviar a HL7':'';s.textContent=pn?'Guardado aquí. Falta enviarlo desde el panel de HemoHL7.':'Igual que en HemoHL7. Cambiarlo no modifica los campos de EPO, hierro o UF.';q('[data-rcu]').style.display=pn?'':'none'};
+  const rcSave=async l=>{clearTimeout(rcT);try{await mutPat(p=>{if(p.rec&&p.rec.hl){p.rec={...p.rec,l:rc3(l)};p.pu=now()}});sv(true)}catch(err){logErr('recordatorios',err);sv(false)}rcEst()};
+  const rcVals=()=>[...q('#e-rec').querySelectorAll('[data-rci]')].map(x=>x.value);
+  q('#e-rec').addEventListener('input',ev=>{const t=ev.target;if(t.dataset.rci===undefined)return;t.nextElementSibling.textContent=t.value.length+'/'+RC_MAX;clearTimeout(rcT);const v=rcVals();rcT=setTimeout(()=>{rcT=0;rcSave(v)},400)});
+  q('#e-rec').addEventListener('change',ev=>{if(ev.target.dataset.rci!==undefined)rcSave(rcVals())});
+  q('#e-rec').addEventListener('click',async ev=>{
+    if(ev.target.closest('[data-rca]')){if(rcAb)await rcSave(rcVals());rcAb=!rcAb;drawRec();if(!rcAb)refreshList();return}
+    if(ev.target.closest('[data-rcu]')){await rcSave(pat.rec.hl);drawRec();refreshList()}});
+  drawRec();
+  vwRec={get:()=>pat.rec&&pat.rec.hl?{l:rc3(pat.rec.l),pn:rcPend(pat)}:null,
+    set:async l=>{await rcSave(l);if(sheetEl===sh){drawRec();vwRecDraw();refreshList()}},
+    later:l=>{clearTimeout(rcT);const yo=vwRec;rcT=setTimeout(()=>{rcT=0;yo.set(l)},400)}};
   // línea discreta de TA (abre las gráficas); las sesiones del paciente se leen una sola vez por ficha
   let sigSes=null;
   const sigLista=async()=>{if(!sigSes)sigSes=(await all('entries')).filter(x=>!x.deleted&&x.expediente===e.expediente&&x.id!==e.id);return sgDatos([...sigSes,e])};
@@ -1897,7 +1945,11 @@ function compress(file,modo){return new Promise((res,rej)=>{
   };
   img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('img'))};img.src=url;});}
 
-let ncM=null;let vwDel=null,vz=1,vwHook=null,vwPush=null,vwCopy=null,vwNav=null;
+let ncM=null;let vwDel=null,vz=1,vwHook=null,vwPush=null,vwCopy=null,vwNav=null,vwRec=null;
+// recordatorios dentro del visor de fotos: los mismos 3 renglones de la ficha
+function vwRecDraw(){const r=vwRec&&vwRec.get();$('#vr-no').style.display=r?'none':'';$('#vr-in').style.display=r?'':'none';$('#vr-st').textContent=r&&r.pn?'por enviar a HL7':'';if(!r)return;
+  document.querySelectorAll('#vw-side [data-vr]').forEach(i=>{if(document.activeElement!==i)i.value=r.l[+i.dataset.vr];i.nextElementSibling.textContent=i.value.length+'/45'})}
+const vwRecVals=()=>[...document.querySelectorAll('#vw-side [data-vr]')].map(i=>i.value);
 function setZoom(z){
   const sc=$('#vw .sc'),im=$('#v-img');
   z=Math.min(5,Math.max(0.5,z));
@@ -1918,6 +1970,9 @@ function viewPhoto(url,onDelete){
   $('#v-img').src=url;$('#vw').classList.add('on');vwDel=onDelete;vz=1;$('#v-img').style.width='100%';$('#vw .sc').scrollTo(0,0);setZoom(1);
 }
 $('#vw-side').addEventListener('input',ev=>{const i=ev.target.closest('[data-vk]');if(i&&vwPush)vwPush(i.dataset.vk,i.value)});
+$('#vw-side').addEventListener('input',ev=>{const i=ev.target;if(i.dataset.vr===undefined||!vwRec)return;i.nextElementSibling.textContent=i.value.length+'/45';vwRec.later(vwRecVals())});
+$('#vw-side').addEventListener('change',ev=>{if(ev.target.dataset.vr!==undefined&&vwRec)vwRec.set(vwRecVals())});
+$('#vw-side').addEventListener('keydown',ev=>{const i=ev.target;if(i.dataset.vr===undefined||ev.key!=='Enter')return;ev.preventDefault();const n=$('#vw-side [data-vr="'+(+i.dataset.vr+1)+'"]');if(n)n.focus();else i.blur()});
 $('#vw-side').addEventListener('click',ev=>{const b=ev.target.closest('[data-vcp]');if(b&&vwCopy)vwCopy(b.dataset.vcp)});
 {const o=['sala','seco','ing','gan','fc','tas','tad','fr','tp','sp','ufp','uft'];$('#vw-side').addEventListener('keydown',ev=>{const i=ev.target.closest('[data-vk]');if(!i||ev.key!=='Enter')return;ev.preventDefault();const n=o[o.indexOf(i.dataset.vk)+1];if(n)$('#vw-side [data-vk="'+n+'"]').focus();else i.blur()})}
 $('#v-x').onclick=()=>{$('#vw').classList.remove('on');$('#v-img').removeAttribute('src');vwDel=null};
@@ -3323,7 +3378,7 @@ const SYNC=(()=>{
 
   /* --- registros --- */
   const DELMIG=1795694400000; /* 26-nov-2026: obliga a subir una vez los expedientes que ya estaban eliminados */
-  const recPat=p=>{if(p.deleted)return {expediente:p.expediente,deleted:true,updatedAt:Math.max(patStamp(p),DELMIG)};const r={expediente:p.expediente,deleted:false,acceso:p.acceso||'',aviso:p.aviso||'',sexo:p.sexo||'',updatedAt:patStamp(p)};if(p.dias)r.dias=p.dias;if(p.turnoHab)r.turnoHab=p.turnoHab;if(st.syncNames){r.nombre=p.nombre||'';if(p.plantilla!==undefined)r.plantilla=p.plantilla;if(p.ficha)r.ficha=fNorm(p.ficha);if(p.labs&&p.labs.length)r.labs=labsNorm(p.labs);if(p.labPlan&&Object.keys(p.labPlan).length)r.labPlan=p.labPlan}return r};
+  const recPat=p=>{if(p.deleted)return {expediente:p.expediente,deleted:true,updatedAt:Math.max(patStamp(p),DELMIG)};const r={expediente:p.expediente,deleted:false,acceso:p.acceso||'',aviso:p.aviso||'',sexo:p.sexo||'',updatedAt:patStamp(p)};if(p.dias)r.dias=p.dias;if(p.turnoHab)r.turnoHab=p.turnoHab;if(st.syncNames){r.nombre=p.nombre||'';if(p.plantilla!==undefined)r.plantilla=p.plantilla;if(p.ficha)r.ficha=fNorm(p.ficha);if(p.labs&&p.labs.length)r.labs=labsNorm(p.labs);if(p.labPlan&&Object.keys(p.labPlan).length)r.labPlan=p.labPlan;if(p.rec)r.rec=p.rec}return r};
   const recPend=(p,x)=>({id:x.id,expediente:p.expediente,texto:x.texto,hecho:!!x.hecho,hechoEn:x.hechoEn||null,creado:x.creado||0,del:!!x.del,vence:x.vence||null,tipo:x.tipo||null,datos:x.datos||null,updatedAt:pStamp(x)});
   const recEnt=e=>{const r={...e};delete r.fotos;r.deleted=!!e.deleted;r.updatedAt=e.updatedAt||0;return r};
   // Fotos: ya vienen comprimidas (ligeras ~100-150 KB); van dentro del documento como texto base64.
@@ -3403,7 +3458,7 @@ const SYNC=(()=>{
       if('deleted' in r)p.deleted=!!r.deleted;
       if(r.deleted){p.pu=rs;p.updatedAt=Math.max(p.updatedAt||0,rs);await put('patients',p,{nosync:true});return p}
       if(st.syncNames&&typeof r.nombre==='string')p.nombre=r.nombre;
-      if(st.syncNames&&typeof r.plantilla==='string')p.plantilla=r.plantilla;if(st.syncNames&&r.ficha&&typeof r.ficha==='object')p.ficha=r.ficha;if(st.syncNames&&Array.isArray(r.labs))p.labs=r.labs;if(st.syncNames&&r.labPlan&&typeof r.labPlan==='object')p.labPlan=r.labPlan;
+      if(st.syncNames&&typeof r.plantilla==='string')p.plantilla=r.plantilla;if(st.syncNames&&r.ficha&&typeof r.ficha==='object')p.ficha=r.ficha;if(st.syncNames&&Array.isArray(r.labs))p.labs=r.labs;if(st.syncNames&&r.labPlan&&typeof r.labPlan==='object')p.labPlan=r.labPlan;if(st.syncNames&&r.rec&&typeof r.rec==='object')p.rec=r.rec;
       if('acceso' in r)p.acceso=r.acceso;if('aviso' in r)p.aviso=r.aviso;if('sexo' in r)p.sexo=r.sexo;if('dias' in r)p.dias=r.dias;if('turnoHab' in r)p.turnoHab=r.turnoHab;
       p.pu=rs;p.updatedAt=Math.max(p.updatedAt||0,rs);
       await put('patients',p,{nosync:true});return p;

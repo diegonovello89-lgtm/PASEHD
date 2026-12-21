@@ -1,6 +1,7 @@
 // Pase HD · «Hojas HD»: se carga desde un marcador de Chrome estando en HemoHL7 (web.hemohl7.com).
 // Pide a Pase HD la lista de pacientes del turno, genera en HemoHL7 la hoja de monitoreo de cada uno
 // (Registro HD → Imprimir hoja de paciente actual → Aceptar) y le manda cada PDF a Pase HD, que lo guarda con su expediente.
+// También lee los 3 renglones de «Recordatorios» (Prescripción) y, solo si lo confirmas, guarda en HemoHL7 los que editaste en Pase HD.
 (() => {
   'use strict';
   if (window.__hojasHL7) { window.__hojasHL7.show(); return; }
@@ -34,7 +35,12 @@
 #hojas-hl7 li b{width:62px;flex:none}
 #hojas-hl7 li span{flex:1}
 #hojas-hl7 li i{font-style:normal;flex:none}
-#hojas-hl7 .err{color:#b00}`;
+#hojas-hl7 .err{color:#b00}
+#hojas-hl7 .rv{border:1px solid #cdd;border-radius:8px;padding:7px 9px;margin:6px 0;font-size:13px}
+#hojas-hl7 .rv label{display:flex;gap:6px;align-items:center;font-weight:700;margin-bottom:4px}
+#hojas-hl7 .rv div{overflow-wrap:anywhere;padding:1px 0 1px 6px;border-left:3px solid #ccc;margin:2px 0;min-height:18px}
+#hojas-hl7 .rv .a{color:#777;text-decoration:line-through}
+#hojas-hl7 .rv .n{border-color:#1f7a7a;font-weight:600}`;
   let box = null, oculto = false, stTxt = 'Conectando con Pase HD…', stErr = false, abrirBtn = false;
   const $ = s => box ? box.querySelector(s) : null;
   function montar() {
@@ -58,7 +64,7 @@
 
   // ---------- conexión con Pase HD ----------
   let pase = window.opener && !window.opener.closed ? window.opener : null;
-  let lista = null, fecha = '', turno = 0, corriendo = false, parar = false, conectando = 0;
+  let lista = null, pend = null, nLista = 0, rev = null, fecha = '', turno = 0, corriendo = false, parar = false, conectando = 0;
   const acks = {};
   window.addEventListener('message', ev => {
     if (ev.origin !== PASE_ORIGIN) return;
@@ -66,10 +72,11 @@
     if (ev.source && (!pase || pase.closed)) pase = ev.source;
     if (m.t === 'aqui') { if (!lista && !buscando) conectar(fecha); return; }
     if (m.t === 'lista') {
-      lista = m.turnos || {}; fecha = m.fecha;
+      lista = m.turnos || {}; fecha = m.fecha; pend = Array.isArray(m.pend) ? m.pend : null; nLista++;
       if (!turno || !lista[turno]) turno = lista[m.turno] ? m.turno : (+Object.keys(lista)[0] || m.turno);
       abrirBtn = false; st('Conectado con Pase HD.'); pinta();
     } else if (m.t === 'hoja-ok' && acks[m.e]) { acks[m.e](m); delete acks[m.e]; }
+    else if (m.t === 'rec-ok' && acks['r:' + m.e]) { acks['r:' + m.e](m); delete acks['r:' + m.e]; }
   });
   const enviar = m => { try { pase.postMessage(Object.assign({ app: 'hl7' }, m), PASE_ORIGIN); return true; } catch (e) { return false; } };
   let buscando = false;
@@ -91,6 +98,7 @@
   function pinta() {
     const ui = $('#hh-ui'); if (!ui) return;
     if (!lista) { ui.innerHTML = ''; return; }
+    if (rev) { ui.innerHTML = pintaRev(); return; }
     const ts = Object.keys(lista).map(Number).sort((a, b) => a - b);
     const L = lista[turno] || [];
     ui.innerHTML = `
@@ -99,6 +107,7 @@
 ${L.length ? `<ul>${L.map(p => { const s = estados[p.x] || ''; return `<li><b>${esc(p.x)}</b><span>${esc(p.n || '')}</span><i class="${/^⚠/.test(s) ? 'err' : ''}" title="${esc(s)}">${esc(s ? s.slice(0, 2) : '·')}</i></li>`; }).join('')}</ul>
 <p class="mu">Fecha propuesta en la hoja: ${esc(fechaMx(fecha))}. Cada hoja se guarda en Pase HD con su expediente y reemplaza la anterior.</p>
 ${corriendo ? `<button id="hh-stop" ${parar ? 'disabled' : ''}>${parar ? 'Deteniendo…' : 'Detener'}</button>` : `<button class="pr" id="hh-go">Bajar ${L.length} hoja${L.length === 1 ? '' : 's'} del T${turno}</button>`}` : ''}
+${corriendo ? '' : `<div class="row" style="margin:10px 0 0;padding-top:8px;border-top:1px solid #dde"><span class="mu" style="width:100%">Recordatorios de la prescripción</span>${pend ? `${L.length ? `<button id="hh-leer">Leer los del T${turno}</button>` : ''}<button id="hh-mod" class="${pend.length ? 'on' : ''}" ${pend.length ? '' : 'disabled'}>Actualizar modificados (${pend.length})</button>` : '<span class="mu">Necesita Pase HD 11.102 o más nueva.</span>'}</div>`}
 <div id="hh-res" class="mu" style="margin-top:8px">${resTxt}</div>`;
   }
   let resTxt = '';
@@ -108,9 +117,16 @@ ${corriendo ? `<button id="hh-stop" ${parar ? 'disabled' : ''}>${parar ? 'Deteni
     if (t.id === 'hh-open') { pase = window.open(PASE + '#hojas-hl7', 'pasehd'); conectar(fecha); return; }
     const tb = t.closest('[data-t]'); if (tb) { turno = +tb.dataset.t; pinta(); return; }
     if (t.id === 'hh-go') { bajar(); return; }
+    if (t.id === 'hh-leer') { leerRec(); return; }
+    if (t.id === 'hh-mod') { prepararRec(); return; }
+    if (t.id === 'hh-no') { rev = null; st('No se guardó nada en HemoHL7.'); pinta(); return; }
+    if (t.id === 'hh-si') { guardarRec(); return; }
     if (t.id === 'hh-stop') { parar = true; pinta(); }
   }
-  function onChange(ev) { if (ev.target.id === 'hh-f' && ev.target.value) conectar(ev.target.value); }
+  function onChange(ev) {
+    if (ev.target.dataset.rv !== undefined) { rev[+ev.target.dataset.rv].on = ev.target.checked; pinta(); return; }
+    if (ev.target.id === 'hh-f' && ev.target.value) conectar(ev.target.value);
+  }
 
   // ---------- HemoHL7 ----------
   // Cada Aceptar trae un window.open del PDF; lo anulamos para que no se abra una pestaña por paciente.
@@ -136,7 +152,8 @@ ${corriendo ? `<button id="hh-stop" ${parar ? 'disabled' : ''}>${parar ? 'Deteni
     if (nz(ae) !== nz(x) || nm.length < 2) throw new Error('HemoHL7 no encontró el expediente');
     return nm;
   }
-  async function hojaDe(x, fMx) {
+  async function hojaDe(x, fMx, rec) {
+    if (form() === 'FormaPrescripcion') await salirPresc();
     if (form() !== 'FormaImprime') {
       if (!q('AE1') || !W().TIWMAINMENU1SubmitValue) throw new Error('Abre la pantalla principal de HemoHL7');
       await buscar(x);
@@ -155,6 +172,11 @@ ${corriendo ? `<button id="hh-stop" ${parar ? 'disabled' : ''}>${parar ? 'Deteni
     if (new TextDecoder('latin1').decode(new Uint8Array(buf, 0, 5)) !== '%PDF-') throw new Error('Lo que bajó no es un PDF');
     const txt = await textoPdf(buf);
     if (txt.length > 50 && !txt.toUpperCase().includes(x.toUpperCase())) throw new Error('La hoja no trae el expediente ' + x + '; no se guardó');
+    if (rec) { // hojas de recordatorios recién cambiados: aquí la comprobación es obligatoria
+      if (txt.length <= 50) throw new Error('no se pudo comprobar la hoja nueva; no se guardó');
+      const pl = s => String(s).replace(/\s+/g, '').toUpperCase(), T = pl(txt);
+      if (rec.some(r => r && !T.includes(pl(r)))) throw new Error('la hoja nueva no trae los recordatorios nuevos; no se guardó');
+    }
     return { nm, buf };
   }
   // Comprobación extra: la hoja debe traer impreso el mismo expediente (pdf.js de Pase HD). Si no carga, se omite.
@@ -177,6 +199,162 @@ ${corriendo ? `<button id="hh-stop" ${parar ? 'disabled' : ''}>${parar ? 'Deteni
     } catch (e) { return ''; }
   }
 
+  // manda algo a Pase HD y espera su acuse
+  const mandar = (k, m) => new Promise((res, rej) => {
+    acks[k] = r => r.ok ? res(r) : rej(new Error(r.msg || 'Pase HD no lo guardó'));
+    setTimeout(() => { if (acks[k]) { delete acks[k]; rej(new Error('Pase HD no confirmó')); } }, 15000);
+    if (!enviar(m)) { delete acks[k]; rej(new Error('Se cerró Pase HD')); }
+  });
+
+  // ---------- Recordatorios (Prescripción) ----------
+  const REC = ['TIWDBAE1', 'TIWDBAE2', 'TIWDBAE3'];
+  const btn = n => D().querySelector('input[type=button][name="' + n + '"]');
+  const id = n => D().getElementById(n);
+  const norm = s => { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s === '--' ? '' : s; };
+  const igual3 = (a, b) => a.every((t, i) => norm(t) === norm(b[i]));
+  const editando = () => { const b = btn('ACEPTAR'); return form() === 'FormaPrescripcion' && !!b && !b.disabled; };
+  const pulsa = async n => { const b = btn(n); if (!b || b.disabled) throw new Error('El botón ' + n + ' no está disponible'); await navega(() => b.click()); await S(250); };
+  async function salirPresc() {
+    if (editando()) throw new Error('Hay una prescripción abierta en modo Modificar; ciérrala tú primero');
+    await pulsa('REGRESAR');
+  }
+  async function abrirPresc(x) {
+    if (form() === 'FormaImprime') await pulsa('CANCELAR');
+    if (editando()) throw new Error('Hay una prescripción abierta en modo Modificar; ciérrala tú primero');
+    if (form() !== 'FormaPrescripcion' && form() !== 'FormaEntrada') throw new Error('Abre la pantalla principal de HemoHL7');
+    const nm = await buscar(x);
+    if (form() !== 'FormaPrescripcion') { await pulsa('PRESCRIPCION'); }
+    if (form() !== 'FormaPrescripcion' || nz((id('AE1') || {}).value) !== nz(x)) throw new Error('No se abrió la prescripción de ese expediente');
+    const c = id('CB1'), ul = btn('ULTIMA');
+    if (!c || !c.options.length) throw new Error('No tiene prescripción en HemoHL7');
+    if (c.selectedIndex !== 0 || (ul && !ul.disabled)) throw new Error('No quedó a la vista la prescripción más reciente');
+    return { nm, l: leeRec(), pv: norm(c.options[0].text), n: c.options.length };
+  }
+  const leeRec = () => REC.map(n => { const e = id(n + 'DIV'); if (!e) throw new Error('No encontré los recordatorios'); return e.textContent.replace(/\u00a0/g, ' ').trim(); });
+  // todo lo que se ve de la prescripción, menos los recordatorios y quién/cuándo la generó
+  function foto() {
+    const o = {}, no = REC.map(n => n + 'DIV').concat(['IWDBLABEL4', 'IWDBL9']);
+    D().querySelectorAll('span[id],div[id]').forEach(e => { if (!e.closest('#hojas-hl7') && !no.includes(e.id) && !e.querySelector('[id],input,select')) o[e.id] = norm(e.textContent); });
+    D().querySelectorAll('input[type=checkbox]').forEach(e => { if (!e.closest('#hojas-hl7')) o['c:' + (e.name || e.id)] = e.checked; });
+    return o;
+  }
+  // en modo Modificar: cada campo debe traer lo mismo que la prescripción anterior
+  function difEdicion(a) {
+    const dif = [];
+    D().querySelectorAll('input[type=text],select,input[type=checkbox]').forEach(e => {
+      if (e.closest('#hojas-hl7')) return; const n = e.name || e.id; if (REC.includes(n)) return;
+      if (e.type === 'checkbox') { if (a['c:' + n] !== e.checked) dif.push(n); return; }
+      const v = norm(e.tagName === 'SELECT' ? (e.selectedOptions[0] || {}).text : e.value);
+      const k = [n, n + 'DIV', n === 'DBLCBFILTRO' ? 'DBLFILTRO' : ''].find(z => z in a);
+      if (!k || a[k] !== v) dif.push(n);
+    });
+    return dif;
+  }
+  // Modificar → 3 renglones → Aceptar. Antes de Aceptar, cualquier duda termina en Cancelar.
+  async function escribeRec(x, antes, nuevo) {
+    const p = await abrirPresc(x);
+    if (p.pv !== antes.pv || !igual3(p.l, antes.l)) throw new Error('cambió en HemoHL7 mientras revisabas; no se guardó');
+    const a = foto(); let aviso = '', enviado = false;
+    try {
+      await pulsa('MODIFICAR');
+      if (!editando() || norm((id('IWLABEL25') || {}).textContent) !== norm(p.nm)) throw new Error('no se abrió el modo Modificar de ese paciente');
+      const cajas = REC.map(n => D().querySelector('input[type=text][name="' + n + '"]'));
+      if (cajas.some(c => !c)) throw new Error('no aparecieron los 3 recordatorios');
+      if (!igual3(cajas.map(c => c.value), p.l)) throw new Error('los recordatorios no coinciden con lo leído');
+      let dif = difEdicion(a); if (dif.length) throw new Error('otros datos de la prescripción cambiaron solos (' + dif.slice(0, 4).join(', ') + ')');
+      nuevo.forEach((t, i) => { if (cajas[i].maxLength > 0 && t.length > cajas[i].maxLength) throw new Error('el renglón ' + (i + 1) + ' es muy largo'); });
+      REC.forEach((n, i) => { if (norm(nuevo[i]) !== norm(p.l[i])) setv(n, nuevo[i]); });
+      dif = difEdicion(a); if (dif.length) throw new Error('otros datos de la prescripción cambiaron (' + dif.slice(0, 4).join(', ') + ')');
+      // si HemoHL7 saca un aviso, se le dan 8 s más por si de todos modos guarda; luego manda lo que diga la pantalla
+      const w = W(); let sigue; const conAviso = new Promise(r => { sigue = r; }).then(() => S(8000));
+      w.alert = t => { aviso = String(t); sigue(); }; w.confirm = t => { aviso = String(t); sigue(); return false; };
+      enviado = true;
+      const nv = pulsa('ACEPTAR'); nv.catch(() => { });
+      await Promise.race([nv, conAviso]);
+      if (editando()) throw new Error('HemoHL7 no aceptó el cambio' + (aviso ? ': ' + aviso : ''));
+    } catch (e) {
+      if (editando()) { try { await pulsa('CANCELAR'); } catch (_) { e.message += '; quedó abierta en Modificar, ciérrala con Cancelar'; e.grave = true; } }
+      else if (enviado) { e.message = 'no se sabe si se guardó (' + e.message + '); revísalo en HemoHL7'; e.grave = true; }
+      throw e;
+    }
+    // ya guardó: se vuelve a leer desde HemoHL7
+    let d; try { d = await abrirPresc(x); } catch (e) { e.message = 'se envió, pero no se pudo comprobar (' + e.message + '); revísalo en HemoHL7'; e.grave = true; throw e; }
+    const b = foto(), otros = Object.keys(Object.assign({}, a, b)).filter(k => a[k] !== b[k]);
+    if (!igual3(d.l, nuevo) || otros.length) { const e = new Error(otros.length ? 'se guardó, pero otros datos quedaron distintos (' + otros.slice(0, 4).join(', ') + '); revísalo en HemoHL7' : 'lo guardado no coincide con lo que escribiste; revísalo en HemoHL7'); e.grave = true; throw e; }
+    return d;
+  }
+  const mandaRec = (p, d) => mandar('r:' + p.e, { t: 'rec', e: p.e, x: p.x, l: d.l, pv: d.pv });
+  // vuelve a pedir la lista sin perder el turno elegido (los pendientes cambian mientras editas en Pase)
+  async function refrescar() { const n = nLista; for (let i = 0; i < 10 && n === nLista; i++) { if (!enviar({ t: 'hola', fecha })) break; await S(500); } if (n === nLista) throw new Error('Pase HD no respondió'); }
+
+  async function leerRec() {
+    if (corriendo) return; const L = ((lista && lista[turno]) || []).slice(); if (!L.length) return;
+    corriendo = true; parar = false; resTxt = ''; L.forEach(p => estados[p.x] = ''); pinta();
+    let ok = 0; const mal = [];
+    try {
+      for (const p of L) {
+        if (parar) break; estados[p.x] = '⏳ leyendo…'; pinta(); st('Leyendo recordatorios de ' + p.x + ' (' + (ok + mal.length + 1) + ' de ' + L.length + ')…');
+        try { const d = await abrirPresc(p.x); await mandaRec(p, d); estados[p.x] = '✅ ' + d.l.filter(Boolean).join(' · '); ok++; }
+        catch (e) { estados[p.x] = '⚠ ' + e.message; mal.push(p.x + ': ' + e.message); }
+        pinta();
+      }
+      try { await refrescar(); } catch (e) { }
+    } finally {
+      corriendo = false; const t = 'Recordatorios leídos: ' + ok + (mal.length ? ', ' + mal.length + ' con problema' : ''); enviar({ t: 'fin', txt: t });
+      st((parar ? 'Detenido. ' : '') + t + '.', !!mal.length); resTxt = mal.map(esc).join('<br>'); parar = false; pinta();
+    }
+  }
+  // paso 1: leer cómo están ahora en HemoHL7 y enseñar antes/después
+  async function prepararRec() {
+    if (corriendo) return; corriendo = true; parar = false; resTxt = ''; pinta();
+    const R = [], mal = [];
+    try {
+      st('Pidiendo cambios a Pase HD…'); await refrescar();
+      for (const p of pend || []) {
+        if (parar) break; st('Revisando ' + p.x + ' (' + (R.length + mal.length + 1) + ' de ' + pend.length + ')…');
+        try {
+          const d = await abrirPresc(p.x);
+          if (igual3(d.l, p.l)) { await mandaRec(p, d); continue; } // alguien ya lo dejó igual en HemoHL7
+          const conf = !igual3(d.l, p.hl); R.push({ e: p.e, x: p.x, nm: d.nm, antes: d, nuevo: p.l, conf, on: !conf });
+        } catch (e) { mal.push(p.x + ': ' + e.message); }
+      }
+      st(parar ? 'Detenido. No se guardó nada.' : R.length ? 'Revisa los cambios. Todavía no se guarda nada en HemoHL7.' : 'No hay cambios por guardar.', !!mal.length);
+      if (R.length && !parar) rev = R;
+    } catch (e) { st(e.message, true); }
+    corriendo = false; parar = false; resTxt = mal.map(esc).join('<br>'); if (!rev) { try { await refrescar(); } catch (e) { } } pinta();
+  }
+  function pintaRev() {
+    const n = rev.filter(r => r.on).length;
+    return rev.map((r, k) => `<div class="rv"><label><input type="checkbox" data-rv="${k}" ${r.on ? 'checked' : ''}><span>${esc(r.x)} · ${esc(r.nm)}</span></label>${r.conf ? '<span class="err">⚠ En HemoHL7 cambió desde la última lectura. Márcalo solo si quieres reemplazar lo que hay ahora.</span>' : ''}${r.nuevo.map((t, i) => norm(t) === norm(r.antes.l[i]) ? `<div>${esc(t) || '<span class="mu">(vacío)</span>'}</div>` : `<div class="a">${esc(r.antes.l[i]) || '(vacío)'}</div><div class="n">${esc(t) || '(vacío)'}</div>`).join('')}</div>`).join('')
+      + `<p class="mu">Cada paciente quedará con una prescripción nueva en HemoHL7, a nombre del usuario que entró. Solo cambian estos renglones; EPO, hierro y UF no se tocan. Después se baja su hoja.</p><button class="pr" id="hh-si" ${n ? '' : 'disabled'}>Guardar ${n} en HemoHL7 y bajar su${n === 1 ? '' : 's'} hoja${n === 1 ? '' : 's'}</button><div style="margin-top:6px"><button id="hh-no">Cancelar</button></div><div class="err" style="margin-top:8px">${resTxt}</div>`;
+  }
+  // paso 2 (ya confirmado): guardar, comprobar y bajar la hoja nueva
+  async function guardarRec() {
+    if (corriendo || !rev) return; const L = rev.filter(r => r.on); if (!L.length) return;
+    rev = null; corriendo = true; parar = false; resTxt = ''; pinta();
+    let ok = 0, hj = 0, grave = false; const det = [];
+    tapar(true);
+    try {
+      for (const r of L) {
+        if (parar) break; st('Guardando ' + r.x + ' (' + (det.length + 1) + ' de ' + L.length + ')…'); pinta();
+        let d; try { d = await escribeRec(r.x, r.antes, r.nuevo); } catch (e) { det.push('⚠ ' + r.x + ': ' + e.message); if (e.grave) { grave = true; break; } continue; }
+        ok++; let m = '✅ ' + r.x + ': guardado';
+        try { await mandaRec(r, d); } catch (e) { m += ' en HemoHL7, pero Pase HD no se enteró (' + e.message + ')'; }
+        st('Bajando la hoja nueva de ' + r.x + '…');
+        try { const h = await hojaDe(r.x, fechaMx(fecha), d.l); await mandar(r.e, { t: 'hoja', e: r.e, x: r.x, n: h.nm, buf: h.buf }); hj++; m += ' y hoja actualizada'; }
+        catch (e) { m += '. ⚠ Hoja: ' + e.message; }
+        det.push(m); resTxt = det.map(esc).join('<br>'); pinta();
+      }
+      try { await refrescar(); } catch (e) { }
+    } finally {
+      tapar(false); corriendo = false; const falta = L.length - ok, t = 'Recordatorios guardados en HemoHL7: ' + ok + ' de ' + L.length + ' · hojas nuevas: ' + hj;
+      enviar({ t: 'fin', txt: t + (falta ? ' · revisa el panel' : '') });
+      st((grave ? 'Me detuve por seguridad. ' : parar ? 'Detenido. ' : '') + t + '.', falta > 0 || hj < ok); parar = false;
+      if (det.length < L.length) det.push('Sin tocar: ' + L.slice(det.length).map(r => r.x).join(', '));
+      resTxt = det.map(esc).join('<br>'); pinta();
+    }
+  }
+
   async function bajar() {
     if (corriendo) return;
     const L = ((lista && lista[turno]) || []).slice(); if (!L.length) return;
@@ -189,11 +367,7 @@ ${corriendo ? `<button id="hh-stop" ${parar ? 'disabled' : ''}>${parar ? 'Deteni
         estados[p.x] = '⏳ bajando…'; pinta(); st('Bajando ' + p.x + ' (' + (ok.length + mal.length + 1) + ' de ' + L.length + ')…');
         try {
           const h = await hojaDe(p.x, fechaMx(fecha));
-          const resp = await new Promise((res, rej) => {
-            acks[p.e] = res; setTimeout(() => { if (acks[p.e]) { delete acks[p.e]; rej(new Error('Pase HD no confirmó')); } }, 15000);
-            if (!enviar({ t: 'hoja', e: p.e, x: p.x, n: h.nm, buf: h.buf })) { delete acks[p.e]; rej(new Error('Se cerró Pase HD')); }
-          });
-          if (!resp.ok) throw new Error(resp.msg || 'Pase HD no la guardó');
+          const resp = await mandar(p.e, { t: 'hoja', e: p.e, x: p.x, n: h.nm, buf: h.buf });
           estados[p.x] = '✅ ' + h.nm + (resp.dir ? ' · copia en carpeta' : ''); ok.push(p.x);
         } catch (e) { estados[p.x] = '⚠ ' + e.message; mal.push(p.x + ': ' + e.message); }
         pinta();
