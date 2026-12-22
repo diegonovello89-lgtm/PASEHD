@@ -235,6 +235,13 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
   const id = n => D().getElementById(n);
   const norm = s => { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s === '--' ? '' : s; };
   const igual3 = (a, b) => a.every((t, i) => norm(t) === norm(b[i]));
+  // qué renglón cambió al abrir Modificar; si a la vista son iguales, señala el carácter distinto
+  const difRec = (a, b) => a.map((t, i) => {
+    const x = norm(t), y = norm(b[i]); if (x === y) return '';
+    let k = 0; while (k < x.length && x[k] === y[k]) k++;
+    const c = s => k < s.length ? '«' + s[k] + '» (código ' + s.charCodeAt(k) + ')' : 'fin del texto';
+    return 'el renglón ' + (i + 1) + ' se ve como «' + x + '», pero al darle Modificar aparece «' + y + '» [posición ' + (k + 1) + ': ' + c(x) + ' / ' + c(y) + ']';
+  }).filter(Boolean).join('; ');
   const editando = () => { const b = btn('ACEPTAR'); return form() === 'FormaPrescripcion' && !!b && !b.disabled; };
   const pulsa = async n => { const b = btn(n); if (!b || b.disabled) throw new Error('El botón ' + n + ' no está disponible'); await navega(() => b.click()); await S(250); };
   async function salirPresc() {
@@ -284,7 +291,7 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
       if (!editando() || norm((id('IWLABEL25') || {}).textContent) !== norm(p.nm)) throw new Error('no se abrió el modo Modificar de ese paciente');
       const cajas = REC.map(n => D().querySelector('input[type=text][name="' + n + '"]'));
       if (cajas.some(c => !c)) throw new Error('no aparecieron los 3 recordatorios');
-      if (!igual3(cajas.map(c => c.value), p.l)) throw new Error('los recordatorios no coinciden con lo leído');
+      if (!igual3(cajas.map(c => c.value), p.l)) throw new Error('no se guardó nada: ' + difRec(p.l, cajas.map(c => c.value)));
       let dif = difEdicion(a); if (dif.length) throw new Error('otros datos de la prescripción cambiaron solos (' + dif.slice(0, 4).join(', ') + ')');
       nuevo.forEach((t, i) => { if (cajas[i].maxLength > 0 && t.length > cajas[i].maxLength) throw new Error('el renglón ' + (i + 1) + ' es muy largo'); });
       REC.forEach((n, i) => { if (norm(nuevo[i]) !== norm(p.l[i])) setv(n, nuevo[i]); });
