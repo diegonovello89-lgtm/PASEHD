@@ -234,11 +234,12 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
   const btn = n => D().querySelector('input[type=button][name="' + n + '"]');
   const id = n => D().getElementById(n);
   const norm = s => { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s === '--' ? '' : s; };
-  const igual3 = (a, b) => a.every((t, i) => norm(t) === norm(b[i]));
+  // HemoHL7 pasa los recordatorios a mayúsculas al abrir Modificar: se comparan sin distinguirlas
+  const may = s => norm(s).toUpperCase(), igual3 = (a, b) => a.every((t, i) => may(t) === may(b[i]));
   // qué renglón cambió al abrir Modificar; si a la vista son iguales, señala el carácter distinto
   const difRec = (a, b) => a.map((t, i) => {
-    const x = norm(t), y = norm(b[i]); if (x === y) return '';
-    let k = 0; while (k < x.length && x[k] === y[k]) k++;
+    const x = norm(t), y = norm(b[i]); if (may(x) === may(y)) return '';
+    let k = 0; while (k < x.length && may(x[k]) === may(y[k])) k++;
     const c = s => k < s.length ? '«' + s[k] + '» (código ' + s.charCodeAt(k) + ')' : 'fin del texto';
     return 'el renglón ' + (i + 1) + ' se ve como «' + x + '», pero al darle Modificar aparece «' + y + '» [posición ' + (k + 1) + ': ' + c(x) + ' / ' + c(y) + ']';
   }).filter(Boolean).join('; ');
@@ -294,7 +295,7 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
       if (!igual3(cajas.map(c => c.value), p.l)) throw new Error('no se guardó nada: ' + difRec(p.l, cajas.map(c => c.value)));
       let dif = difEdicion(a); if (dif.length) throw new Error('otros datos de la prescripción cambiaron solos (' + dif.slice(0, 4).join(', ') + ')');
       nuevo.forEach((t, i) => { if (cajas[i].maxLength > 0 && t.length > cajas[i].maxLength) throw new Error('el renglón ' + (i + 1) + ' es muy largo'); });
-      REC.forEach((n, i) => { if (norm(nuevo[i]) !== norm(p.l[i])) setv(n, nuevo[i]); });
+      REC.forEach((n, i) => { if (may(nuevo[i]) !== may(p.l[i])) setv(n, nuevo[i]); });
       dif = difEdicion(a); if (dif.length) throw new Error('otros datos de la prescripción cambiaron (' + dif.slice(0, 4).join(', ') + ')');
       // si HemoHL7 saca un aviso, se le dan 8 s más por si de todos modos guarda; luego manda lo que diga la pantalla
       const w = W(); let sigue; const conAviso = new Promise(r => { sigue = r; }).then(() => S(8000));
@@ -314,7 +315,9 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
     if (!igual3(d.l, nuevo) || otros.length) { const e = new Error(otros.length ? 'se guardó, pero otros datos quedaron distintos (' + otros.slice(0, 4).join(', ') + '); revísalo en HemoHL7' : 'lo guardado no coincide con lo que escribiste; revísalo en HemoHL7'); e.grave = true; throw e; }
     return d;
   }
-  const mandaRec = (p, d) => mandar('r:' + p.e, { t: 'rec', e: p.e, x: p.x, l: d.l, pv: d.pv });
+  // si solo cambian las mayúsculas, Pase conserva tu texto y ya no lo cuenta como pendiente
+  const conMisLetras = (l, mio) => mio ? l.map((t, i) => may(t) === may(mio[i]) ? mio[i] : t) : l;
+  const mandaRec = (p, d) => mandar('r:' + p.e, { t: 'rec', e: p.e, x: p.x, l: conMisLetras(d.l, p.nuevo || p.l), pv: d.pv });
   // vuelve a pedir la lista sin perder el turno elegido (los pendientes cambian mientras editas en Pase)
   async function refrescar() { const n = nLista; for (let i = 0; i < 10 && n === nLista; i++) { if (!enviar({ t: 'hola', fecha })) break; await S(500); } if (n === nLista) throw new Error('Pase HD no respondió'); }
 
@@ -356,7 +359,7 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
   }
   function pintaRev() {
     const n = rev.filter(r => r.on).length;
-    return rev.map((r, k) => `<div class="rv"><label><input type="checkbox" data-rv="${k}" ${r.on ? 'checked' : ''}><span>${esc(r.x)} · ${esc(r.nm)}</span></label>${r.conf ? '<span class="err">⚠ En HemoHL7 cambió desde la última lectura. Márcalo solo si quieres reemplazar lo que hay ahora.</span>' : ''}${r.nuevo.map((t, i) => norm(t) === norm(r.antes.l[i]) ? `<div>${esc(t) || '<span class="mu">(vacío)</span>'}</div>` : `<div class="a">${esc(r.antes.l[i]) || '(vacío)'}</div><div class="n">${esc(t) || '(vacío)'}</div>`).join('')}</div>`).join('')
+    return rev.map((r, k) => `<div class="rv"><label><input type="checkbox" data-rv="${k}" ${r.on ? 'checked' : ''}><span>${esc(r.x)} · ${esc(r.nm)}</span></label>${r.conf ? '<span class="err">⚠ En HemoHL7 cambió desde la última lectura. Márcalo solo si quieres reemplazar lo que hay ahora.</span>' : ''}${r.nuevo.map((t, i) => may(t) === may(r.antes.l[i]) ? `<div>${esc(t) || '<span class="mu">(vacío)</span>'}</div>` : `<div class="a">${esc(r.antes.l[i]) || '(vacío)'}</div><div class="n">${esc(t) || '(vacío)'}</div>`).join('')}</div>`).join('')
       + `<p class="mu">Cada paciente quedará con una prescripción nueva en HemoHL7, a nombre del usuario que entró. Solo cambian estos renglones; EPO, hierro y UF no se tocan. Después se baja su hoja.</p><button class="pr" id="hh-si" ${n ? '' : 'disabled'}>Guardar ${n} en HemoHL7 y bajar su${n === 1 ? '' : 's'} hoja${n === 1 ? '' : 's'}</button><div style="margin-top:6px"><button id="hh-no">Cancelar</button></div><div class="err" style="margin-top:8px">${resTxt}</div>`;
   }
   // paso 2 (ya confirmado): guardar, comprobar y bajar la hoja nueva
