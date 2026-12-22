@@ -387,7 +387,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.104';
+const VERSION='11.105';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -635,7 +635,13 @@ let hl7Fin=null;
 window.addEventListener('message',async ev=>{
   if(ev.origin!==HL7_ORIGIN)return;const m=ev.data;if(!m||m.app!=='hl7')return;const src=ev.source;
   const resp=o=>{try{src.postMessage(Object.assign({app:'pase'},o),HL7_ORIGIN)}catch(e){}};
-  if(m.t==='hola'){const fecha=/^\d{4}-\d\d-\d\d$/.test(m.fecha||'')?m.fecha:S.fecha;resp({t:'lista',fecha,turno:S.turno,turnos:await hl7Lista(fecha),pend:await rcPendientes()});return}
+  if(m.t==='hola'){const fecha=/^\d{4}-\d\d-\d\d$/.test(m.fecha||'')?m.fecha:S.fecha;resp({t:'lista',fecha,turno:S.turno,turnos:await hl7Lista(fecha),pend:await rcPendientes(),notas:true});return}
+  if(m.t==='notas'){ // notas del turno para subirlas: el mismo texto que ves en Pase
+    try{if(live&&live.flush)await live.flush()}catch(err){logErr('notas hl7',err)}
+    try{const P=Object.fromEntries((await all('patients')).map(p=>[p.expediente,p]));
+      const L=(await byDate(m.fecha)).filter(e=>!e.deleted&&!e.temp&&e.turno===+m.turno).sort(cmpSillon).map(e=>({x:expFull(e.expediente),n:(P[e.expediente]&&P[e.expediente].nombre)||'',hecha:!!e.nota,txt:String((typeof e.notaEdit==='string'?e.notaEdit:e.notaTxt)||'').trim()}));
+      resp({t:'notas-ok',ok:true,L})}catch(err){logErr('notas hl7',err);resp({t:'notas-ok',ok:false,msg:err.message})}
+    return}
   if(m.t==='rec'){
     try{const p=await rcLeido(m);resp({t:'rec-ok',e:m.e,ok:true,pend:rcPend(p)})}catch(err){logErr('recordatorios hl7',err);resp({t:'rec-ok',e:m.e,ok:false,msg:err.message})}
     clearTimeout(hl7Fin);hl7Fin=setTimeout(()=>{render().catch(()=>{})},1500);return}
