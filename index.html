@@ -113,6 +113,8 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 #vw.on{display:flex}
 #vw .bar{display:flex;gap:8px;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left))}
 #vw .bar::-webkit-scrollbar{display:none}
+#vw .vnom{color:#fff;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#vw .vnom:empty{display:none}#vw .bar .vnom{flex:1 1 0;min-width:0;align-self:center;padding:0 8px;text-align:center}#vw .vnom.ab{display:none}
+@media(max-width:1000px){#vw .bar .vnom{display:none}#vw .vnom.ab:not(:empty){display:block;padding:0 14px 8px;font-size:16px}}
 #vw .bar #v-x{position:sticky;right:0;margin-left:auto;background:#3b3b3b}
 #vw .bar button{background:#fff2;color:#fff;border-radius:10px;padding:10px 14px;font-weight:600;flex:0 0 auto;white-space:nowrap}
 #vw .sc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
@@ -365,7 +367,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 <div id="rxm"><div class="box2"><div class="hd2"><b id="rx-title">Receta · imprimir</b><span><button type="button" id="rx-print">Imprimir</button><button type="button" id="rx-pdf">Compartir PDF</button><button type="button" class="sec" id="rx-x">Cerrar</button></span></div><div class="rxc" id="rx-c"></div></div></div>
 <div id="rx-page"></div>
 <div id="ncm"><div class="box2"><div class="hd2"><b id="ncm-t">Nota completa</b><span><button type="button" id="ncm-copy">Copiar nota completa</button> <button type="button" class="sec" id="ncm-x">Cerrar</button></span></div><div class="ncmc" id="ncm-c"></div></div></div>
-<div id="vw"><div class="bar"><button id="v-datos" style="display:none">Datos ▾</button><button id="v-prev" style="display:none">‹ Paciente</button><button id="v-next" style="display:none">Paciente ›</button><button id="v-zoom">🔍 Zoom</button><button id="v-del">🗑 Borrar</button><button id="v-x">Cerrar</button></div><div class="vwm"><div class="sc"><img id="v-img" alt="Hoja de signos"></div>
+<div id="vw"><div class="bar"><button id="v-datos" style="display:none">Datos ▾</button><button id="v-prev" style="display:none">‹ Paciente</button><button id="v-next" style="display:none">Paciente ›</button><button id="v-zoom">🔍 Zoom</button><button id="v-del">🗑 Borrar</button><div class="vnom"></div><button id="v-x">Cerrar</button></div><div class="vnom ab"></div><div class="vwm"><div class="sc"><img id="v-img" alt="Hoja de signos"></div>
 <div id="vw-side" style="display:none">
  <div class="al"><span>Transparencia</span><input type="range" id="vw-alpha" min="20" max="100" value="60" aria-label="Opacidad del panel"></div>
  <h4>Encabezado <span><button type="button" class="cp" data-vcp="enc">Copiar</button> <button type="button" class="cp" data-vcp="fecha">Solo fecha</button></span></h4>
@@ -385,7 +387,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.103';
+const VERSION='11.104';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -1895,7 +1897,7 @@ async function openEntry(id){
     if(ev.target.closest('[data-rca]')){if(rcAb)await rcSave(rcVals());rcAb=!rcAb;drawRec();if(!rcAb)refreshList();return}
     if(ev.target.closest('[data-rcu]')){await rcSave(pat.rec.hl);drawRec();refreshList()}});
   drawRec();
-  vwRec={get:()=>pat.rec&&pat.rec.hl?{l:rc3(pat.rec.l),pn:rcPend(pat)}:null,
+  vwRec={nom:()=>(q('#e-nom').value||pat.nombre||'').trim()||'(sin nombre)',get:()=>pat.rec&&pat.rec.hl?{l:rc3(pat.rec.l),pn:rcPend(pat)}:null,
     set:async l=>{await rcSave(l);if(sheetEl===sh){drawRec();vwRecDraw();refreshList()}},
     later:l=>{clearTimeout(rcT);const yo=vwRec;rcT=setTimeout(()=>{rcT=0;yo.set(l)},400)}};
   // línea discreta de TA (abre las gráficas); las sesiones del paciente se leen una sola vez por ficha
@@ -1959,7 +1961,8 @@ function setZoom(z){
   $('#v-zoom').textContent='🔍 '+(Math.round(z*10)/10)+'×';
 }
 let vwMin=false;
-function vwShowSide(){const on=!!vwHook;{const pv=$('#v-prev'),nx=$('#v-next');pv.style.display=nx.style.display=vwNav?'':'none';if(vwNav){pv.disabled=!vwNav.p;nx.disabled=!vwNav.n}}$('#v-datos').style.display=on?'':'none';$('#vw-side').style.display=on&&!vwMin?'':'none';$('#v-datos').textContent=vwMin?'Datos ▸':'Datos ▾';if(on&&!vwMin&&vwHook)vwHook()}
+function vwNomDraw(){const n=vwRec?vwRec.nom():'';document.querySelectorAll('#vw .vnom').forEach(x=>{x.textContent=n;x.title=n})}
+function vwShowSide(){const on=!!vwHook;vwNomDraw();{const pv=$('#v-prev'),nx=$('#v-next');pv.style.display=nx.style.display=vwNav?'':'none';if(vwNav){pv.disabled=!vwNav.p;nx.disabled=!vwNav.n}}$('#v-datos').style.display=on?'':'none';$('#vw-side').style.display=on&&!vwMin?'':'none';$('#v-datos').textContent=vwMin?'Datos ▸':'Datos ▾';if(on&&!vwMin&&vwHook)vwHook()}
 {let a=60;try{a=+localStorage.getItem('vwAlpha')||60}catch(_){}
 const setA=v=>{$('#vw-side').style.setProperty('--vwa',v/100);$('#vw-alpha').value=v};setA(a);
 $('#vw-alpha').addEventListener('input',e=>{setA(+e.target.value);try{localStorage.setItem('vwAlpha',e.target.value)}catch(_){}})}
