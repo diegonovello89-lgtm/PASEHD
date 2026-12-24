@@ -2,6 +2,7 @@
 // Pide a Pase HD la lista de pacientes del turno, genera en HemoHL7 la hoja de monitoreo de cada uno
 // (Registro HD → Imprimir hoja de paciente actual → Aceptar) y le manda cada PDF a Pase HD, que lo guarda con su expediente.
 // Sube a Notas Médicas (tipo Diaria) las notas marcadas como hechas en Pase HD, solo si lo confirmas.
+// Trae a Pase HD los laboratorios que falten (en HemoHL7 solo los lee).
 // También lee los 3 renglones de «Recordatorios» (Prescripción) y, solo si lo confirmas, guarda en HemoHL7 los que editaste en Pase HD.
 (() => {
   'use strict';
@@ -29,6 +30,7 @@
 #hojas-hl7 button:disabled{opacity:.5;cursor:default}
 #hojas-hl7 .bd{padding:10px 12px;overflow:auto}
 #hojas-hl7 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+#hojas-hl7 select{border:1px solid #7ab;border-radius:8px;padding:5px 6px;font-size:13px;background:#fff;color:#222}
 #hojas-hl7 input[type=date]{border:1px solid #7ab;border-radius:8px;padding:4px 6px;font-size:13px}
 #hojas-hl7 .mu{color:#666;font-size:12px}
 #hojas-hl7 ul{list-style:none;margin:6px 0;padding:0}
@@ -82,11 +84,13 @@
     if (ev.source && (!pase || pase.closed)) pase = ev.source;
     if (m.t === 'aqui') { if (!lista && !buscando) conectar(fecha); return; }
     if (m.t === 'lista') {
-      lista = m.turnos || {}; fecha = m.fecha; pend = Array.isArray(m.pend) ? m.pend : null; conNotas = !!m.notas; nLista++;
+      lista = m.turnos || {}; fecha = m.fecha; pend = Array.isArray(m.pend) ? m.pend : null; conNotas = !!m.notas; conLabs = !!m.labs; nLista++;
       if (!turno || !lista[turno]) turno = lista[m.turno] ? m.turno : (+Object.keys(lista)[0] || m.turno);
       abrirBtn = false; st('Conectado con Pase HD.'); pinta();
     } else if (m.t === 'hoja-ok' && acks[m.e]) { acks[m.e](m); delete acks[m.e]; }
     else if (m.t === 'notas-ok' && acks.notas) { acks.notas(m); delete acks.notas; }
+    else if (m.t === 'labs-ok' && acks['l:' + m.e]) { acks['l:' + m.e](m); delete acks['l:' + m.e]; }
+    else if (m.t === 'labs-elige-ok' && acks['le:' + m.e]) { acks['le:' + m.e](m); delete acks['le:' + m.e]; }
     else if (m.t === 'rec-ok' && acks['r:' + m.e]) { acks['r:' + m.e](m); delete acks['r:' + m.e]; }
   });
   const enviar = m => { try { pase.postMessage(Object.assign({ app: 'hl7' }, m), PASE_ORIGIN); return true; } catch (e) { return false; } };
@@ -111,6 +115,7 @@
     if (!lista) { ui.innerHTML = ''; return; }
     if (rev) { ui.innerHTML = pintaRev(); return; }
     if (revN) { ui.innerHTML = pintaRevN(); btnNotas(); return; }
+    if (revL) { ui.innerHTML = pintaRevL(); btnLabs(); return; }
     const ts = Object.keys(lista).map(Number).sort((a, b) => a - b);
     const L = lista[turno] || [];
     const y = ($('ul') || {}).scrollTop || 0;
@@ -122,6 +127,7 @@ ${L.length ? `<button class="pl" id="hh-lista">${verL ? '▾ Ocultar' : '▸ Ver
 ${corriendo ? `<button id="hh-stop" ${parar ? 'disabled' : ''}>${parar ? 'Deteniendo…' : 'Detener'}</button>` : `<button class="pr" id="hh-go">Bajar ${L.length} hoja${L.length === 1 ? '' : 's'} del T${turno}</button>`}` : ''}
 ${corriendo ? '' : `<div class="row" style="margin:10px 0 0;padding-top:8px;border-top:1px solid #dde"><span class="mu" style="width:100%">Recordatorios de la prescripción</span>${pend ? `${L.length ? `<button id="hh-leer">Leer los del T${turno}</button>` : ''}<button id="hh-mod" class="${pend.length ? 'on' : ''}" ${pend.length ? '' : 'disabled'}>Actualizar modificados (${pend.length})</button>` : '<span class="mu">Necesita Pase HD 11.102 o más nueva.</span>'}</div>`}
 ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding-top:8px;border-top:1px solid #dde"><span class="mu" style="width:100%">Notas médicas</span>${conNotas ? `<button id="hh-nt">Subir notas del T${turno}</button>` : '<span class="mu">Necesita Pase HD 11.105 o más nueva.</span>'}</div>`}
+${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding-top:8px;border-top:1px solid #dde"><span class="mu" style="width:100%">Laboratorios (solo se leen de HemoHL7)</span>${conLabs ? `<button id="hh-lb">Traer labs del T${turno}</button><select id="hh-lr" title="Qué tanto traer si faltan en Pase HD">${[['12', 'Últimos 12 meses'], ['6', 'Últimos 6 meses'], ['1', 'Solo el último'], ['0', 'Todo el historial']].map(([v, n]) => `<option value="${v}" ${v === rango ? 'selected' : ''}>${n}</option>`).join('')}</select>` : '<span class="mu">Necesita Pase HD 11.109 o más nueva.</span>'}</div>`}
 <div id="hh-res" class="mu" style="margin-top:8px">${resTxt}</div>`;
     if (y && $('ul')) $('ul').scrollTop = y;
   }
@@ -140,6 +146,9 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
     if (t.id === 'hh-nsi') { subirNotas(); return; }
     if (t.id === 'hh-nno') { revN = null; resTxt = ''; st('No se subió ninguna nota.'); pinta(); return; }
     if (t.id === 'hh-n5') { let k = 0; revN.R.forEach(r => { r.on = !r.hueco && k < 5; if (r.on) k++; }); pinta(); return; }
+    if (t.id === 'hh-lb') { traerLabs(); return; }
+    if (t.id === 'hh-lsi') { guardarElegidos(); return; }
+    if (t.id === 'hh-lno') { revL = null; st('Las diferencias se quedaron como estaban.'); pinta(); return; }
     if (t.id === 'hh-no') { rev = null; st('No se guardó nada en HemoHL7.'); pinta(); return; }
     if (t.id === 'hh-si') { guardarRec(); return; }
     if (t.id === 'hh-stop') { parar = true; pinta(); }
@@ -147,6 +156,8 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
   function onChange(ev) {
     if (ev.target.dataset.rn !== undefined) { revN.R[+ev.target.dataset.rn].on = ev.target.checked; btnNotas(); return; }
     if (ev.target.dataset.rv !== undefined) { rev[+ev.target.dataset.rv].on = ev.target.checked; pinta(); return; }
+    if (ev.target.dataset.rl !== undefined) { revL[+ev.target.dataset.rl].usa = ev.target.value === '1'; btnLabs(); return; }
+    if (ev.target.id === 'hh-lr') { rango = ev.target.value; try { localStorage.setItem('hh-rango', rango); } catch (e) { } return; }
     if (ev.target.id === 'hh-f' && ev.target.value) conectar(ev.target.value);
   }
 
@@ -177,6 +188,7 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
   async function hojaDe(x, fMx, rec) {
     if (form() === 'FormaPrescripcion') await salirPresc();
     if (enNotas()) await salirNotas();
+    if (enLabs()) await salirLabs();
     if (form() !== 'FormaImprime') {
       if (!q('AE1') || !W().TIWMAINMENU1SubmitValue) throw new Error('Abre la pantalla principal de HemoHL7');
       await buscar(x);
@@ -252,6 +264,7 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
   async function abrirPresc(x) {
     if (form() === 'FormaImprime') await pulsa('CANCELAR');
     if (enNotas()) await salirNotas();
+    if (enLabs()) await salirLabs();
     if (editando()) throw new Error('Hay una prescripción abierta en modo Modificar; ciérrala tú primero');
     if (form() !== 'FormaPrescripcion' && form() !== 'FormaEntrada') throw new Error('Abre la pantalla principal de HemoHL7');
     const nm = await buscar(x);
@@ -409,6 +422,7 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
     if (notaAbierta()) throw new Error('Hay una nota abierta sin guardar en HemoHL7; ciérrala tú primero');
     if (form() === 'FormaPrescripcion') await salirPresc();
     if (form() === 'FormaImprime') await pulsa('CANCELAR');
+    if (enLabs()) await salirLabs();
     if (!enNotas()) { if (form() !== 'FormaEntrada') throw new Error('Abre la pantalla principal de HemoHL7'); await pulsa('EVOLUCIONREPMED'); }
     if (!enNotas()) throw new Error('No se abrió Notas Médicas');
     return await buscar(x);
@@ -501,6 +515,106 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
       if (det.length < L.length) det.push('Sin tocar: ' + L.slice(det.length).map(r => r.x).join(', '));
       resTxt = det.map(esc).join('<br>'); pinta();
     }
+  }
+
+  // ---------- Laboratorios: solo se leen de HemoHL7 (nunca se toca Nueva ni Modificar) y se completan en Pase HD ----------
+  let conLabs = false, revL = null, rango = '12';
+  try { const r = localStorage.getItem('hh-rango'); if (/^(1|6|12|0)$/.test(r || '')) rango = r; } catch (e) { }
+  const enLabs = () => form() === 'FormaLaboratorio';
+  const isoMx = t => { const m = /^(\d\d)\/(\d\d)\/(\d{4})/.exec(norm(t)); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
+  const labAbierto = () => { const b = btn('ACEPTAR'); return enLabs() && !!b && !b.disabled; };
+  async function salirLabs() {
+    if (labAbierto()) throw new Error('Hay unos laboratorios abiertos sin guardar en HemoHL7; ciérralos tú primero');
+    await pulsa('REGRESAR');
+  }
+  async function abrirLabs(x) {
+    if (labAbierto()) throw new Error('Hay unos laboratorios abiertos sin guardar en HemoHL7; ciérralos tú primero');
+    if (form() === 'FormaPrescripcion') await salirPresc();
+    if (enNotas()) await salirNotas();
+    if (form() === 'FormaImprime') await pulsa('CANCELAR');
+    if (!enLabs()) {
+      if (form() !== 'FormaEntrada') throw new Error('Abre la pantalla principal de HemoHL7');
+      await buscar(x); // sin paciente cargado, HemoHL7 no abre Laboratorios
+      const b = [...D().querySelectorAll('input[type=button]')].find(z => /^laboratorios?$/i.test(norm(z.value))); if (!b) throw new Error('No encontré el botón Laboratorios');
+      await pulsa(b.name);
+    }
+    if (!enLabs()) throw new Error('No se abrió Laboratorios');
+    return await buscar(x);
+  }
+  // fechas que ofrece HemoHL7, de la más nueva a la más vieja
+  const fechasLab = () => [...((id('IWCOMBOBOX1') || {}).options || [])].map((o, i) => ({ i, f: isoMx(o.text) })).filter(o => o.f);
+  function leeLab() {
+    const d = {}; let casillas = 0;
+    D().querySelectorAll('span[id^="DBAE"],span[id^="DBCB"],span[id^="TIWDBADVEDIT"]').forEach(e => { if (e.closest('#hojas-hl7')) return; casillas++; const t = norm(e.textContent); if (t) d[e.id.replace(/DIV$/, '')] = t; });
+    if (!casillas) throw new Error('No encontré las casillas de resultados');
+    return d;
+  }
+  async function irFecha(o, x, nm) {
+    if (!enLabs()) throw new Error('Se cerró Laboratorios'); // en la pantalla principal ese mismo selector es el de clínica
+    const c = id('IWCOMBOBOX1');
+    if (c.selectedIndex !== o.i) { await navega(() => { c.selectedIndex = o.i; c.dispatchEvent(new (W().Event)('change', { bubbles: true })); }); await S(200); }
+    const z = id('IWCOMBOBOX1');
+    if (!enLabs() || !z || z.selectedIndex !== o.i || isoMx((z.selectedOptions[0] || {}).text) !== o.f || nz((id('AE1') || {}).value) !== nz(x) || norm((id('IWLABEL25') || {}).textContent) !== norm(nm)) throw new Error('HemoHL7 no abrió los resultados del ' + fechaMx(o.f));
+  }
+  const desde = () => { if (+rango < 2) return ''; const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - +rango); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01'; };
+  async function traerLabs() {
+    if (corriendo) return; const L = ((lista && lista[turno]) || []).slice(); if (!L.length) return;
+    corriendo = true; parar = false; resTxt = ''; L.forEach(p => estados[p.x] = ''); pinta();
+    let hechos = 0, nF = 0, nV = 0; const mal = [], sin = [], nuevos = [], conf = [], notas = [];
+    try {
+      try { await refrescar(); } catch (e) { }
+      const sabe = {}; ((lista && lista[turno]) || []).forEach(p => sabe[p.x] = p.lf || []);
+      for (const p of L) {
+        if (parar) break; const que = 'Labs de ' + p.x + ' (' + (hechos + mal.length + 1) + ' de ' + L.length + ')';
+        estados[p.x] = '⏳ leyendo…'; pinta(); st(que + '…');
+        const leido = []; let fallo = null, vacio = false;
+        try {
+          const nm = await abrirLabs(p.x);
+          if (p.n && !mismoNombre(p.n, nm)) throw new Error('en HemoHL7 ese expediente es de «' + nm + '» y en Pase de «' + p.n + '»');
+          const F = fechasLab(), ya = new Set(sabe[p.x] || []), min = desde();
+          if (!F.length) vacio = true;
+          const ult = F.reduce((a, o) => o.f > a ? o.f : a, ''); // la más nueva siempre se vuelve a leer, por si la corrigieron
+          const Q = F.filter(o => o.f === ult || (rango !== '1' && !ya.has(o.f) && o.f >= min));
+          for (const o of Q) {
+            if (parar) break; if (Q.length > 1) st(que + ': fecha ' + (leido.length + 1) + ' de ' + Q.length + '…');
+            await irFecha(o, p.x, nm); leido.push({ f: o.f, d: leeLab() });
+          }
+        } catch (e) { fallo = e; }
+        // aunque una fecha falle, lo ya leído de ese paciente se guarda
+        if (leido.length) {
+          try {
+            const r = await mandar('l:' + p.e, { t: 'labs', e: p.e, x: p.x, L: leido });
+            nF += r.fechas.length; nV += r.n; if (r.n) nuevos.push(p.x + ': ' + r.n + ' resultado' + (r.n === 1 ? '' : 's') + ' (' + r.fechas.map(f => fechaMx(f)).join(', ') + ')');
+            r.conf.forEach(c => conf.push(Object.assign({ e: p.e, x: p.x, usa: null }, c)));
+            r.otra.forEach(o => notas.push(p.x + ': lo del ' + fechaMx(o.f) + ' ya está en Pase con fecha ' + fechaMx(o.p) + '; no se duplicó'));
+            r.raro.forEach(t => notas.push(p.x + ': no entendí ' + t));
+          } catch (e) { fallo = fallo || e; }
+        }
+        if (fallo) { estados[p.x] = '⚠ ' + fallo.message; mal.push(p.x + ': ' + fallo.message + (leido.length ? ' (lo demás que alcancé a leer sí se procesó)' : '')); }
+        else { hechos++; if (vacio) sin.push(p.x); estados[p.x] = vacio ? '○ sin laboratorios en HemoHL7' : '✅ leído'; }
+        pinta();
+      }
+    } catch (e) { mal.push(e.message); }
+    corriendo = false;
+    const t = 'Labs: ' + hechos + ' de ' + L.length + ' pacientes revisados · ' + nV + ' resultado' + (nV === 1 ? '' : 's') + ' nuevo' + (nV === 1 ? '' : 's') + ' en Pase HD' + (conf.length ? ' · ' + conf.length + ' distinto' + (conf.length === 1 ? '' : 's') : '');
+    enviar({ t: 'fin', txt: t }); st((parar ? 'Detenido. ' : '') + t + '.', !!mal.length); parar = false;
+    resTxt = mal.map(z => '⚠ ' + z).concat(nuevos.map(z => '✅ ' + z), notas.map(z => '○ ' + z), sin.length ? ['○ Sin laboratorios en HemoHL7: ' + sin.join(', ')] : []).map(esc).join('<br>');
+    if (conf.length) { revL = conf; mini = false; pintaMin(); }
+    pinta();
+  }
+  const btnLabs = () => { const n = revL.filter(c => c.usa !== null).length, b = $('#hh-lsi'); if (b) { b.disabled = !n; b.textContent = 'Guardar lo elegido (' + n + ') en Pase HD'; } };
+  function pintaRevL() {
+    return `<p class="mu">Estos resultados son distintos en Pase HD y en HemoHL7. No se cambió nada: elige cuál es el correcto. Los que no elijas se quedan como están.</p>`
+      + revL.map((c, k) => `<div class="rv"><label style="cursor:default"><span>${esc(c.x)} · ${esc(c.n)} · ${esc(fechaMx(c.f))}</span></label><div><label style="font-weight:400"><input type="radio" name="hl${k}" data-rl="${k}" value="0" ${c.usa === false ? 'checked' : ''}><span>Pase HD: <b>${esc(c.a)}</b></span></label><label style="font-weight:400"><input type="radio" name="hl${k}" data-rl="${k}" value="1" ${c.usa === true ? 'checked' : ''}><span>HemoHL7: <b>${esc(c.h)}</b></span></label></div></div>`).join('')
+      + `<p class="mu">Solo cambia Pase HD. En HemoHL7 no se toca nada.</p><button class="pr" id="hh-lsi"></button><div style="margin-top:6px"><button id="hh-lno">Dejar todo como está</button></div><div class="mu" style="margin-top:8px">${resTxt}</div>`;
+  }
+  async function guardarElegidos() {
+    if (corriendo || !revL) return; const L = revL.filter(c => c.usa !== null); if (!L.length) return;
+    revL = null; corriendo = true; pinta(); st('Guardando en Pase HD…'); const G = {}, mal = []; let ok = 0;
+    L.forEach(c => (G[c.e] = G[c.e] || []).push(c));
+    for (const e in G) { try { await mandar('le:' + e, { t: 'labs-elige', e, C: G[e].map(c => ({ f: c.f, k: c.k, a: c.a, h: c.h, usa: c.usa })) }); ok += G[e].length; } catch (err) { mal.push('⚠ ' + G[e][0].x + ': ' + err.message); } }
+    corriendo = false; const t = 'Diferencias resueltas en Pase HD: ' + ok + ' de ' + L.length; enviar({ t: 'fin', txt: t }); st(t + '.', !!mal.length);
+    resTxt = mal.map(esc).concat(resTxt || []).join('<br>'); pinta();
   }
 
   async function bajar() {
