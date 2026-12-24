@@ -389,7 +389,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.110';
+const VERSION='11.112';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -641,10 +641,27 @@ function lhLee(d){const v={},raro=[];
   for(const k in HEMOS){const t=String(d[HEMOS[k]]||'').trim();if(!t||/^-{2,}$/.test(t))continue;const s=lhSer(t);if(s)v[k]=s;else raro.push(LABN[k][1]+' «'+t.slice(0,15)+'»')}
   return {v,raro}}
 const lhDias=(a,b)=>Math.abs(new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/DAY;
+// ok[fecha]: huella de lo que hay en Pase cuando ya se comprobó que HemoHL7 lo tiene igual (así no se vuelve a revisar)
+const lhHash=d=>{const s=Object.keys(d).sort().map(k=>k+'='+d[k]).join('|');let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h};
+const lhOk=(c,d)=>{const h=labsHemo(c).d,v=lhLee(d).v;return Object.keys(c.v).every(k=>!(HEMO[k]||HEMOS[k])||h[HEMO[k]||HEMOS[k]]===undefined||(v[k]!==undefined&&(lhIgual(k,c.v[k],v[k])||(HEMO[k]&&lhIgual(k,h[HEMO[k]],v[k])))))?lhHash(h):null};
+// labs de Pase por comparar con HemoHL7, ya con los decimales y el largo que acepta cada casilla
+async function lhSubir(m){
+  const P=Object.fromEntries((await all('patients')).map(p=>[p.expediente,p])),nm={};
+  for(const k in HEMO)nm[HEMO[k]]=LABN[k][1];for(const k in HEMOS)nm[HEMOS[k]]=LABN[k][1];
+  const L=[];for(const e of (await byDate(m.fecha)).filter(e=>!e.deleted&&!e.temp&&e.turno===+m.turno).sort(cmpSillon)){
+    const p=P[e.expediente];if(!p||p.deleted)continue;const ok=(p.labHl&&p.labHl.ok)||{};
+    let T=labsNorm(p.labs).filter(x=>x.f<=todayStr()&&(!m.desde||x.f>=m.desde));if(m.solo)T=T.slice(-1);
+    L.push({e:p.expediente,x:expFull(p.expediente),n:p.nombre||'',L:T.map(x=>{const h=labsHemo(x);return {f:x.f,d:h.d,raro:h.raro,aj:h.aj,hs:lhHash(h.d)}}).filter(x=>(Object.keys(x.d).length||x.raro.length)&&ok[x.f]!==x.hs)})}
+  return {nm,L}}
+async function lhVisto(m){
+  const p=await get('patients',m.e);if(!p||p.deleted)throw new Error('El expediente no está en Pase HD');
+  const L=labsNorm(p.labs),H=p.labHl||{},ok=Object.assign({},H.ok||{});let n=0;
+  for(const x of m.V||[]){const c=L.find(y=>y.f===x.f),h=c&&lhOk(c,x.d);if(h!==null&&h!==undefined&&ok[x.f]!==h){ok[x.f]=h;n++}}
+  if(n){p.labHl=Object.assign({f:[],ig:{}},H,{ok,at:now()});p.pu=now();p.updatedAt=now();await put('patients',p)}return n}
 async function lhLeido(m){
   if(!Array.isArray(m.L)||m.L.length>400||m.L.some(x=>!x||!/^\d{4}-\d\d-\d\d$/.test(x.f||'')||typeof x.d!=='object'||!x.d))throw new Error('Laboratorios con formato inesperado');
   const p=await get('patients',m.e);if(!p||p.deleted)throw new Error('El expediente no está en Pase HD');
-  const L=labsNorm(p.labs),H=p.labHl&&typeof p.labHl==='object'?p.labHl:{},fs=new Set(Array.isArray(H.f)?H.f:[]),ig=Object.assign({},H.ig||{}),r={fechas:[],n:0,conf:[],otra:[],raro:[]};let toca=false;
+  const L=labsNorm(p.labs),H=p.labHl&&typeof p.labHl==='object'?p.labHl:{},fs=new Set(Array.isArray(H.f)?H.f:[]),ig=Object.assign({},H.ig||{}),ok=Object.assign({},H.ok||{}),r={fechas:[],n:0,conf:[],otra:[],raro:[]};let toca=false;
   for(const x of m.L){
     const {v,raro}=lhLee(x.d),ks=Object.keys(v);raro.forEach(t=>r.raro.push(labFec(x.f)+' '+t));if(!fs.has(x.f)){fs.add(x.f);toca=true}
     if(!ks.length)continue;
@@ -659,8 +676,9 @@ async function lhLeido(m){
       if(lhIgual(k,c.v[k],v[k]))continue;
       if(ig[x.f+'|'+k]===v[k])continue;
       r.conf.push({f:x.f,k,n:LABN[k][1],a:c.v[k],h:v[k]})}
-    if(nv){r.n+=nv;r.fechas.push(x.f);toca=true}}
-  if(toca){p.labs=labsNorm(L);p.labHl={f:[...fs].sort(),ig,at:now()};await lhPon(p)}
+    if(nv){r.n+=nv;r.fechas.push(x.f);toca=true}
+    const h=lhOk(c,x.d);if(h!==null&&ok[x.f]!==h){ok[x.f]=h;toca=true}}
+  if(toca){p.labs=labsNorm(L);p.labHl={f:[...fs].sort(),ig,ok,at:now()};await lhPon(p)}
   return r}
 async function lhPon(p){p.pu=now();p.updatedAt=now();await put('patients',p);if(live&&live.e.expediente===p.expediente)live.setPat(p);if(labsUI&&labsUI.exp===p.expediente)labsUI.set(p.labs)}
 // lo que elegiste en los valores distintos: usa=true pone el de HemoHL7; false deja el de Pase y no vuelve a preguntar
@@ -670,7 +688,7 @@ async function lhElige(m){
   const L=labsNorm(p.labs),H=p.labHl||{},ig=Object.assign({},H.ig||{});let n=0;
   for(const c of m.C){const x=L.find(y=>y.f===c.f);if(!x||!LABN[c.k]||x.v[c.k]!==c.a)throw new Error('Cambió en Pase mientras revisabas; vuelve a traerlos');
     if(c.usa){x.v[c.k]=String(c.h);delete ig[c.f+'|'+c.k];n++}else ig[c.f+'|'+c.k]=String(c.h)}
-  p.labs=labsNorm(L);p.labHl={f:Array.isArray(H.f)?H.f:[],ig,at:now()};await lhPon(p);return n}
+  p.labs=labsNorm(L);p.labHl={f:Array.isArray(H.f)?H.f:[],ig,ok:H.ok||{},at:now()};await lhPon(p);return n}
 let labsUI=null;
 // ---- Texto de la nota sin abrir la ficha (palomita de la lista): arma lo mismo que ncFull() dentro de openEntry
 const notaFalta=e=>!!(e.nota&&!e.temp&&typeof e.notaEdit!=='string'&&!String(e.notaTxt||'').trim());
@@ -712,7 +730,7 @@ let hl7Fin=null;
 window.addEventListener('message',async ev=>{
   if(ev.origin!==HL7_ORIGIN)return;const m=ev.data;if(!m||m.app!=='hl7')return;const src=ev.source;
   const resp=o=>{try{src.postMessage(Object.assign({app:'pase'},o),HL7_ORIGIN)}catch(e){}};
-  if(m.t==='hola'){const fecha=/^\d{4}-\d\d-\d\d$/.test(m.fecha||'')?m.fecha:S.fecha;resp({t:'lista',fecha,turno:S.turno,turnos:await hl7Lista(fecha),pend:await rcPendientes(),notas:true,labs:true});return}
+  if(m.t==='hola'){const fecha=/^\d{4}-\d\d-\d\d$/.test(m.fecha||'')?m.fecha:S.fecha;resp({t:'lista',fecha,turno:S.turno,turnos:await hl7Lista(fecha),pend:await rcPendientes(),notas:true,labs:true,sube:true});return}
   if(m.t==='notas'){ // notas del turno para subirlas: el mismo texto que ves en Pase
     try{if(live&&live.flush)await live.flush()}catch(err){logErr('notas hl7',err)}
     try{const P=Object.fromEntries((await all('patients')).map(p=>[p.expediente,p]));
@@ -721,6 +739,9 @@ window.addEventListener('message',async ev=>{
       const L=E.map(e=>({x:expFull(e.expediente),n:(P[e.expediente]&&P[e.expediente].nombre)||'',hecha:!!e.nota,txt:String((typeof e.notaEdit==='string'?e.notaEdit:e.notaTxt)||'').trim()}));
       resp({t:'notas-ok',ok:true,L})}catch(err){logErr('notas hl7',err);resp({t:'notas-ok',ok:false,msg:err.message})}
     return}
+  if(m.t==='labs-sube'){try{if(live&&live.flush)await live.flush()}catch(err){}
+    try{resp(Object.assign({t:'labs-sube-ok',ok:true},await lhSubir(m)))}catch(err){logErr('labs hl7',err);resp({t:'labs-sube-ok',ok:false,msg:err.message})}return}
+  if(m.t==='labs-visto'){try{resp({t:'labs-visto-ok',e:m.e,ok:true,n:await lhVisto(m)})}catch(err){logErr('labs hl7',err);resp({t:'labs-visto-ok',e:m.e,ok:false,msg:err.message})}return}
   if(m.t==='labs'||m.t==='labs-elige'){const t=m.t+'-ok';
     try{const r=m.t==='labs'?await lhLeido(m):{n:await lhElige(m)};resp(Object.assign({t,e:m.e,ok:true},r))}catch(err){logErr('labs hl7',err);resp({t,e:m.e,ok:false,msg:err.message})}
     clearTimeout(hl7Fin);hl7Fin=setTimeout(()=>{render().catch(()=>{})},1500);return}
@@ -956,7 +977,7 @@ async function renderHoy(){
     return `<button class="tab ${t===S.turno?'on':''}" data-t="${t}">T${t}${es.length?`<i class="${np?'w':'k'}">${np||'✓'}</i>`:''}</button>`}).join('');
   const list=ents.filter(e=>e.turno===S.turno).sort(cmpSillon);
   const hjK=await hojaKeys();const nHoja=list.filter(e=>!e.temp&&hjK.has(hojaKey(e.expediente))).length;
-  const hl7Btn=!isIOS&&list.length?`<button class="btn sec" data-hl7open style="flex:1" title="Abre HemoHL7; ahí toca el marcador «Hojas HD»">⬇ Traer hojas de HemoHL7</button>`:'';
+  const hl7Btn=!isIOS&&list.length?`<button class="btn sec" data-hl7open style="flex:1" title="Abre HemoHL7; ahí toca el marcador «Hojas HD»">⇄ Sincronizar HemoHL7</button>`:'';
   const hojasBtn=list.length&&(hjK.size||hl7Btn)?`<div style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap">${hjK.size?`<button class="btn sec" data-hojasp style="flex:2">🖨 Imprimir hojas del turno <small>(${nHoja} de ${list.length} con hoja)</small></button>`:''}${hl7Btn}</div>`:'';
   const nRc=isIOS?0:pats.filter(p=>!p.deleted&&rcPend(p)).length,rcAviso=nRc?`<div class="rcav">📌 ${nRc} paciente${nRc>1?'s':''} con recordatorios por enviar a HemoHL7. Ahí toca el marcador «Hojas HD» → «Actualizar modificados».</div>`:'';
   const cards=list.map(e=>{
@@ -1071,7 +1092,7 @@ async function renderResp(){
     <p class="mu" id="hj-info"></p><div id="hj-res" class="mu"></div>
     ${isIOS?'':`<p style="margin-top:12px"><b>⬇ Traerlas solas desde HemoHL7 (Chrome en PC)</b></p>
     <ol class="mu" style="padding-left:18px"><li>Copia el código del marcador. En Chrome, Ctrl+Shift+O → menú ⋮ → Agregar marcador nuevo. Nombre: <b>Hojas HD</b>; en URL pega el código y guarda.</li>
-    <li>En Pase, en el turno que quieras, toca <b>⬇ Traer hojas de HemoHL7</b>. Entra a HemoHL7 (clínica correcta) y toca el marcador.</li>
+    <li>En Pase, en el turno que quieras, toca <b>⇄ Sincronizar HemoHL7</b>. Entra a HemoHL7 (clínica correcta) y toca el marcador.</li>
     <li>En el panel elige fecha y turno y da <b>Bajar hojas</b>. Cada hoja llega aquí con su expediente y reemplaza la anterior.</li></ol>
     <button class="btn sec" id="hj-bm">Copiar marcador «Hojas HD»</button>
     ${window.showDirectoryPicker?' <button class="btn sec" id="hj-dir">Carpeta para copias…</button> <button class="btn sec" id="hj-dir0">Sin carpeta</button><p class="mu">Opcional: además de guardarlas aquí, deja cada hoja como archivo (RL0215.pdf…) en la carpeta que elijas.</p>':''}`}</details>
