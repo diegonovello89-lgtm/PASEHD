@@ -389,7 +389,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.112';
+const VERSION='11.114';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -644,19 +644,31 @@ const lhDias=(a,b)=>Math.abs(new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/DA
 // ok[fecha]: huella de lo que hay en Pase cuando ya se comprobó que HemoHL7 lo tiene igual (así no se vuelve a revisar)
 const lhHash=d=>{const s=Object.keys(d).sort().map(k=>k+'='+d[k]).join('|');let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h};
 const lhOk=(c,d)=>{const h=labsHemo(c).d,v=lhLee(d).v;return Object.keys(c.v).every(k=>!(HEMO[k]||HEMOS[k])||h[HEMO[k]||HEMOS[k]]===undefined||(v[k]!==undefined&&(lhIgual(k,c.v[k],v[k])||(HEMO[k]&&lhIgual(k,h[HEMO[k]],v[k])))))?lhHash(h):null};
+// fechas (últimos 6 meses) con algo que quizá falta en HemoHL7: ok[f] es la huella ya revisada; 0 = se leyó y no coincide; sin huella y ya leída = se da por buena
+const lhPend=p=>{try{if(!p||p.deleted||!Array.isArray(p.labs)||!p.labs.length)return [];const H=p.labHl||{},ok=H.ok||{},fs=Array.isArray(H.f)?H.f:[],hoy=todayStr(),mn=addMes(hoy,-6);
+  return labsNorm(p.labs).filter(x=>{if(x.f<mn||x.f>hoy)return false;const d=labsHemo(x).d;if(!Object.keys(d).length)return false;return ok[x.f]===undefined?!fs.includes(x.f):ok[x.f]!==lhHash(d)}).map(x=>x.f)}catch(e){return []}};
+const lhPendientes=async()=>(await all('patients')).map(p=>({p,f:lhPend(p)})).filter(z=>z.f.length).map(({p,f})=>({e:p.expediente,x:expFull(p.expediente),n:p.nombre||'',f}));
+// un solo paciente por expediente (RL0324 o 324), aunque hoy no esté en el turno
+async function lhPac(x){
+  const t=String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,''),dg=z=>String(z).replace(/\D/g,'').replace(/^0+/,''),V=(await all('patients')).filter(p=>!p.deleted);
+  let C=V.filter(p=>expFull(p.expediente).toUpperCase().replace(/[^A-Z0-9]/g,'')===t);if(!C.length&&/^\d+$/.test(t))C=V.filter(p=>dg(p.expediente)===dg(t));
+  if(C.length!==1)throw new Error(C.length?'Hay '+C.length+' pacientes con el número '+t+'; escríbelo con letras':'No encontré el expediente '+t+' en Pase HD');return C[0]}
 // labs de Pase por comparar con HemoHL7, ya con los decimales y el largo que acepta cada casilla
 async function lhSubir(m){
   const P=Object.fromEntries((await all('patients')).map(p=>[p.expediente,p])),nm={};
   for(const k in HEMO)nm[HEMO[k]]=LABN[k][1];for(const k in HEMOS)nm[HEMOS[k]]=LABN[k][1];
-  const L=[];for(const e of (await byDate(m.fecha)).filter(e=>!e.deleted&&!e.temp&&e.turno===+m.turno).sort(cmpSillon)){
+  const L=[],E=m.x?[{expediente:(await lhPac(m.x)).expediente}]:(await byDate(m.fecha)).filter(e=>!e.deleted&&!e.temp&&e.turno===+m.turno).sort(cmpSillon);for(const e of E){
     const p=P[e.expediente];if(!p||p.deleted)continue;const ok=(p.labHl&&p.labHl.ok)||{};
-    let T=labsNorm(p.labs).filter(x=>x.f<=todayStr()&&(!m.desde||x.f>=m.desde));if(m.solo)T=T.slice(-1);
-    L.push({e:p.expediente,x:expFull(p.expediente),n:p.nombre||'',L:T.map(x=>{const h=labsHemo(x);return {f:x.f,d:h.d,raro:h.raro,aj:h.aj,hs:lhHash(h.d)}}).filter(x=>(Object.keys(x.d).length||x.raro.length)&&ok[x.f]!==x.hs)})}
+    let T=labsNorm(p.labs).filter(x=>x.f<=todayStr()&&(m.fs?m.fs.includes(x.f):!m.desde||x.f>=m.desde));
+    // fechas recientes que solo traen estudios sin casilla en HemoHL7: se avisan y no cuentan como «el último»
+    const sube=x=>{const h=labsHemo(x);return Object.keys(h.d).length||h.raro.length},sin=[];for(let i=T.length-1;i>=0&&!sube(T[i]);i--)sin.push({f:T[i].f,n:labsHemo(T[i]).fuera});
+    if(m.solo)T=T.filter(sube).slice(-1);
+    L.push({e:p.expediente,x:expFull(p.expediente),n:p.nombre||'',sin,L:T.map(x=>{const h=labsHemo(x);return {f:x.f,d:h.d,raro:h.raro,aj:h.aj,hs:lhHash(h.d)}}).filter(x=>(Object.keys(x.d).length||x.raro.length)&&(m.x||ok[x.f]!==x.hs))})}
   return {nm,L}}
 async function lhVisto(m){
   const p=await get('patients',m.e);if(!p||p.deleted)throw new Error('El expediente no está en Pase HD');
   const L=labsNorm(p.labs),H=p.labHl||{},ok=Object.assign({},H.ok||{});let n=0;
-  for(const x of m.V||[]){const c=L.find(y=>y.f===x.f),h=c&&lhOk(c,x.d);if(h!==null&&h!==undefined&&ok[x.f]!==h){ok[x.f]=h;n++}}
+  for(const x of m.V||[]){const c=L.find(y=>y.f===x.f);if(c&&lhHash(labsHemo(c).d)===x.hs&&ok[x.f]!==x.hs){ok[x.f]=x.hs;n++}}
   if(n){p.labHl=Object.assign({f:[],ig:{}},H,{ok,at:now()});p.pu=now();p.updatedAt=now();await put('patients',p)}return n}
 async function lhLeido(m){
   if(!Array.isArray(m.L)||m.L.length>400||m.L.some(x=>!x||!/^\d{4}-\d\d-\d\d$/.test(x.f||'')||typeof x.d!=='object'||!x.d))throw new Error('Laboratorios con formato inesperado');
@@ -668,7 +680,7 @@ async function lhLeido(m){
     let c=L.find(y=>y.f===x.f);
     if(!c){ // ¿la misma muestra capturada en Pase con otra fecha cercana? no se duplica
       const g=L.find(y=>lhDias(y.f,x.f)<=7&&!y.hl&&(cm=>cm.length>=4&&cm.every(k=>lhIgual(k,y.v[k],v[k])))(ks.filter(k=>y.v[k]!==undefined)));
-      if(g){r.otra.push({f:x.f,p:g.f});continue}
+      if(g){r.otra.push({f:x.f,p:g.f});const h=lhOk(g,x.d);if(h!==null&&ok[g.f]!==h){ok[g.f]=h;toca=true}continue}
       c={f:x.f,v:{},hl:1};L.push(c)}
     let nv=0;
     for(const k of ks){
@@ -677,7 +689,7 @@ async function lhLeido(m){
       if(ig[x.f+'|'+k]===v[k])continue;
       r.conf.push({f:x.f,k,n:LABN[k][1],a:c.v[k],h:v[k]})}
     if(nv){r.n+=nv;r.fechas.push(x.f);toca=true}
-    const h=lhOk(c,x.d);if(h!==null&&ok[x.f]!==h){ok[x.f]=h;toca=true}}
+    const h=lhOk(c,x.d),hy=lhHash(labsHemo(c).d);if(h!==null?ok[x.f]!==h:ok[x.f]!==hy&&ok[x.f]!==0){ok[x.f]=h===null?0:h;toca=true}}
   if(toca){p.labs=labsNorm(L);p.labHl={f:[...fs].sort(),ig,ok,at:now()};await lhPon(p)}
   return r}
 async function lhPon(p){p.pu=now();p.updatedAt=now();await put('patients',p);if(live&&live.e.expediente===p.expediente)live.setPat(p);if(labsUI&&labsUI.exp===p.expediente)labsUI.set(p.labs)}
@@ -730,7 +742,7 @@ let hl7Fin=null;
 window.addEventListener('message',async ev=>{
   if(ev.origin!==HL7_ORIGIN)return;const m=ev.data;if(!m||m.app!=='hl7')return;const src=ev.source;
   const resp=o=>{try{src.postMessage(Object.assign({app:'pase'},o),HL7_ORIGIN)}catch(e){}};
-  if(m.t==='hola'){const fecha=/^\d{4}-\d\d-\d\d$/.test(m.fecha||'')?m.fecha:S.fecha;resp({t:'lista',fecha,turno:S.turno,turnos:await hl7Lista(fecha),pend:await rcPendientes(),notas:true,labs:true,sube:true});return}
+  if(m.t==='hola'){const fecha=/^\d{4}-\d\d-\d\d$/.test(m.fecha||'')?m.fecha:S.fecha;resp({t:'lista',fecha,turno:S.turno,turnos:await hl7Lista(fecha),pend:await rcPendientes(),notas:true,labs:true,sube:true,uno:true,lp:await lhPendientes()});return}
   if(m.t==='notas'){ // notas del turno para subirlas: el mismo texto que ves en Pase
     try{if(live&&live.flush)await live.flush()}catch(err){logErr('notas hl7',err)}
     try{const P=Object.fromEntries((await all('patients')).map(p=>[p.expediente,p]));
@@ -741,7 +753,8 @@ window.addEventListener('message',async ev=>{
     return}
   if(m.t==='labs-sube'){try{if(live&&live.flush)await live.flush()}catch(err){}
     try{resp(Object.assign({t:'labs-sube-ok',ok:true},await lhSubir(m)))}catch(err){logErr('labs hl7',err);resp({t:'labs-sube-ok',ok:false,msg:err.message})}return}
-  if(m.t==='labs-visto'){try{resp({t:'labs-visto-ok',e:m.e,ok:true,n:await lhVisto(m)})}catch(err){logErr('labs hl7',err);resp({t:'labs-visto-ok',e:m.e,ok:false,msg:err.message})}return}
+  if(m.t==='labs-pac'){try{const p=await lhPac(m.x);resp({t:'labs-pac-ok',ok:true,p:{e:p.expediente,x:expFull(p.expediente),n:p.nombre||'',lf:(p.labHl||{}).f||[]}})}catch(err){resp({t:'labs-pac-ok',ok:false,msg:err.message})}return}
+  if(m.t==='labs-visto'){try{resp({t:'labs-visto-ok',e:m.e,ok:true,n:await lhVisto(m)})}catch(err){logErr('labs hl7',err);resp({t:'labs-visto-ok',e:m.e,ok:false,msg:err.message})}clearTimeout(hl7Fin);hl7Fin=setTimeout(()=>{render().catch(()=>{})},800);return}
   if(m.t==='labs'||m.t==='labs-elige'){const t=m.t+'-ok';
     try{const r=m.t==='labs'?await lhLeido(m):{n:await lhElige(m)};resp(Object.assign({t,e:m.e,ok:true},r))}catch(err){logErr('labs hl7',err);resp({t,e:m.e,ok:false,msg:err.message})}
     clearTimeout(hl7Fin);hl7Fin=setTimeout(()=>{render().catch(()=>{})},1500);return}
@@ -985,7 +998,7 @@ async function renderHoy(){
     return `<div class="card ${e.id===S.sel?'sel':''} ${e.nota?'st-ok':'st-pend'}${((e.evs&&e.evs.length)||(pe&&pe.aviso))?' st-ev':''}" data-id="${e.id}">
       <div class="sil"><small>sillón</small><b>${esc(e.sillon||'–')}</b></div>
       <div><div class="nm">${esc(pe&&pe.nombre||'(sin nombre)')}</div><div class="ex">${e.temp?'sin expediente':esc(e.expediente)}</div>
-        <div class="chips">${rcPend(pe)?'<span class="chip w">📌 por enviar a HL7</span>':''}${labChip(pe)}${pe&&accTxt(pe)?`<span class="chip ax">${esc(accTxt(pe))}</span>`:''}${pe&&pe.aviso?`<span class="chip al">⚠ ${esc(pe.aviso)}</span>`:''}${(e.tags||[]).map(g=>`<span class="chip ev">${esc(g)}</span>`).join('')}${e.fotos&&e.fotos.length?`<span class="chip">📷 ${e.fotos.length}</span>`:''}${e.notaTxt?'<span class="chip">📝 texto</span>':''}${e.asistencia==='ausente'?'<span class="chip al">No acudió</span>':''}${open?`<span class="chip w">⏳ ${open} pendiente${open>1?'s':''}</span>`:''}</div>
+        <div class="chips">${rcPend(pe)?'<span class="chip w">📌 por enviar a HL7</span>':''}${lhPend(pe).length?'<span class="chip w">🧪 labs por subir</span>':''}${labChip(pe)}${pe&&accTxt(pe)?`<span class="chip ax">${esc(accTxt(pe))}</span>`:''}${pe&&pe.aviso?`<span class="chip al">⚠ ${esc(pe.aviso)}</span>`:''}${(e.tags||[]).map(g=>`<span class="chip ev">${esc(g)}</span>`).join('')}${e.fotos&&e.fotos.length?`<span class="chip">📷 ${e.fotos.length}</span>`:''}${e.notaTxt?'<span class="chip">📝 texto</span>':''}${e.asistencia==='ausente'?'<span class="chip al">No acudió</span>':''}${open?`<span class="chip w">⏳ ${open} pendiente${open>1?'s':''}</span>`:''}</div>
         ${e.comentario?`<div class="cm">${esc(e.comentario)}</div>`:''}${(e.evs&&e.evs.length)?`<div class="cm">⚠ ${esc(e.evs.map(evNom).join(', '))}</div>`:''}</div>
       <button class="nota ${e.nota?'ok':''}" data-nota="${e.id}">${e.nota?'✓':'○'}<small>nota</small></button></div>`}).join('');
   const showBanner=isIOS&&!standalone&&lsGet('bannerOff')!=='1';
@@ -3292,7 +3305,11 @@ async function openResultados(exp){
     body.innerHTML=h;
   };
   const collect=()=>{const v={};body.querySelectorAll('[data-lb]').forEach(i=>{const t=i.value.trim();if(t)v[i.dataset.lb]=t});return v};
-  const persist=async()=>{const c=await get('patients',exp);c.labs=L;c.pu=now();c.updatedAt=now();await put('patients',c)};
+  const persist=async()=>{const c=await get('patients',exp);
+    { // lo que cambias a mano en una fecha ya sincronizada vuelve a quedar por subir
+      const an=Object.fromEntries(labsNorm(c.labs).map(x=>[x.f,lhHash(labsHemo(x).d)])),H=c.labHl;
+      if(H&&Array.isArray(H.f)){const ok=Object.assign({},H.ok||{});L.forEach(x=>{if(ok[x.f]===undefined&&H.f.includes(x.f)&&an[x.f]!==lhHash(labsHemo(x).d))ok[x.f]=0});c.labHl=Object.assign({},H,{ok})}}
+    c.labs=L;c.pu=now();c.updatedAt=now();await put('patients',c)};
   sh.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
     if(b.id==='lb-fmt'||b.id==='lb-fmt0'){(async()=>{try{toast('Generando hoja…');const vac=b.id==='lb-fmt0';const bytes=await labsFormato(p,L,vac);await rxShare(bytes,'Hoja_labs_'+String(p.expediente).replace(/[^\w-]/g,'')+(vac?'_blanco':'_'+todayStr())+'.pdf')}catch(err){logErr('hoja labs',err);toast('No se pudo generar la hoja: '+((err&&err.message)||err))}})();return}
     if(b.id==='lb-pdf'){(async()=>{try{toast('Generando PDF…');const nn=+((sh.querySelector('#lb-pdfn')||{}).value)||8;const bytes=await labsPdf(p,L,nn);await rxShare(bytes,'Laboratorios_'+String(p.expediente).replace(/[^\w-]/g,'')+'_'+todayStr()+'.pdf')}catch(err){logErr('pdf labs',err);toast('No se pudo generar el PDF: '+((err&&err.message)||err))}})();return}

@@ -59,7 +59,7 @@
     if (box && box.ownerDocument === d && d.contains(box)) return;
     box = d.createElement('div'); box.id = 'hojas-hl7';
     box.innerHTML = `<style>${CSS}</style><div class="hd" title="Tocar para encoger o expandir"><span>⬇ Hojas HD</span><button data-min></button><button data-x title="Cerrar">✕</button></div><div class="bd"><div id="hh-st"></div><div id="hh-ui"></div></div>`;
-    box.addEventListener('click', onClick); box.addEventListener('change', onChange);
+    box.addEventListener('click', onClick); box.addEventListener('change', onChange); box.addEventListener('input', ev => { if (ev.target.id === 'hh-un') { uno = ev.target.value.trim(); rotulos(); } });
     d.body.appendChild(box);
     box.style.display = oculto ? 'none' : '';
     pintaMin(); pintaSt(); pinta();
@@ -85,12 +85,13 @@
     if (ev.source && (!pase || pase.closed)) pase = ev.source;
     if (m.t === 'aqui') { if (!lista && !buscando) conectar(fecha); return; }
     if (m.t === 'lista') {
-      lista = m.turnos || {}; fecha = m.fecha; pend = Array.isArray(m.pend) ? m.pend : null; conNotas = !!m.notas; conLabs = !!m.labs; conSube = !!m.sube; nLista++;
+      lista = m.turnos || {}; fecha = m.fecha; pend = Array.isArray(m.pend) ? m.pend : null; conNotas = !!m.notas; conLabs = !!m.labs; conSube = !!m.sube; conUno = !!m.uno; labPend = Array.isArray(m.lp) ? m.lp : null; nLista++;
       if (!turno || !lista[turno]) turno = lista[m.turno] ? m.turno : (+Object.keys(lista)[0] || m.turno);
       abrirBtn = false; st('Conectado con Pase HD.'); pinta();
     } else if (m.t === 'hoja-ok' && acks[m.e]) { acks[m.e](m); delete acks[m.e]; }
     else if (m.t === 'notas-ok' && acks.notas) { acks.notas(m); delete acks.notas; }
     else if (m.t === 'labs-ok' && acks['l:' + m.e]) { acks['l:' + m.e](m); delete acks['l:' + m.e]; }
+    else if (m.t === 'labs-pac-ok' && acks.pac) { acks.pac(m); delete acks.pac; }
     else if (m.t === 'labs-sube-ok' && acks.sube) { acks.sube(m); delete acks.sube; }
     else if (m.t === 'labs-visto-ok' && acks['lv:' + m.e]) { acks['lv:' + m.e](m); delete acks['lv:' + m.e]; }
     else if (m.t === 'labs-elige-ok' && acks['le:' + m.e]) { acks['le:' + m.e](m); delete acks['le:' + m.e]; }
@@ -131,7 +132,7 @@ ${L.length ? `<button class="pl" id="hh-lista">${verL ? '▾ Ocultar' : '▸ Ver
 ${corriendo ? `<button id="hh-stop" ${parar ? 'disabled' : ''}>${parar ? 'Deteniendo…' : 'Detener'}</button>` : `<button class="pr" id="hh-go">Bajar ${L.length} hoja${L.length === 1 ? '' : 's'} del T${turno}</button>`}` : ''}
 ${corriendo ? '' : `<div class="row" style="margin:10px 0 0;padding-top:8px;border-top:1px solid #dde"><span class="mu" style="width:100%">Recordatorios de la prescripción</span>${pend ? `${L.length ? `<button id="hh-leer">Leer los del T${turno}</button>` : ''}<button id="hh-mod" class="${pend.length ? 'on' : ''}" ${pend.length ? '' : 'disabled'}>Actualizar modificados (${pend.length})</button>` : '<span class="mu">Necesita Pase HD 11.102 o más nueva.</span>'}</div>`}
 ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding-top:8px;border-top:1px solid #dde"><span class="mu" style="width:100%">Notas médicas</span>${conNotas ? `<button id="hh-nt">Subir notas del T${turno}</button>` : '<span class="mu">Necesita Pase HD 11.105 o más nueva.</span>'}</div>`}
-${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding-top:8px;border-top:1px solid #dde"><span class="mu" style="width:100%">Laboratorios</span>${conLabs ? `<button id="hh-lb" title="De HemoHL7 a Pase HD">⬇ Traer labs del T${turno}</button>${conSube ? `<button id="hh-ls" title="De Pase HD a HemoHL7, con revisión previa">⬆ Subir labs del T${turno}</button>` : ''}<select id="hh-lr" title="Qué tanto revisar al traer o subir">${[['12', 'Últimos 12 meses'], ['6', 'Últimos 6 meses'], ['1', 'Solo el último'], ['0', 'Todo el historial']].map(([v, n]) => `<option value="${v}" ${v === rango ? 'selected' : ''}>${n}</option>`).join('')}</select>` : '<span class="mu">Necesita Pase HD 11.109 o más nueva.</span>'}</div>`}
+${corriendo ? '' : `<div class="row" style="margin:10px 0 0;padding-top:8px;border-top:1px solid #dde"><span class="mu" style="width:100%">Laboratorios</span>${conLabs ? `<button id="hh-lb" title="De HemoHL7 a Pase HD">⬇ Traer labs ${esc(deQuien())}</button>${conSube ? `<button id="hh-ls" style="${uno ? '' : 'display:none'}" title="De Pase HD a HemoHL7, con revisión previa">⬆ Subir labs ${esc(deQuien())}</button>` : ''}<select id="hh-lr" title="Qué tanto revisar al traer o subir">${[['12', 'Últimos 12 meses'], ['6', 'Últimos 6 meses'], ['1', 'Solo el último'], ['0', 'Todo el historial']].map(([v, n]) => `<option value="${v}" ${v === rango ? 'selected' : ''}>${n}</option>`).join('')}</select>${conUno ? `<input id="hh-un" value="${esc(uno)}" placeholder="Un solo paciente: RL0000" autocomplete="off" style="border:1px solid #7ab;border-radius:8px;padding:5px 8px;font-size:13px;width:185px" title="Escribe un expediente para traer o subir solo sus labs">` : ''}${pintaPend(L)}` : '<span class="mu">Necesita Pase HD 11.109 o más nueva.</span>'}</div>`}
 <div id="hh-res" class="mu" style="margin-top:8px">${resTxt}</div>`;
     if (y && $('ul')) $('ul').scrollTop = y;
   }
@@ -150,7 +151,9 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
     if (t.id === 'hh-nsi') { subirNotas(); return; }
     if (t.id === 'hh-nno') { revN = null; resTxt = ''; st('No se subió ninguna nota.'); pinta(); return; }
     if (t.id === 'hh-n5') { let k = 0; revN.R.forEach(r => { r.on = !r.hueco && k < 5; if (r.on) k++; }); pinta(); return; }
-    if (t.id === 'hh-ls') { prepararSube(); return; }
+    if (t.id === 'hh-ls') { if (uno) prepararSube({ x: uno }); return; }
+    if (t.id === 'hh-lo') { verOtros = !verOtros; pinta(); return; }
+    if (t.dataset && t.dataset.lsu !== undefined) { const p = (labPend || []).find(z => z.e === t.dataset.lsu); if (p) prepararSube({ x: p.x, fs: p.f }); return; }
     if (t.id === 'hh-ssi') { subirLabs(); return; }
     if (t.id === 'hh-sno') { revS = null; resTxt = ''; st('No se subió ningún laboratorio.'); pinta(); return; }
     if (t.id === 'hh-s1') { const k = revS.R.findIndex(r => r.on); revS.R.forEach((r, i) => { r.on = i === Math.max(k, 0); }); pinta(); return; }
@@ -566,13 +569,19 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
     if (!enLabs() || !z || z.selectedIndex !== o.i || isoMx((z.selectedOptions[0] || {}).text) !== o.f || nz((id('AE1') || {}).value) !== nz(x) || norm((id('IWLABEL25') || {}).textContent) !== norm(nm)) throw new Error('HemoHL7 no abrió los resultados del ' + fechaMx(o.f));
   }
   const desde = () => { if (+rango < 2) return ''; const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - +rango); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01'; };
+  // «un solo paciente»: si está escrito, traer y subir se limitan a él
+  let uno = '', conUno = false;
+  const deQuien = () => uno ? 'de ' + uno.toUpperCase() : 'del T' + turno;
+  function rotulos() { const a = $('#hh-lb'), b = $('#hh-ls'); if (a) a.textContent = '⬇ Traer labs ' + deQuien(); if (b) { b.textContent = '⬆ Subir labs ' + deQuien(); b.style.display = uno ? '' : 'none'; } }
   async function traerLabs() {
-    if (corriendo) return; const L = ((lista && lista[turno]) || []).slice(); if (!L.length) return;
+    if (corriendo) return; let L = ((lista && lista[turno]) || []).slice(), solo1 = null;
+    if (uno) { try { solo1 = (await mandar('pac', { t: 'labs-pac', x: uno })).p; L = [solo1]; } catch (e) { st(e.message, true); return; } }
+    if (!L.length) return;
     corriendo = true; parar = false; resTxt = ''; L.forEach(p => estados[p.x] = ''); pinta();
     let hechos = 0, nF = 0, nV = 0; const mal = [], sin = [], nuevos = [], conf = [], notas = [];
     try {
       try { await refrescar(); } catch (e) { }
-      const sabe = {}; ((lista && lista[turno]) || []).forEach(p => sabe[p.x] = p.lf || []);
+      const sabe = {}; ((lista && lista[turno]) || []).forEach(p => sabe[p.x] = p.lf || []); if (solo1) sabe[solo1.x] = solo1.lf || [];
       for (const p of L) {
         if (parar) break; const que = 'Labs de ' + p.x + ' (' + (hechos + mal.length + 1) + ' de ' + L.length + ')';
         estados[p.x] = '⏳ leyendo…'; pinta(); st(que + '…');
@@ -627,7 +636,13 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
   }
 
   // ---------- Subir a HemoHL7 los laboratorios que solo están en Pase HD ----------
-  let revS = null, conSube = false;
+  let revS = null, conSube = false, labPend = null, verOtros = false;
+  // pendientes: primero los del turno elegido; el resto, plegado. Se suben de uno en uno
+  function pintaPend(L) {
+    if (!labPend) return ''; const T = labPend.filter(p => L.some(z => z.e === p.e)), O = labPend.filter(p => !T.includes(p));
+    const li = p => `<li style="align-items:center"><b>${esc(p.x)}</b><span>${esc(p.f.map(fechaMx).join(', '))}</span><button data-lsu="${esc(p.e)}">⬆ Subir</button></li>`;
+    return `<div style="width:100%"><b style="font-size:13px">Labs por subir a HemoHL7 (${labPend.length})</b>${T.length ? '<ul>' + T.map(li).join('') + '</ul>' : `<div class="mu">Ninguno en el T${turno}.</div>`}${O.length ? `<button class="pl" id="hh-lo">${verOtros ? '▾ Ocultar' : '▸ Ver'} otros pacientes (${O.length})</button>${verOtros ? '<ul>' + O.map(li).join('') + '</ul>' : ''}` : ''}</div>`;
+  }
   // usuario y clínica con los que se entró: así quedará firmado lo que se guarde
   const usuario = () => ([...D().querySelectorAll('span')].filter(e => !e.closest('#hojas-hl7')).map(e => norm(e.textContent)).find(t => /^Dra?\.? \S/.test(t)) || '');
   const clinica = () => norm((id('IWDBLABEL1') || {}).textContent);
@@ -643,13 +658,13 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
   const verL7 = (k, v) => /^DBCB/.test(k) ? (v === '1' ? 'Negativo' : v === '0' ? 'Positivo' : v) : v;
   const diasL = (a, b) => Math.abs(new Date(a + 'T12:00:00') - new Date(b + 'T12:00:00')) / 864e5;
   // paso 1: comparar. No escribe nada en HemoHL7
-  async function prepararSube() {
+  async function prepararSube(sel) {
     if (corriendo) return; corriendo = true; parar = false; resTxt = ''; pinta();
-    const tt = turno, R = [], mal = [], dif = [], notas = [], nada = []; let nm7 = {};
+    const R = [], mal = [], dif = [], notas = [], nada = []; let nm7 = {};
     try {
-      st('Pidiendo los labs a Pase HD…'); const m = await mandar('sube', { t: 'labs-sube', fecha, turno: tt, desde: desde(), solo: rango === '1' }); nm7 = m.nm; let k = 0;
+      st('Pidiendo los labs a Pase HD…'); const m = await mandar('sube', { t: 'labs-sube', x: sel.x, fs: sel.fs || null, desde: desde(), solo: !sel.fs && rango === '1' }); nm7 = m.nm; let k = 0;
       for (const p of m.L) {
-        if (parar) break; k++; if (!p.L.length) { nada.push(p.x); continue; }
+        if (parar) break; k++; (p.sin || []).forEach(z => notas.push(p.x + ' ' + fechaMx(z.f) + ': solo tiene estudios sin casilla en HemoHL7 (' + z.n.join(', ') + ')')); if (!p.L.length) { nada.push(p.x); continue; }
         st('Comparando labs de ' + p.x + ' (' + k + ' de ' + m.L.length + ')…');
         try {
           const nm = await abrirLabs(p.x); if (!mismoNombre(p.n, nm)) throw new Error('en HemoHL7 ese expediente es de «' + nm + '» y en Pase de «' + (p.n || 'sin nombre') + '»');
@@ -662,20 +677,21 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
             if (mis.length) {
               const h = await lee(mis[0]), falta = {}; let dd = 0;
               ks.forEach(c => { if (vacioL(h[c])) falta[c] = x.d[c]; else if (!igualL(c, x.d[c], h[c])) { dd++; dif.push(p.x + ' ' + fx + ' ' + (nm7[c] || c) + ': Pase ' + verL7(c, x.d[c]) + ' / HemoHL7 ' + h[c]); } });
-              if (Object.keys(falta).length) { R.push({ e: p.e, x: p.x, nm, f: x.f, nueva: false, d: falta, antes: h, aj: (x.aj || []).filter(t => Object.keys(falta).some(c => t.startsWith((nm7[c] || c) + ' '))), on: true }); algo = true; } else if (!dd) visto.push({ f: x.f, d: h });
+              if (Object.keys(falta).length) { R.push({ e: p.e, x: p.x, nm, f: x.f, hs: x.hs, nueva: false, d: falta, antes: h, aj: (x.aj || []).filter(t => Object.keys(falta).some(c => t.startsWith((nm7[c] || c) + ' '))), on: true }); algo = true; } else visto.push({ f: x.f, hs: x.hs });
               continue;
             }
             let otra = ''; // ¿la misma muestra, capturada en HemoHL7 con otra fecha?
             for (const o of F.filter(o => diasL(o.f, x.f) <= 7)) { const h = await lee(o), c = ks.filter(z => !vacioL(h[z])); if (c.length >= 4 && c.every(z => igualL(z, x.d[z], h[z]))) { otra = o.f; break; } }
-            if (otra) { notas.push(p.x + ': lo del ' + fx + ' ya está en HemoHL7 con fecha ' + fechaMx(otra) + '; no se duplica'); continue; }
-            R.push({ e: p.e, x: p.x, nm, f: x.f, nueva: true, d: x.d, antes: null, aj: x.aj, on: true }); algo = true;
+            if (otra) { notas.push(p.x + ': lo del ' + fx + ' ya está en HemoHL7 con fecha ' + fechaMx(otra) + '; no se duplica'); visto.push({ f: x.f, hs: x.hs }); continue; }
+            R.push({ e: p.e, x: p.x, nm, f: x.f, hs: x.hs, nueva: true, d: x.d, antes: null, aj: x.aj, on: true }); algo = true;
           }
           if (visto.length) { try { await mandar('lv:' + p.e, { t: 'labs-visto', e: p.e, V: visto }); } catch (e) { } }
           if (!algo) nada.push(p.x);
         } catch (e) { mal.push(p.x + ': ' + e.message); }
       }
-      if (R.length && !parar) { revS = { t: tt, R, nm: nm7, quien: usuario(), cl: clinica() }; mini = false; pintaMin(); }
-      st(parar ? 'Detenido. No se subió nada.' : R.length ? 'Labs listos para subir. Todavía no se guarda nada en HemoHL7.' : 'No hay labs por subir del T' + tt + '.', !!mal.length);
+      if (R.length && !parar) { revS = { R, nm: nm7, quien: usuario(), cl: clinica() }; mini = false; pintaMin(); }
+      if (!R.length) try { await refrescar(); } catch (e) { }
+      st(parar ? 'Detenido. No se subió nada.' : R.length ? 'Labs listos para subir. Todavía no se guarda nada en HemoHL7.' : 'No falta nada por subir de ' + sel.x.toUpperCase() + '.', !!mal.length);
     } catch (e) { st(e.message, true); }
     corriendo = false; parar = false;
     resTxt = mal.map(z => '⚠ ' + z).concat(dif.length ? ['≠ Distintos (no se reemplazan): '].concat(dif) : [], notas.map(z => '○ ' + z), nada.length ? ['○ Sin labs por subir: ' + nada.join(', ')] : []).map(esc).join('<br>'); pinta();
@@ -740,12 +756,13 @@ ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding
       for (const r of L) {
         if (parar) break; st('Guardando labs de ' + r.x + ' (' + (det.length + 1) + ' de ' + L.length + ')…');
         try {
-          const h = await escribeLab(r); ok++; let m = '✅ ' + r.x + ' ' + fechaMx(r.f) + ': guardado y comprobado';
-          try { await mandar('lv:' + r.e, { t: 'labs-visto', e: r.e, V: [{ f: r.f, d: h }] }); } catch (e) { }
+          await escribeLab(r); ok++; let m = '✅ ' + r.x + ' ' + fechaMx(r.f) + ': guardado y comprobado';
+          try { await mandar('lv:' + r.e, { t: 'labs-visto', e: r.e, V: [{ f: r.f, hs: r.hs }] }); } catch (e) { m += ' (Pase HD no se enteró)'; }
           det.push(m);
         } catch (e) { det.push('⚠ ' + r.x + ' ' + fechaMx(r.f) + ': ' + e.message); if (e.grave) { grave = true; break; } }
         resTxt = det.map(esc).join('<br>'); pinta();
       }
+      try { await refrescar(); } catch (e) { }
     } finally {
       corriendo = false; const t = 'Labs guardados en HemoHL7: ' + ok + ' de ' + L.length; enviar({ t: 'fin', txt: t + (ok < L.length ? ' · revisa el panel' : '') });
       st((grave ? 'Me detuve por seguridad. ' : parar ? 'Detenido. ' : '') + t + '.', ok < L.length); parar = false;
