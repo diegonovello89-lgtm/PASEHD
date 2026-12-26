@@ -85,10 +85,11 @@
     if (ev.source && (!pase || pase.closed)) pase = ev.source;
     if (m.t === 'aqui') { if (!lista && !buscando) conectar(fecha); return; }
     if (m.t === 'lista') {
-      lista = m.turnos || {}; fecha = m.fecha; pend = Array.isArray(m.pend) ? m.pend : null; conNotas = !!m.notas; conLabs = !!m.labs; conSube = !!m.sube; conUno = !!m.uno; labPend = Array.isArray(m.lp) ? m.lp : null; nLista++;
+      lista = m.turnos || {}; fecha = m.fecha; pend = Array.isArray(m.pend) ? m.pend : null; conNotas = !!m.notas; conLabs = !!m.labs; conSube = !!m.sube; conUno = !!m.uno; labPend = Array.isArray(m.ls) ? m.ls : null; nLista++;
       if (!turno || !lista[turno]) turno = lista[m.turno] ? m.turno : (+Object.keys(lista)[0] || m.turno);
       abrirBtn = false; st('Conectado con Pase HD.'); pinta();
-    } else if (m.t === 'hoja-ok' && acks[m.e]) { acks[m.e](m); delete acks[m.e]; }
+    } else if (m.t === 'labs-sel') { labPend = Array.isArray(m.ls) ? m.ls : null; if (!rev && !revN && !revS && !revL) pinta(); }
+    else if (m.t === 'hoja-ok' && acks[m.e]) { acks[m.e](m); delete acks[m.e]; }
     else if (m.t === 'notas-ok' && acks.notas) { acks.notas(m); delete acks.notas; }
     else if (m.t === 'labs-ok' && acks['l:' + m.e]) { acks['l:' + m.e](m); delete acks['l:' + m.e]; }
     else if (m.t === 'labs-pac-ok' && acks.pac) { acks.pac(m); delete acks.pac; }
@@ -132,7 +133,7 @@ ${L.length ? `<button class="pl" id="hh-lista">${verL ? '▾ Ocultar' : '▸ Ver
 ${corriendo ? `<button id="hh-stop" ${parar ? 'disabled' : ''}>${parar ? 'Deteniendo…' : 'Detener'}</button>` : `<button class="pr" id="hh-go">Bajar ${L.length} hoja${L.length === 1 ? '' : 's'} del T${turno}</button>`}` : ''}
 ${corriendo ? '' : `<div class="row" style="margin:10px 0 0;padding-top:8px;border-top:1px solid #dde"><span class="mu" style="width:100%">Recordatorios de la prescripción</span>${pend ? `${L.length ? `<button id="hh-leer">Leer los del T${turno}</button>` : ''}<button id="hh-mod" class="${pend.length ? 'on' : ''}" ${pend.length ? '' : 'disabled'}>Actualizar modificados (${pend.length})</button>` : '<span class="mu">Necesita Pase HD 11.102 o más nueva.</span>'}</div>`}
 ${corriendo || !L.length ? '' : `<div class="row" style="margin:10px 0 0;padding-top:8px;border-top:1px solid #dde"><span class="mu" style="width:100%">Notas médicas</span>${conNotas ? `<button id="hh-nt">Subir notas del T${turno}</button>` : '<span class="mu">Necesita Pase HD 11.105 o más nueva.</span>'}</div>`}
-${corriendo ? '' : `<div class="row" style="margin:10px 0 0;padding-top:8px;border-top:1px solid #dde"><span class="mu" style="width:100%">Laboratorios</span>${conLabs ? `<button id="hh-lb" title="De HemoHL7 a Pase HD">⬇ Traer labs ${esc(deQuien())}</button>${conSube ? `<button id="hh-ls" style="${uno ? '' : 'display:none'}" title="De Pase HD a HemoHL7, con revisión previa">⬆ Subir labs ${esc(deQuien())}</button>` : ''}<select id="hh-lr" title="Qué tanto revisar al traer o subir">${[['12', 'Últimos 12 meses'], ['6', 'Últimos 6 meses'], ['1', 'Solo el último'], ['0', 'Todo el historial']].map(([v, n]) => `<option value="${v}" ${v === rango ? 'selected' : ''}>${n}</option>`).join('')}</select>${conUno ? `<input id="hh-un" value="${esc(uno)}" placeholder="Un solo paciente: RL0000" autocomplete="off" style="border:1px solid #7ab;border-radius:8px;padding:5px 8px;font-size:13px;width:185px" title="Escribe un expediente para traer o subir solo sus labs">` : ''}${pintaPend(L)}` : '<span class="mu">Necesita Pase HD 11.109 o más nueva.</span>'}</div>`}
+${corriendo ? '' : `<div class="row" style="margin:10px 0 0;padding-top:8px;border-top:1px solid #dde"><span class="mu" style="width:100%">Laboratorios</span>${conLabs ? `<button id="hh-lb" title="De HemoHL7 a Pase HD">⬇ Traer labs ${esc(deQuien())}</button>${conSube ? `<button id="hh-ls" style="${uno ? '' : 'display:none'}" title="De Pase HD a HemoHL7, con revisión previa">⬆ Subir labs ${esc(deQuien())}</button>` : ''}<select id="hh-lr" title="Qué tanto revisar al traer o subir">${[['12', 'Últimos 12 meses'], ['6', 'Últimos 6 meses'], ['1', 'Solo el último'], ['0', 'Todo el historial']].map(([v, n]) => `<option value="${v}" ${v === rango ? 'selected' : ''}>${n}</option>`).join('')}</select>${conUno ? `<input id="hh-un" value="${esc(uno)}" placeholder="Un solo paciente: RL0000" autocomplete="off" style="border:1px solid #7ab;border-radius:8px;padding:5px 8px;font-size:13px;width:185px" title="Escribe un expediente para traer o subir solo sus labs">` : ''}${pintaPend()}` : '<span class="mu">Necesita Pase HD 11.109 o más nueva.</span>'}</div>`}
 <div id="hh-res" class="mu" style="margin-top:8px">${resTxt}</div>`;
     if (y && $('ul')) $('ul').scrollTop = y;
   }
@@ -152,7 +153,6 @@ ${corriendo ? '' : `<div class="row" style="margin:10px 0 0;padding-top:8px;bord
     if (t.id === 'hh-nno') { revN = null; resTxt = ''; st('No se subió ninguna nota.'); pinta(); return; }
     if (t.id === 'hh-n5') { let k = 0; revN.R.forEach(r => { r.on = !r.hueco && k < 5; if (r.on) k++; }); pinta(); return; }
     if (t.id === 'hh-ls') { if (uno) prepararSube({ x: uno }); return; }
-    if (t.id === 'hh-lo') { verOtros = !verOtros; pinta(); return; }
     if (t.dataset && t.dataset.lsu !== undefined) { const p = (labPend || []).find(z => z.e === t.dataset.lsu); if (p) prepararSube({ x: p.x, fs: p.f }); return; }
     if (t.id === 'hh-ssi') { subirLabs(); return; }
     if (t.id === 'hh-sno') { revS = null; resTxt = ''; st('No se subió ningún laboratorio.'); pinta(); return; }
@@ -636,12 +636,11 @@ ${corriendo ? '' : `<div class="row" style="margin:10px 0 0;padding-top:8px;bord
   }
 
   // ---------- Subir a HemoHL7 los laboratorios que solo están en Pase HD ----------
-  let revS = null, conSube = false, labPend = null, verOtros = false;
-  // pendientes: primero los del turno elegido; el resto, plegado. Se suben de uno en uno
-  function pintaPend(L) {
-    if (!labPend) return ''; const T = labPend.filter(p => L.some(z => z.e === p.e)), O = labPend.filter(p => !T.includes(p));
-    const li = p => `<li style="align-items:center"><b>${esc(p.x)}</b><span>${esc(p.f.map(fechaMx).join(', '))}</span><button data-lsu="${esc(p.e)}">⬆ Subir</button></li>`;
-    return `<div style="width:100%"><b style="font-size:13px">Labs por subir a HemoHL7 (${labPend.length})</b>${T.length ? '<ul>' + T.map(li).join('') + '</ul>' : `<div class="mu">Ninguno en el T${turno}.</div>`}${O.length ? `<button class="pl" id="hh-lo">${verOtros ? '▾ Ocultar' : '▸ Ver'} otros pacientes (${O.length})</button>${verOtros ? '<ul>' + O.map(li).join('') + '</ul>' : ''}` : ''}</div>`;
+  let revS = null, conSube = false, labPend = null;
+  // solo lo que elegiste en Pase HD (menú HemoHL7); se sube de uno en uno
+  function pintaPend() {
+    if (!labPend) return '';
+    return `<div style="width:100%"><b style="font-size:13px">Elegidos en Pase para subir (${labPend.length})</b>${labPend.length ? '<ul>' + labPend.map(p => `<li style="align-items:center"><b>${esc(p.x)}</b><span>${esc(p.f.map(fechaMx).join(', '))}</span><button data-lsu="${esc(p.e)}">⬆ Subir</button></li>`).join('') + '</ul>' : '<div class="mu">Escribe un expediente aquí arriba, o elige las fechas en Pase, menú HemoHL7.</div>'}</div>`;
   }
   // usuario y clínica con los que se entró: así quedará firmado lo que se guarde
   const usuario = () => ([...D().querySelectorAll('span')].filter(e => !e.closest('#hojas-hl7')).map(e => norm(e.textContent)).find(t => /^Dra?\.? \S/.test(t)) || '');

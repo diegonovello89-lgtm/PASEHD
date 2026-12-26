@@ -144,8 +144,8 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
   #pane{display:block;position:sticky;top:calc(10px + env(safe-area-inset-top))}
   #pane:empty::before{content:'Elige un paciente de la lista o agrega uno nuevo';display:block;color:var(--mu);text-align:center;padding:70px 20px;border:2px dashed var(--bd);border-radius:18px}
   #pane .sheet{max-width:none;max-height:calc(100vh - 100px - env(safe-area-inset-bottom));border-radius:16px;border:1px solid var(--bd);padding-bottom:20px}
-  #cols[data-v=pend],#cols[data-v=resp],#cols[data-v=calc],#cols[data-v=archivo]{grid-template-columns:1fr;max-width:640px;margin:0 auto}
-  #cols[data-v=pend] #pane,#cols[data-v=resp] #pane,#cols[data-v=calc] #pane,#cols[data-v=archivo] #pane{display:none}
+  #cols[data-v=pend],#cols[data-v=resp],#cols[data-v=calc],#cols[data-v=archivo],#cols[data-v=hl7]{grid-template-columns:1fr;max-width:640px;margin:0 auto}
+  #cols[data-v=pend] #pane,#cols[data-v=resp] #pane,#cols[data-v=calc] #pane,#cols[data-v=archivo] #pane,#cols[data-v=hl7] #pane{display:none}
 }
 .prev-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9em;max-height:190px;overflow:auto;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:7px;margin:3px 0 6px}
   .compact-details{margin:5px 0;padding:6px 9px;border:1px solid var(--bd,#ddd);border-radius:9px}
@@ -356,6 +356,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 #e-rec .rcf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;color:var(--mu)}
 .rcav{font-size:13px;background:var(--wabg);color:var(--wa);border-radius:12px;padding:8px 11px;margin-top:8px}
 #vw-side .vr{position:relative;margin-top:6px}#vw-side .vr input{font-size:15px;padding:9px 46px 9px 8px;background:var(--card);background:color-mix(in srgb,var(--card) calc(var(--vwa)*100%),transparent)}#vw-side .vr small{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--mu);pointer-events:none}#vr-st{color:var(--wa);font-size:12px}#vr-no{font-size:12px;color:var(--mu);margin-top:4px}
+.hlr{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd);font-size:14px}.hlr:last-child{border-bottom:0}.hlr>span{flex:1;min-width:0;overflow-wrap:anywhere}.hlr small{display:block;color:var(--mu);font-size:12px}.hlr input[type=checkbox]{width:20px;height:20px;flex:none;margin:0}.hlr button{flex:none}label.hlr,.hlr [data-open],.hlr[data-hlp]{cursor:pointer}.hlr .ok{color:var(--ac)}
 </style>
 </head>
 <body>
@@ -363,6 +364,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 <nav>
   <button data-v="hoy"><span>🩺</span>Pase</button>
   <button data-v="pend"><span>⏳</span>Pendientes</button>
+  <button data-v="hl7"><span>🔗</span>HemoHL7</button>
   <button data-v="resp"><span>⚙️</span>Ajustes</button>
 </nav>
 <div id="ov"></div>
@@ -389,7 +391,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.114';
+const VERSION='11.115';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -644,10 +646,12 @@ const lhDias=(a,b)=>Math.abs(new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/DA
 // ok[fecha]: huella de lo que hay en Pase cuando ya se comprobó que HemoHL7 lo tiene igual (así no se vuelve a revisar)
 const lhHash=d=>{const s=Object.keys(d).sort().map(k=>k+'='+d[k]).join('|');let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h};
 const lhOk=(c,d)=>{const h=labsHemo(c).d,v=lhLee(d).v;return Object.keys(c.v).every(k=>!(HEMO[k]||HEMOS[k])||h[HEMO[k]||HEMOS[k]]===undefined||(v[k]!==undefined&&(lhIgual(k,c.v[k],v[k])||(HEMO[k]&&lhIgual(k,h[HEMO[k]],v[k])))))?lhHash(h):null};
-// fechas (últimos 6 meses) con algo que quizá falta en HemoHL7: ok[f] es la huella ya revisada; 0 = se leyó y no coincide; sin huella y ya leída = se da por buena
-const lhPend=p=>{try{if(!p||p.deleted||!Array.isArray(p.labs)||!p.labs.length)return [];const H=p.labHl||{},ok=H.ok||{},fs=Array.isArray(H.f)?H.f:[],hoy=todayStr(),mn=addMes(hoy,-6);
-  return labsNorm(p.labs).filter(x=>{if(x.f<mn||x.f>hoy)return false;const d=labsHemo(x).d;if(!Object.keys(d).length)return false;return ok[x.f]===undefined?!fs.includes(x.f):ok[x.f]!==lhHash(d)}).map(x=>x.f)}catch(e){return []}};
-const lhPendientes=async()=>(await all('patients')).map(p=>({p,f:lhPend(p)})).filter(z=>z.f.length).map(({p,f})=>({e:p.expediente,x:expFull(p.expediente),n:p.nombre||'',f}));
+// labs que tú eliges para subir a HemoHL7 (sección HemoHL7 del menú): meta 'hl7-sel' = {v:{expediente:[fechas]}}, solo en este dispositivo
+const lhSel=async()=>{const m=await get('meta','hl7-sel');return m&&m.v&&typeof m.v==='object'?m.v:{}};
+async function lhSelPon(exp,f,on){const v=await lhSel(),a=new Set(v[exp]||[]);if(on)a.add(f);else a.delete(f);if(a.size)v[exp]=[...a].sort();else delete v[exp];await put('meta',{k:'hl7-sel',v},{nosync:true})}
+async function lhElegidos(){const v=await lhSel(),r=[];for(const e in v){const p=await get('patients',e);if(!p||p.deleted)continue;const L=labsNorm(p.labs),f=v[e].filter(z=>{const c=L.find(x=>x.f===z);return c&&z<=todayStr()&&Object.keys(labsHemo(c).d).length});if(f.length)r.push({e:p.expediente,x:expFull(p.expediente),n:p.nombre||'',f})}return r}
+let hl7Src=null; // ventana del panel: si cambias lo elegido con el panel abierto, se le avisa
+const lhAvisa=async()=>{if(hl7Src)try{hl7Src.postMessage({app:'pase',t:'labs-sel',ls:await lhElegidos()},HL7_ORIGIN)}catch(e){}};
 // un solo paciente por expediente (RL0324 o 324), aunque hoy no esté en el turno
 async function lhPac(x){
   const t=String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,''),dg=z=>String(z).replace(/\D/g,'').replace(/^0+/,''),V=(await all('patients')).filter(p=>!p.deleted);
@@ -668,7 +672,7 @@ async function lhSubir(m){
 async function lhVisto(m){
   const p=await get('patients',m.e);if(!p||p.deleted)throw new Error('El expediente no está en Pase HD');
   const L=labsNorm(p.labs),H=p.labHl||{},ok=Object.assign({},H.ok||{});let n=0;
-  for(const x of m.V||[]){const c=L.find(y=>y.f===x.f);if(c&&lhHash(labsHemo(c).d)===x.hs&&ok[x.f]!==x.hs){ok[x.f]=x.hs;n++}}
+  for(const x of m.V||[]){const c=L.find(y=>y.f===x.f);if(c&&lhHash(labsHemo(c).d)===x.hs){await lhSelPon(p.expediente,x.f,false);if(ok[x.f]!==x.hs){ok[x.f]=x.hs;n++}}}
   if(n){p.labHl=Object.assign({f:[],ig:{}},H,{ok,at:now()});p.pu=now();p.updatedAt=now();await put('patients',p)}return n}
 async function lhLeido(m){
   if(!Array.isArray(m.L)||m.L.length>400||m.L.some(x=>!x||!/^\d{4}-\d\d-\d\d$/.test(x.f||'')||typeof x.d!=='object'||!x.d))throw new Error('Laboratorios con formato inesperado');
@@ -742,7 +746,7 @@ let hl7Fin=null;
 window.addEventListener('message',async ev=>{
   if(ev.origin!==HL7_ORIGIN)return;const m=ev.data;if(!m||m.app!=='hl7')return;const src=ev.source;
   const resp=o=>{try{src.postMessage(Object.assign({app:'pase'},o),HL7_ORIGIN)}catch(e){}};
-  if(m.t==='hola'){const fecha=/^\d{4}-\d\d-\d\d$/.test(m.fecha||'')?m.fecha:S.fecha;resp({t:'lista',fecha,turno:S.turno,turnos:await hl7Lista(fecha),pend:await rcPendientes(),notas:true,labs:true,sube:true,uno:true,lp:await lhPendientes()});return}
+  if(m.t==='hola'){hl7Src=src;const fecha=/^\d{4}-\d\d-\d\d$/.test(m.fecha||'')?m.fecha:S.fecha;resp({t:'lista',fecha,turno:S.turno,turnos:await hl7Lista(fecha),pend:await rcPendientes(),notas:true,labs:true,sube:true,uno:true,ls:await lhElegidos()});return}
   if(m.t==='notas'){ // notas del turno para subirlas: el mismo texto que ves en Pase
     try{if(live&&live.flush)await live.flush()}catch(err){logErr('notas hl7',err)}
     try{const P=Object.fromEntries((await all('patients')).map(p=>[p.expediente,p]));
@@ -938,6 +942,7 @@ async function getFotoModo(){const m=await get('meta','foto');return m&&m.v==='n
 const S={fecha:todayStr(),turno:1,view:'hoy',hoy:true,sel:null,q:''};
 {const t=+lsGet('turno');if(t>=1&&t<=5)S.turno=t}
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+if(isIOS){const b=document.querySelector('nav button[data-v=hl7]');if(b)b.remove()} // el marcador solo funciona en Chrome de PC
 const standalone=window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const isWide=()=>{try{return matchMedia('(min-width:900px)').matches}catch(e){return false}};
 
@@ -966,7 +971,7 @@ async function render(){
   sKeepSave();
   sCache.t=0;
   $('#cols').dataset.v=S.view;$('#cols').classList.toggle('dens',lsGet('dens')==='1');
-  if(S.view==='hoy')await renderHoy();else if(S.view==='pend')await renderPend();else if(S.view==='calc')renderCalc();else if(S.view==='archivo')await renderArchivo();else await renderResp();
+  if(S.view==='hoy')await renderHoy();else if(S.view==='pend')await renderPend();else if(S.view==='hl7')await renderHl7();else if(S.view==='calc')renderCalc();else if(S.view==='archivo')await renderArchivo();else await renderResp();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
   sKeepRestore();
   if($('#hj-info'))hjInfo().catch(()=>{});
@@ -974,6 +979,7 @@ async function render(){
     const pats=await all('patients');const n=pats.reduce((s,p)=>s+pAct(p).length,0);
     const b=$('nav button[data-v=pend]');let em=$('em',b);
     if(n){if(!em){em=document.createElement('em');b.appendChild(em)}em.textContent=n}else if(em)em.remove();
+    const bh=$('nav button[data-v=hl7]');if(bh){const k=(await lhElegidos()).length;let eh=$('em',bh);if(k){if(!eh){eh=document.createElement('em');bh.appendChild(eh)}eh.textContent=k}else if(eh)eh.remove()}
   }catch(e){}
 }
 
@@ -998,7 +1004,7 @@ async function renderHoy(){
     return `<div class="card ${e.id===S.sel?'sel':''} ${e.nota?'st-ok':'st-pend'}${((e.evs&&e.evs.length)||(pe&&pe.aviso))?' st-ev':''}" data-id="${e.id}">
       <div class="sil"><small>sillón</small><b>${esc(e.sillon||'–')}</b></div>
       <div><div class="nm">${esc(pe&&pe.nombre||'(sin nombre)')}</div><div class="ex">${e.temp?'sin expediente':esc(e.expediente)}</div>
-        <div class="chips">${rcPend(pe)?'<span class="chip w">📌 por enviar a HL7</span>':''}${lhPend(pe).length?'<span class="chip w">🧪 labs por subir</span>':''}${labChip(pe)}${pe&&accTxt(pe)?`<span class="chip ax">${esc(accTxt(pe))}</span>`:''}${pe&&pe.aviso?`<span class="chip al">⚠ ${esc(pe.aviso)}</span>`:''}${(e.tags||[]).map(g=>`<span class="chip ev">${esc(g)}</span>`).join('')}${e.fotos&&e.fotos.length?`<span class="chip">📷 ${e.fotos.length}</span>`:''}${e.notaTxt?'<span class="chip">📝 texto</span>':''}${e.asistencia==='ausente'?'<span class="chip al">No acudió</span>':''}${open?`<span class="chip w">⏳ ${open} pendiente${open>1?'s':''}</span>`:''}</div>
+        <div class="chips">${rcPend(pe)?'<span class="chip w">📌 por enviar a HL7</span>':''}${labChip(pe)}${pe&&accTxt(pe)?`<span class="chip ax">${esc(accTxt(pe))}</span>`:''}${pe&&pe.aviso?`<span class="chip al">⚠ ${esc(pe.aviso)}</span>`:''}${(e.tags||[]).map(g=>`<span class="chip ev">${esc(g)}</span>`).join('')}${e.fotos&&e.fotos.length?`<span class="chip">📷 ${e.fotos.length}</span>`:''}${e.notaTxt?'<span class="chip">📝 texto</span>':''}${e.asistencia==='ausente'?'<span class="chip al">No acudió</span>':''}${open?`<span class="chip w">⏳ ${open} pendiente${open>1?'s':''}</span>`:''}</div>
         ${e.comentario?`<div class="cm">${esc(e.comentario)}</div>`:''}${(e.evs&&e.evs.length)?`<div class="cm">⚠ ${esc(e.evs.map(evNom).join(', '))}</div>`:''}</div>
       <button class="nota ${e.nota?'ok':''}" data-nota="${e.id}">${e.nota?'✓':'○'}<small>nota</small></button></div>`}).join('');
   const showBanner=isIOS&&!standalone&&lsGet('bannerOff')!=='1';
@@ -1019,6 +1025,41 @@ async function renderHoy(){
   if(S.q)drawSearch().catch(()=>{});
 }
 
+/* ---------- Sección HemoHL7: elegir labs para subir, hojas y recordatorios del turno (solo PC) ---------- */
+let hlQ='',hlP='',hlMas=false;
+function hlBusca(pats){
+  const q=fold(hlQ.trim());if(!q)return '';const dg=q.replace(/\D/g,'').replace(/^0+/,''),num=/^[a-z]{0,3}\s*\d+$/.test(q);
+  const R=pats.filter(p=>num?dg&&nz(p.expediente).startsWith(dg):q.split(/\s+/).every(w=>fold(p.nombre||'').includes(w))).sort((a,b)=>num?nz(a.expediente).length-nz(b.expediente).length||String(a.expediente).localeCompare(String(b.expediente)):String(a.nombre).localeCompare(String(b.nombre))).slice(0,8);
+  return R.map(p=>`<div class="hlr" data-hlp="${esc(p.expediente)}"><span>${esc(p.nombre||'(sin nombre)')}<small>${esc(expFull(p.expediente))}</small></span><button type="button" class="mini">Ver labs</button></div>`).join('')||'<p class="mu">No encontré a ese paciente en Pase.</p>'}
+function hlFechas(p,sel){
+  const H=p.labHl||{},ok=H.ok||{},fs=Array.isArray(H.f)?H.f:[],T=labsNorm(p.labs).filter(x=>x.f<=todayStr()).reverse(),V=hlMas?T:T.slice(0,6);
+  if(!T.length)return '<p class="mu">Este paciente no tiene laboratorios en Pase.</p>';
+  return V.map(x=>{const h=labsHemo(x),n=Object.keys(h.d).length,ks=Object.keys(x.v).filter(k=>LABN[k]),tx=ks.slice(0,6).map(k=>LABN[k][1]+' '+x.v[k]).join(' · ')+(ks.length>6?' · y '+(ks.length-6)+' más':'');
+    const est=!n?'solo estudios sin casilla en HemoHL7':ok[x.f]===lhHash(h.d)?'✓ ya se revisó con HemoHL7':ok[x.f]===undefined&&fs.includes(x.f)?'✓ esa fecha ya está en HemoHL7':'';
+    return `<label class="hlr"><input type="checkbox" data-hlf="${x.f}" ${sel.includes(x.f)&&n?'checked':''} ${n?'':'disabled'}><span><b>${labFec(x.f)}</b>${est?` <span class="${n?'ok':'mu'}" style="font-size:12px">${est}</span>`:''}<small>${esc(tx)}</small></span></label>`}).join('')+(T.length>6?`<button type="button" class="mini" id="hl-mas" style="margin-top:8px">${hlMas?'Ver menos':'Ver las '+T.length+' fechas'}</button>`:'')}
+async function renderHl7(){
+  const a0=document.activeElement,foco=a0&&a0.id==='hl-q'?[a0.selectionStart,a0.selectionEnd]:null;
+  const [pats0,ents,keys,sel,E]=await Promise.all([all('patients'),byDate(S.fecha),hojaKeys(),lhSel(),lhElegidos()]);
+  const at=await hojaIdxFull(keys),pats=pats0.filter(p=>!p.deleted),P=Object.fromEntries(pats.map(p=>[p.expediente,p])),p=P[hlP];
+  const L=ents.filter(e=>e.turno===S.turno&&!e.temp).sort(cmpSillon),con=L.filter(e=>keys.has(hojaKey(e.expediente))).length,rc=pats.filter(rcPend);
+  const hf=x=>{const d=diasDesde(x);return labFec(todayStr(new Date(x)))+(d>0?` · hace ${d} día${d===1?'':'s'}`:' · hoy')};
+  $('#main').innerHTML=`<div class="top"><div class="datebar"><div class="d">HemoHL7<small>laboratorios, hojas y recordatorios</small></div></div></div>
+  <button class="btn" data-hl7open style="width:100%">⇄ Abrir HemoHL7</button><p class="mu" style="margin:6px 2px 12px">Ahí toca el marcador «Hojas HD». Desde aquí no se guarda nada en HemoHL7: todo se revisa y confirma en ese panel.</p>
+  <div class="box"><b>🧪 Labs para subir</b><p class="mu">Busca al paciente y marca las fechas que quieras. En el panel se suben de uno en uno.</p>
+   <input id="hl-q" type="search" placeholder="Expediente o nombre" autocomplete="off" value="${esc(hlQ)}"><div id="hl-res">${p?'':hlBusca(pats)}</div>
+   ${p?`<div style="margin-top:10px;display:flex;gap:8px;align-items:center"><b style="flex:1">${esc(p.nombre||'(sin nombre)')} · ${esc(expFull(p.expediente))}</b><button type="button" class="mini" data-sgr="${esc(p.expediente)}">Resultados</button><button type="button" class="mini" id="hl-cx">Cerrar</button></div>${hlFechas(p,sel[p.expediente]||[])}`:''}
+   <div style="margin-top:12px"><b style="font-size:14px">Elegidos (${E.length})</b>${E.map(z=>`<div class="hlr"><span data-hlp="${esc(z.e)}">${esc(z.x)} · ${esc(z.n)}<small>${z.f.map(labFec).join(', ')}</small></span><button type="button" class="mini" data-hlq="${esc(z.e)}">Quitar</button></div>`).join('')||'<p class="mu">Ninguno todavía.</p>'}</div></div>
+  <div class="box"><b>🖨 Hojas del turno</b><p class="mu">${esc(fmtFecha(S.fecha))} · ${con} de ${L.length} con hoja guardada en este dispositivo</p>
+   <div class="tabs">${TURNOS.map(t=>`<button class="tab ${t===S.turno?'on':''}" data-t="${t}">T${t}</button>`).join('')}</div>
+   ${L.map(e=>{const q=P[e.expediente],k=at[e.expediente];return `<div class="hlr"><span data-open="${e.id}">${esc(q&&q.nombre||'(sin nombre)')}<small>${esc(expFull(e.expediente))}</small></span><small style="text-align:right">${keys.has(hojaKey(e.expediente))?(k?hf(k):'con hoja'):'<span style="color:var(--wa)">sin hoja</span>'}</small></div>`}).join('')||'<p class="mu">Sin pacientes en este turno.</p>'}
+   ${con?'<button class="btn sec" data-hojasp style="margin-top:10px">Imprimir hojas del turno</button>':''}</div>
+  <div class="box"><b>📌 Recordatorios por enviar (${rc.length})</b>${rc.map(q=>`<div class="hlr"><span>${esc(q.nombre||'(sin nombre)')} · ${esc(expFull(q.expediente))}<small>${esc(rc3(q.rec.l).filter(x=>x.trim()).join(' · ')||'(vacíos)')}</small></span></div>`).join('')||'<p class="mu">Todo está igual que en HemoHL7.</p>'}${rc.length?'<p class="mu">En el panel: «Actualizar modificados».</p>':''}</div>`;
+  if(foco){const i=$('#hl-q');i.focus();try{i.setSelectionRange(foco[0],foco[1])}catch(e){}}
+}
+document.addEventListener('input',async ev=>{if(!ev.target||ev.target.id!=='hl-q')return;hlQ=ev.target.value;
+  if(hlP){hlP='';hlMas=false;await render();return}
+  const pats=(await all('patients')).filter(p=>!p.deleted),r=$('#hl-res');if(r)r.innerHTML=hlBusca(pats)});
+document.addEventListener('change',async ev=>{const f=ev.target&&ev.target.dataset&&ev.target.dataset.hlf;if(!f||!hlP)return;await lhSelPon(hlP,f,ev.target.checked);await render();lhAvisa()});
 async function renderPend(){
   const [pats0,ents]=await Promise.all([all('patients'),byDate(todayStr())]);const pats=pats0.filter(p=>!p.deleted);
   const hoyE=Object.fromEntries(ents.map(e=>[e.expediente,e]));
@@ -3407,6 +3448,10 @@ document.addEventListener('click',async ev=>{
   if(t.id==='atj-btn'){openAtajos();return}
   if(t.id==='hn-bm0'||t.id==='hn-bm1'){const ok=await copyText(HEMO_NOTA_BM(t.id==='hn-bm1'));toast(ok?'Código copiado. Pégalo como URL de un marcador':'No se pudo copiar');return}
   const lbp=t.closest('[data-labp]');if(lbp){await labsPrint(lbp.dataset.labp);return}
+  const hq=t.closest('[data-hlq]');if(hq){const v=(await lhSel())[hq.dataset.hlq]||[];for(const f of v)await lhSelPon(hq.dataset.hlq,f,false);await render();lhAvisa();return}
+  const hp=t.closest('[data-hlp]');if(hp){hlP=hp.dataset.hlp;hlQ=expFull(hlP);hlMas=false;await render();return}
+  if(t.id==='hl-cx'){hlP='';hlQ='';hlMas=false;await render();return}
+  if(t.id==='hl-mas'){hlMas=!hlMas;await render();return}
   if(t.closest('[data-hojasp]')){hojasPrint();return}
   if(t.closest('[data-hl7open]')){hl7Abrir();return}
   if(t.id==='hj-bm'){const ok=await copyText(HL7_BM());toast(ok?'Código copiado. Pégalo como URL de un marcador llamado «Hojas HD»':'No se pudo copiar');return}
