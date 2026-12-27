@@ -1,4 +1,4 @@
-const V = 'pase-hd-v11-118';
+const V = 'pase-hd-v11-119';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './firebase-config.js',
   './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js', './vendor/firebase-firestore-compat.js',
@@ -6,7 +6,7 @@ const FILES = [
 ];
 
 // Opcionales: si faltan en el servidor no se rompe la instalación de la app.
-const OPCIONALES = ['./vendor/pdf-lib.min.js'];
+const OPCIONALES = ['./vendor/pdf-lib.min.js', './documentos_hd.html', './historia_clinica_hd.html'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V)

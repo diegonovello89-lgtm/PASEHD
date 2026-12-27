@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Documentos HD</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.35 system-ui,Segoe UI,Arial,sans-serif;background:#e9edf1;color:#1b2733}
+header{background:#0f4c75;color:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header h1{font-size:17px;margin:0 8px 0 0}
+button,.btn{font:inherit;border:0;border-radius:6px;padding:7px 12px;background:#fff;color:#0f4c75;cursor:pointer;font-weight:600}
+button.pri{background:#f7b32b;color:#222}
+button:disabled{opacity:.45;cursor:default}
+main{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:12px;padding:12px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.panel{background:#fff;border-radius:8px;padding:12px;box-shadow:0 1px 3px #0003}
+.panel h2{font-size:14px;margin:12px 0 6px;color:#0f4c75}
+.panel h2:first-child{margin-top:0}
+label{display:block;font-size:12px;color:#51606e;margin:7px 0 2px}
+input,select,textarea{width:100%;font:inherit;padding:6px 8px;border:1px solid #b8c4cf;border-radius:5px;background:#fff}
+textarea{min-height:90px;resize:vertical}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{background:#dde6ee;flex:1}.tabs button.on{background:#0f4c75;color:#fff}
+#lista{max-height:180px;overflow:auto;border:1px solid #d3dce4;border-radius:5px;margin-top:6px}
+#lista div{padding:6px 8px;border-bottom:1px solid #eef2f5;cursor:pointer;font-size:13px}
+#lista div:hover,#lista div.on{background:#e3f0fa}
+.hint{font-size:12px;color:#51606e;margin:4px 0}
+.warn{background:#fff6dc;border:1px solid #f0d58a;border-radius:5px;padding:6px 8px;font-size:12px;margin-top:8px}
+#stage{overflow:auto}
+.sheet{background:#fff;width:8.5in;min-height:11in;margin:0 auto;padding:.7in .75in;box-shadow:0 2px 8px #0004;font-family:Arial,Helvetica,sans-serif;color:#000}
+.sheet p{margin:0;white-space:pre-wrap}
+.sheet .b{font-weight:700}.sheet .u{text-decoration:underline}
+.sheet table.h{width:100%;border-collapse:collapse;font-size:10.5pt;margin-bottom:14pt}
+.sheet table.h td{border:1px solid #444;padding:2px 6px;text-align:center}
+.sheet table.h td.sh{background:#fde4d4;font-weight:700}
+.sheet ul{margin:0;padding-left:.3in}.sheet li{white-space:pre-wrap}
+.sig{display:flex;justify-content:space-between;margin-top:24pt;gap:30px}.sig>div{flex:1;text-align:center}
+.sig .ln{border-top:1px solid #000;margin-top:34pt;padding-top:2px;font-size:10pt}
+#vacio{padding:40px;text-align:center;color:#51606e}
+@media print{
+ @page{size:letter;margin:.5in}
+ body{background:#fff}header,.panel,#vacio,.noprint{display:none!important}
+ main{display:block;padding:0}.sheet{box-shadow:none;margin:0;padding:0;width:auto;min-height:0}
+ #stage{overflow:visible}
+ thead{display:table-header-group}
+}
+</style></head><body>
+<header>
+ <h1>Documentos HD</h1>
+ <label class="btn" style="margin:0">Cargar respaldo de Pase HD<input id="f" type="file" accept=".json,application/json" hidden></label>
+ <span id="est" style="font-size:12px;opacity:.9">Sin respaldo cargado (los datos se quedan solo en esta ventana)</span>
+ <span style="flex:1"></span>
+ <button id="bpdf" class="pri" disabled>Imprimir / PDF</button>
+ <button id="bdocx" disabled>Descargar .docx</button>
+</header>
+<main>
+<div class="panel" id="side">
+ <div class="tabs"><button id="t1" class="on">Carta de apoyo</button><button id="t2">CI suspensión de sesión</button><button id="t3">Carta de transporte</button><button id="t4">Notas de evento</button></div>
+ <h2>Paciente</h2>
+ <input id="q" placeholder="Buscar por nombre o expediente…" autocomplete="off">
+ <div id="lista"></div>
+ <div class="hint">También puedes escribir todo a mano sin cargar respaldo.</div>
+ <div id="form"></div>
+ <h2>Médico y clínica (se guarda en este navegador)</h2>
+ <div class="warn" id="s-falta" hidden>Escribe tu nombre y cédula: salen en la firma. Se guardan solo en este navegador.</div><label>Nombre del médico<input id="s-dr"></label>
+ <div class="row"><label>Cédula<input id="s-ced"></label><label>Cargo<input id="s-cargo"></label></div>
+ <label>Centro (carta)<input id="s-centro"></label>
+ <label>Clínica (CI)<input id="s-clin"></label>
+ <h2>Encabezado del CI</h2>
+ <div class="row"><label>Unidad<input id="s-uni"></label><label>FC<input id="s-fc"></label></div>
+ <label>Logo (imagen; ya viene el de Alba)<input id="s-logo" type="file" accept="image/png,image/jpeg"></label>
+ <button id="s-quitalogo" style="background:#dde6ee;margin-top:6px">Usar logo original</button>
+</div>
+<div id="stage"><div id="vacio">Carga el respaldo de Pase HD y elige un paciente, o llena los campos a mano.</div><div class="sheet" id="sheet" hidden></div></div>
+</main>
+<script>
+const LOGO='data:image/jpeg;base64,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';
+const LONG36='LO ANTERIOR ES CORROBORADO CON LA FIRMA AL CALCE DEL PRESENTE DOCUMENTO, BAJO PROTESTA DE DECIR VERDAD QUE LOS RASGOS Y SIGNOS GRAFICOS QUE CONFORMAN MI FIRMA SON LOS QUE UTILIZO, EN TODOS Y CADA UNO DE MIS DOCUMENTOS TANTO PUBLICOS COMO PRIVADOS. FIRMA QUE SE HACE EN PRESENCIA DE LOS TESTIGOS QUE SE SEÑALAN AL CALCE. ACLARANDO QUE, SOLO PARA EL CASO, DE QUE NO PUEDA ESCRIBIR POR MI ESTADO DE SALUD, O POR NO CONTAR CON LA EDUCACION PARA ELLO, SE FIRMARA POR MI FAMILIAR O REPRESENTANTE LEGAL*.',LONG41='MANIFIESTO BAJO PROTESTA DE DECIR VERDAD, QUE EN PLENO USO DE MIS FACULTADES MENTALES Y LEGALES, LIBRE DE CUALQUIER ERROR, ENGAÑO, DOLO, MALA FE O COACCION FISICA O MORAL HABIENDO COMPRENDIDO Y ENTENDIDO LA INFORMACION QUE SE ME HA BRINDANDO, HAGO CONSTAR, QUE DIÁLISIS Y TRASPLANTES ALBA A TRAVES DE SU PERSONAL MEDICO Y PROFESIONAL, ME HA EXPLICADO AMPLIAMENTE, SOBRE MI ESTADO DE SALUD, LOS RIESGOS, BENEFICIOS, COMPLICACIONES Y DEMAS CONSECUENCIAS, QUE LA ATENCION MEDICA QUE SE ME BRINDARA, PUDIERAN PRODUCIR. ASIMISMO, HE SIDO INFORMADO (A), QUE ESTOY EN LA LIBERTAD DE DECIDIR';
+const $=s=>document.querySelector(s);
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const MES3=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const cap=s=>s.replace(/\p{L}+/gu,w=>w[0].toUpperCase()+w.slice(1).toLowerCase());
+const DEF={dr:'',ced:'',cargo:'Médico de Guardia',centro:'Centro Nefrológico Renalmedic',clin:'DIÁLISIS Y TRASPLANTES ALBA',uni:'Unidad León Centro',fc:'05 Julio 2024'};
+let SET={...DEF},LOGOU=LOGO,PAC=[],kind=1,F={};
+try{const s=JSON.parse(localStorage.getItem('dochd_set')||'{}');Object.assign(SET,s.set||{});if(s.logo)LOGOU=s.logo}catch(e){}
+// si aquí no has puesto tu nombre y cédula, se toman de la firma de Historia clínica HD
+try{const g=((JSON.parse(localStorage.getItem('historiaClinicaHD_v1')||'{}').cfg)||{}).sig||[],c=g.find(x=>/c[ée]d/i.test(x))||'';if(!SET.dr&&g[0]&&g[0]!==c)SET.dr=String(g[0]).trim();if(!SET.ced)SET.ced=c.replace(/\D/g,'')}catch(e){}
+const guarda=()=>{try{localStorage.setItem('dochd_set',JSON.stringify({set:SET,logo:LOGOU===LOGO?'':LOGOU}))}catch(e){}};
+const hoy=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).reduce((a,x)=>(a[x.type]=x.value,a),{});return {y:+p.year,m:+p.month,d:+p.day,hh:p.hour==='24'?'00':p.hour,mm:p.minute}};
+const edadDe=(nac)=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(nac||'');if(!m)return '';const h=hoy();let e=h.y-+m[1];if(h.m<+m[2]||(h.m===+m[2]&&h.d<+m[3]))e--;return e>=0&&e<130?String(e):''};
+const fnac=nac=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(nac||'');return m?m[3]+'/'+m[2]+'/'+m[1].slice(2):''};
+const expTxt=e=>String(e||'').toUpperCase().replace(/\s+/g,'');
+function sexoDe(s){s=String(s||'').trim().toLowerCase();if(!s)return 'masculino';return /^(f|mujer|fem)/.test(s)?'femenino':'masculino'}
+function accTxtP(p){const f=p.ficha||{};const a=[p.acceso||''].filter(Boolean);return {acc:p.acceso||'',t:f.accT||'',f:f.accF||'',i:f.accI||''}}
+function frasesAcceso(p){
+  const a=accTexto(p);return a}
+function accTexto(p){
+  const f=p.ficha||{},ac=String(p.acceso||''),t=f.accT||'';
+  const fun=f.accF==='Disfuncional'?'disfuncional':'funcional';
+  const inf=f.accI==='Sí'?'con datos de infección':'sin datos de infección';
+  if(/cat[eé]ter/i.test(ac))return 'presencia de catéter'+(sitioC(t)?' '+largoC(t):(t?' '+t:'')+' yugular derecho')+', '+fun+' '+inf;
+  if(/FAV|f[ií]stula/i.test(ac))return 'presencia de fístula arteriovenosa'+(t?' '+t:'')+', '+fun+' '+inf;
+  if(/injerto/i.test(ac))return 'presencia de injerto'+(t?' '+t:'')+', '+fun+' '+inf;
+  return 'presencia de acceso vascular'+(t?' '+t:'')+', '+fun+' '+inf;
+}
+const EXAM=a=>'Paciente acude hoy consciente, orientado, tranquilo, palidez de piel y tegumentos moderada, campos pulmonares hipoventilados, sin estertores ni sibilancias, cuello cilíndrico no plétora yugular, '+a+', área cardiaca rítmica no soplos ni fenómenos acústicos agregados, abdomen blando, peristalsis, no dolor, depresible, no datos de irritación peritoneal, miembros pélvicos sin edema, llenado capilar 2 segundos, fuerza y sensibilidad conservada.';
+const RX=(ses,t)=>'Paciente que amerita de '+ses+' sesiones de hemodiálisis convencional a la semana de '+t+' horas duración cada una, así como la administración de manera indefinida de agentes estimulantes de la eritropoyesis con eritropoyetina alfa 4,000 UI subcutánea cada 72 horas (1 en cada sesión), con el objetivo de lograr una mejor calidad y expectativa de vida a corto y a largo plazo.';
+// si la ficha ya dice el sitio del catéter se respeta; si no, queda el texto de siempre (yugular derecho)
+const sitioC=t=>/yugular|femoral|subclavi/i.test(t),largoC=t=>t.replace(/\bder(?:\.|\b)/i,'derecho').replace(/\bizq(?:\.|\b)/i,'izquierdo').trim();
+const etioDe=dx=>{for(const d of dx){const m=/secundari[ao] a (.+)$/i.exec(d);if(m)return m[1]}return dx.find(d=>!/enfermedad renal|insuficiencia renal|^ERC\b/i.test(d))||''};
+const accTr=p=>{const f=(p&&p.ficha)||{},ac=String(p&&p.acceso||''),t=f.accT||'';
+  if(/FAV|f[ií]stula/i.test(ac))return 'fístula arteriovenosa'+(t?' '+t:'');
+  if(/injerto/i.test(ac))return 'injerto'+(t?' '+t:'');
+  return 'catéter '+(sitioC(t)?largoC(t):(t||'tunelizado')+' yugular derecho')};
+const RX3=(ses,t)=>'Para el control de su padecimiento y la preservación de su estado de salud, el paciente amerita acudir de manera obligatoria e indispensable a '+ses+' sesiones de hemodiálisis convencional a la semana (de '+t+' horas de duración cada una), así como a la administración continua de su tratamiento farmacológico actual (incluyendo agentes estimulantes de la eritropoyesis: eritropoyetina alfa 4,000 UI subcutánea cada 72 horas). Asimismo, continúa siendo candidato a trasplante renal.';
+const CIERRE='Dada la alta frecuencia de traslados semanales requeridos para cumplir con su tratamiento médico y con el objetivo de garantizar la adherencia terapéutica y mejorar su calidad de vida, se expide la presente para solicitar respetuosamente se le otorgue el apoyo de transporte correspondiente.';
+const NUMW={'1':'una','2':'dos','3':'tres','4':'cuatro','5':'cinco'};
+const EXAM2=p=>{const f=(p&&p.ficha)||{},ac=String(p&&p.acceso||''),tt=f.accT||'';
+  let a;if(/FAV|f[ií]stula/i.test(ac))a='fístula arteriovenosa'+(tt?' '+tt:'');else if(/injerto/i.test(ac))a='injerto'+(tt?' '+tt:'');else a='catéter'+(sitioC(tt)?' '+largoC(tt):(tt?' tipo '+tt:'')+' en vena yugular derecha');
+  const fun=f.accF==='Disfuncional'?'disfuncional':'funcional',inf=f.accI==='Sí'?'con datos clínicos de infección':'sin datos clínicos de infección';
+  return 'Actualmente, el paciente recibe atención en el '+SET.centro+'. Durante su valoración médica, se encuentra consciente, orientado y tranquilo, con palidez moderada de piel y tegumentos. Presenta '+a+', '+fun+' y '+inf+'. A la exploración física no se identifican datos de dificultad respiratoria aguda, plétora yugular ni edema en extremidades inferiores.'};
+const RX2=(s,t)=>{const n=parseFloat(t),tw=({2:'dos',3:'tres',4:'cuatro'})[n]||t;return 'Debido a la naturaleza crónica y avanzada de su enfermedad, el paciente requiere '+(NUMW[s]||s)+' sesiones de hemodiálisis convencional por semana, con una duración de '+tw+' horas ('+Math.round(n*60)+' minutos) por sesión, como parte de su tratamiento sustitutivo renal. Asimismo, requiere tratamiento complementario con agentes estimulantes de la eritropoyesis, específicamente eritropoyetina alfa, de acuerdo con la prescripción médica y el seguimiento de sus parámetros hematológicos.'};
+const FIN2=tr=>'La continuidad de este tratamiento es indispensable para favorecer el control de las complicaciones asociadas a la enfermedad renal crónica, mantener la estabilidad clínica y reducir el riesgo de complicaciones potencialmente graves derivadas de la interrupción o insuficiencia de la terapia dialítica.\n\nPor lo anterior, se solicita atentamente el apoyo de la institución a la que se dirige la presente, en la medida de sus posibilidades y conforme a sus programas y criterios de elegibilidad, para contribuir a cubrir los gastos relacionados con las sesiones de hemodiálisis, medicamentos y demás necesidades terapéuticas indispensables para la atención integral del paciente.\n\nEste apoyo representaría una contribución significativa para favorecer la continuidad de su tratamiento, preservar su calidad de vida y disminuir el riesgo de complicaciones que puedan comprometer su salud y supervivencia.'+(/no|contra|descart/i.test(tr||'')?'':' Asimismo, el paciente podrá ser considerado para evaluación como candidato a trasplante renal, siempre que cumpla con los criterios clínicos y de elegibilidad correspondientes.')+'\n\nAgradezco de antemano la atención brindada a la presente solicitud y la consideración de este caso, reiterando la importancia médica de garantizar el acceso continuo a su tratamiento.\n\nSe expide la presente a solicitud del interesado, para los fines administrativos y de gestión de apoyo que considere pertinentes.';
+const TRASP='Candidato a trasplante renal con lo que se espera mejorar su calidad y pronóstico de vida a corto, mediano y largo plazo.';
+function nuevoF(p){
+  const h=hoy(),f=(p&&p.ficha)||{},nombre=(p&&p.nombre)||'';
+  const sesN=String(f.rx&&f.rx.ses||'').match(/\d+/);
+  const tN=String(f.rx&&f.rx.tiempo||'').match(/\d+(?:[.,]\d+)?/);
+  const dx=(f.dxs||[]).map(d=>d.t);
+  const o={
+    nombre:nombre,nombreCI:cap(nombre.replace(/,/g,' ').replace(/\s+/g,' ').trim()),
+    exp:expTxt(p&&p.expediente),sexo:sexoDe(p&&p.sexo),edad:edadDe(f.nac),nac:fnac(f.nac),
+    dxs:dx,etio:etioDe(dx),
+    fechaC:`León, Guanajuato, México a ${String(h.d).padStart(2,'0')} de ${cap(MES[h.m-1])} del ${h.y}.`,
+    dia:`${h.d} ${MES3[h.m-1]} ${h.y}`,hora:`${h.hh}:${h.mm}`,
+    exam:EXAM(p?accTexto(p):'presencia de catéter yugular derecho, funcional sin datos de infección'),
+    rx:RX(sesN?sesN[0]:'3',tN?tN[0].replace(',','.'):'3'),
+    trasp:TRASP,calle:'',num:'',col:'',ciudad:'',
+    frx:Object.assign({},f.rx||{}),accTr:accTr(p),fechaA:`León, Guanajuato, a ${h.d} de ${MES[h.m-1]} de ${h.y}.`,
+    exam:EXAM2(p),rx:RX2(sesN?sesN[0]:'3',tN?tN[0].replace(',','.'):'3'),fin:FIN2(f.trasp),
+    rx3:RX3(sesN?sesN[0]:'3',tN?tN[0].replace(',','.'):'3'),
+    cierre:CIERRE
+  };
+  if(f.trasp&&/no|contra|descart/i.test(f.trasp))o.trasp='';
+  return o;
+}
+function formHTML(){
+  const i=(k,l,x='')=>`<label>${l}<input data-k="${k}" value="${(F[k]||'').toString().replace(/"/g,'&quot;')}" ${x}></label>`;
+  const t=(k,l,r=5)=>`<label>${l}<textarea data-k="${k}" rows="${r}">${(F[k]||'').replace(/</g,'&lt;')}</textarea></label>`;
+  let h=`<h2>Datos del paciente</h2>`;
+  if(kind===4){
+    h+=i('nombreCI','Nombre')+`<div class="row"><label>Sexo<select data-k="sexo"><option ${F.sexo==='masculino'?'selected':''}>masculino</option><option ${F.sexo==='femenino'?'selected':''}>femenino</option></select></label>${i('edad','Edad')}${i('exp','Expediente')}</div>`;
+    h+=i('etio','Etiología de la ERC')+i('accTr','Acceso vascular')+`<div class="row">${i('dia','Fecha')}${i('hora','Hora')}</div>`;
+    h+=`<h2>Plantilla</h2><select id="ntsel">${NOTAS.map(n=>`<option value="${n.id}" ${n.id===NT?'selected':''}>${n.t}</option>`).join('')}</select><div class="row" style="margin-top:6px"><button id="ntgen" style="background:#dde6ee">Regenerar con los datos de arriba</button><button id="ntcopy" class="pri">Copiar texto</button></div><div class="hint">Los ___ son para llenar. Edita el texto aquí abajo; "Regenerar" lo reescribe desde la plantilla.</div>`+t('nota','Texto de la nota',22);
+    h+=`<div class="warn">Son plantillas de apoyo: el manejo debe ajustarse a tu criterio clínico y al protocolo de la unidad. Los fármacos y dosis se dejan en blanco a propósito.</div>`;
+  }else if(kind===3){
+    h+=i('nombre','Nombre (como en Pase)')+`<div class="row">${i('exp','Expediente')}<label>Sexo<select data-k="sexo"><option ${F.sexo==='masculino'?'selected':''}>masculino</option><option ${F.sexo==='femenino'?'selected':''}>femenino</option></select></label>${i('edad','Edad')}</div>`;
+    h+=`<label>Diagnóstico (secundario a…)<input data-k="etio" list="dxl" value="${(F.etio||'').replace(/"/g,'&quot;')}"></label><datalist id="dxl">${(F.dxs||[]).map(d=>`<option value="${d.replace(/"/g,'&quot;')}">`).join('')}</datalist>`;
+    h+=i('accTr','Acceso (actualmente porta…)')+i('fechaC','Fecha (línea superior)')+t('rx3','Párrafo de tratamiento',7)+t('cierre','Párrafo de solicitud',5);
+  }else if(kind===1){
+    h+=i('nombreCI','Nombre (como va en la carta)')+`<div class="row"><label>Sexo<select data-k="sexo"><option ${F.sexo==='masculino'?'selected':''}>masculino</option><option ${F.sexo==='femenino'?'selected':''}>femenino</option></select></label>${i('edad','Edad')}</div>`;
+    h+=`<label>Etiología (secundaria a…)<input data-k="etio" list="dxl" value="${(F.etio||'').replace(/"/g,'&quot;')}"></label><datalist id="dxl">${(F.dxs||[]).map(d=>`<option value="${d.replace(/"/g,'&quot;')}">`).join('')}</datalist>`;
+    h+=i('fechaA','Fecha (línea superior)')+t('exam','Valoración y exploración',7)+t('rx','Tratamiento',6)+t('fin','Párrafos finales (separados por línea en blanco)',12);
+    h+=`<div class="warn">Revisa la valoración y exploración: es texto estándar y debe corresponder al paciente de hoy.</div>`;
+  }else{
+    h+=i('nombreCI','Nombre (Apellidos Nombre)')+`<div class="row">${i('edad','Edad')}${i('nac','Nacimiento dd/mm/aa')}</div>`;
+    h+=`<div class="row">${i('dia','Fecha (ej. 8 dic 2026)')}${i('hora','Hora')}</div>`;
+    h+=`<h2>Domicilio (se deja en blanco si no lo llenas)</h2>`+i('calle','Calle')+`<div class="row">${i('num','No.')}${i('col','Colonia')}</div>`+i('ciudad','Ciudad');
+  }
+  return h;
+}
+/* ---- modelo de documento: lista de bloques ---- */
+const R=(s,o={})=>({s,...o});
+function modelo(){
+  const S=SET,B=[];
+  if(kind===1){
+    const par=(rs,al='both',after=8)=>B.push({runs:rs,al,after});
+    par([R(F.fechaA||'')],'left',8);
+    par([R('ASUNTO: ',{b:1}),R('Solicitud de apoyo para continuidad de tratamiento de hemodiálisis.')],'left',8);
+    par([R('A QUIEN CORRESPONDA:',{b:1})],'left',8);
+    par([R('Por medio de la presente, hago constar que el C. '),R(F.nombreCI||'__________',{b:1}),R(`, paciente ${F.sexo} de ${F.edad||'__'} años de edad, cuenta con diagnóstico de enfermedad renal crónica (ERC) estadio G5, KDIGO, secundaria a ${F.etio||'__________'}, por lo que requiere terapia de sustitución de la función renal mediante hemodiálisis de manera continua e indefinida.`)]);
+    par([R(F.exam||'')]);par([R(F.rx||'')]);
+    (F.fin||'').split(/\n\s*\n/).filter(x=>x.trim()).forEach(x=>par([R(x.trim())]));
+    par([R('ATENTAMENTE',{b:1})],'center',22);
+    par([R(S.dr)],'center',0);par([R('Médico Cirujano')],'center',0);par([R('Cédula profesional: '+S.ced)],'center',0);par([R(S.cargo)],'center',0);par([R(S.centro)],'center',0);
+    return {B,sz:21};
+  }
+  if(kind===4){
+    (F.nota||'').split('\n').forEach((ln,ix)=>B.push({runs:[R(ln)],al:'left',after:0,sz:ix===0?24:0}));
+    return {B,sz:21};
+  }
+  if(kind===3){
+    const par=(rs,al='both',after=12)=>B.push({runs:rs,al,after});
+    par([R(F.fechaC||'')],'left',12);
+    par([R('A QUIEN CORRESPONDA:',{b:1})],'left',12);
+    par([R('Se informa que el '),R('C. '+(F.nombre||'__________'),{b:1}),R(`, paciente ${F.sexo} de ${F.edad||'__'} años de edad, con número de expediente `),R(F.exp||'__',{b:1}),R(`, cuenta con diagnóstico de enfermedad renal crónica 5 KDIGO secundario a ${F.etio||'__________'}. Actualmente porta ${F.accTr||'__________'} y se encuentra en terapia de sustitución renal con hemodiálisis en el ${S.centro}.`)]);
+    par([R(F.rx3||'')]);par([R(F.cierre||'')]);
+    par([R('Atentamente,')],'left',18);
+    par([R(S.dr,{b:1})],'left',6);par([R('Ced. Prof. '+S.ced)],'left',6);par([R(S.cargo)],'left',0);
+    return {B,sz:21};
+  }
+  const bl=(s)=>B.push({runs:[R(s,{b:1})],al:'both',after:0});
+  const sp=()=>B.push({runs:[R('')],al:'both',after:0});
+  const li=s=>B.push({runs:[R(s,{b:1})],al:'both',after:0,bullet:1});
+  B.push({runs:[R('CONSENTIMIENTO BAJO INFORMACION PARA LA SUSPENSIÓN DE SESIÓN DE HEMODIÁLISIS',{b:1})],al:'center',after:0,sz:28});sp();
+  bl('EL PRESENTE DOCUMENTO TIENE EL OBJETIVO DE CONFIRMAR SU AUTORIZACIÓN PARA LLEVAR A CABO LA SUSPENSIÓN DE UNA SESIÓN DE HEMODIÁLISIS A LA QUE ACUDE USTED, SU FAMILIAR O SU REPRESENTADO.');sp();
+  bl('UNA VEZ QUE HAYA USTED RECIBIDO EN FORMA CLARA Y A SU ENTERA SATISFACCIÓN LA INFORMACIÓN Y HAYAN SIDO RESUELTAS SUS DUDAS SOBRE LA SUSPENSIÓN DE DICHO PROCEDIMIENTO, LE PEDIMOS QUE MANIFIESTE SU CONFIRMACIÓN DE SUSPENSIÓN ASENTANDO SU NOMBRE Y FIRMA O BIEN SU HUELLA DIGITAL EN LOS SITIOS CORRESPONDIENTES DE ESTE MISMO DOCUMENTO.');sp();
+  bl('LAS CAUSAS PARA SUSPENDER UN TRATAMIENTO DE HEMODIÁLISIS SE DIVIDEN EN ABSOLUTAS Y RELATIVAS.');sp();
+  bl('SE CONSIDERAN COMO CAUSAS ABSOLUTAS LAS SIGUIENTES:');
+  ['BACTEREMIAS','SÍNDROME CORONARIO AGUDO','CRISIS CONVULSIVAS','HIPOTENSIÓN REFRACTARIA','ARRITMIAS CARDIACAS INESTABLES','ANAFILAXIA','EMERGENCIA HIPERTENSIVA','EMBOLISMO AÉREO'].forEach(li);sp();
+  bl('LAS CAUSAS RELATIVAS SON:');
+  ['DIARREA AGUDA','ANSIEDAD','ESPASMOS MUSCULARES INTENSOS','ACCESO VASCULAR DISFUNCIONAL','REACCIÓN AL PURIESTÉRIL'].forEach(li);sp();
+  bl('LAS CAUSAS ABSOLUTAS SON INDICACIÓN INCONDICIONAL PARA LA SUSPENSIÓN DE LA SESIÓN.');sp();
+  bl('SI USTED DESEA SUSPENDER LA SESIÓN POR CUESTIONES DE ÍNDOLE PERSONAL, DEBE CONOCER LOS RIESGOS DE UNA SUBDIÁLISIS:');
+  ['RIESGO CARDIOVASCULAR Y DAÑO VASCULAR SISTÉMICO','HIPERVOLEMIA','HIPERPOTASEMIA','EMERGENCIA HIPERTENSIVA'].forEach(li);
+  bl('LO QUE CONLLEVA A LARGO PLAZO UNA DISMINUCIÓN EN LA EXPECTATIVA DE VIDA Y DETERIORO DEL PRONÓSTICO ACTUAL.');sp();
+  bl('EN VIRTUD DE LO EXPLICADO, MANIFIESTO EXPRESAMENTE, MI AUTORIZACIÓN PARA LA SUSPENSIÓN DE SESIÓN EN MI PERSONA O DE MI FAMILIAR Y/O REPRESENTADO.');sp();
+  bl(LONG36);sp();
+  const u=(s,n)=>s||'_'.repeat(n);
+  B.push({runs:[R(`En la ciudad de León, Guanajuato, a los ${F.dia||'__ ___ ____'} siendo las ${F.hora||'__:__'} horas.`)],al:'both',after:0});
+  B.push({runs:[R('Yo '),R(F.nombreCI||'__________',{b:1}),R(' de '),R(F.edad||'__',{b:1}),R(` años de edad, con fecha de nacimiento ${F.nac||'__/__/__'} y con domicilio actual en la calle ${u(F.calle,18)} No ${u(F.num,5)} de la colonia ${u(F.col,18)} en la ciudad de: ${u(F.ciudad,12)} del estado de GUANAJUATO, País: MÉXICO.`)],al:'both',after:0});
+  sp();
+  bl(LONG41.replace('DIÁLISIS Y TRASPLANTES ALBA',S.clin)+'.');
+  sp();
+  B.push({sig:1});
+  return {B,sz:22,head:1};
+}
+/* ---- render HTML ---- */
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function render(){
+  const M=modelo();let h='';
+  if(M.head)h+=`<table class="h"><tr><td rowspan="3" style="width:19%"><img src="${LOGOU}" style="max-width:100%;max-height:70px"></td><td>${esc(S('clin2'))}</td><td style="width:26%;text-align:left">FC:&nbsp;&nbsp;&nbsp; ${esc(SET.fc)}</td></tr><tr><td>${esc(SET.uni)}</td><td style="text-align:left">FM:</td></tr><tr><td class="sh">CONSENTIMIENTO BAJO INFORMACIÓN PARA LA SUSPENSIÓN DE SESIÓN DE HEMODIÁLISIS</td><td>Políticas</td></tr></table>`;
+  let inUl=false;
+  for(const b of M.B){
+    if(b.sig){h+=`<div class="sig"><div><b>AUTORIZO LA SUSPENSIÓN DE LA SESIÓN</b><div class="ln">NOMBRE Y FIRMA</div></div><div><b style="font-weight:400">MEDICO RESPONSABLE</b><div class="ln">NOMBRE Y FIRMA<br>${esc(SET.dr)}</div></div></div><div class="sig"><div><div class="ln">NOMBRE Y FIRMA DE TESTIGO</div></div><div><div class="ln">NOMBRE Y FIRMA DE TESTIGO</div></div></div>`;continue}
+    const t=b.runs.map(r=>`<span class="${r.b?'b ':''}${r.u?'u':''}">${esc(r.s)}</span>`).join('');
+    if(b.bullet){if(!inUl){h+='<ul>';inUl=true}h+=`<li class="b">${t}</li>`;continue}
+    if(inUl){h+='</ul>';inUl=false}
+    const fs=b.sz?`font-size:${b.sz/2}pt;`:'';
+    h+=`<p style="text-align:${b.al==='both'?'justify':b.al};margin-bottom:${b.after}pt;${fs}">${b.runs.every(r=>!r.s)?'&nbsp;':t}</p>`;
+  }
+  if(inUl)h+='</ul>';
+  const sh=$('#sheet');sh.style.fontSize=(M.sz/2)+'pt';sh.style.lineHeight=kind===2?'1.15':'1.25';sh.innerHTML=h;
+}
+function S(){return 'Alba Diálisis y Trasplantes'}
+/* ---- docx ---- */
+const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+function zip(files){
+  const enc=new TextEncoder(),ch=[],cd=[];let off=0;
+  const u16=n=>[n&255,n>>8&255],u32=n=>[n&255,n>>8&255,n>>16&255,n>>>24&255];
+  for(const [name,data] of files){
+    const nb=enc.encode(name),d=typeof data==='string'?enc.encode(data):data,c=crc(d);
+    const lh=[0x50,0x4b,3,4,...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(nb.length),...u16(0)];
+    ch.push(new Uint8Array(lh),nb,d);
+    cd.push(new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
+    off+=lh.length+nb.length+d.length;
+  }
+  const cdl=cd.reduce((a,x)=>a+x.length,0);
+  const end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cdl),...u32(off),0,0]);
+  return new Blob([...ch,...cd,end],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+const xe=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function wr(r,sz){return `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${r.b?'<w:b/>':''}${r.u?'<w:u w:val="single"/>':''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${xe(r.s)}</w:t></w:r>`}
+function wp(b,dsz,extra=''){const sz=b.sz||dsz;const jc={both:'both',left:'left',right:'right',center:'center'}[b.al]||'left';
+  return `<w:p><w:pPr>${b.bullet?'<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>':''}<w:spacing w:before="0" w:after="${Math.round((b.after||0)*20)}"/><w:jc w:val="${jc}"/></w:pPr>${extra}${b.runs.map(r=>wr(r,sz)).join('')}</w:p>`}
+function imgInfo(u){return new Promise(res=>{const i=new Image();i.onload=()=>res({w:i.naturalWidth,h:i.naturalHeight});i.onerror=()=>res({w:289,h:213});i.src=u})}
+async function docx(){
+  const M=modelo(),dsz=M.sz;let body='';
+  const files=[];
+  const ex=LOGOU.startsWith('data:image/png')?'png':'jpeg',ext=ex==='png'?'png':'jpg';
+  const cell=(w,inner,extra='')=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${extra}</w:tcPr>${inner}</w:tc>`;
+  const cp=(t,o={})=>`<w:p><w:pPr><w:spacing w:after="0"/><w:jc w:val="${o.jc||'center'}"/></w:pPr>${t?`<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/>${o.b?'<w:b/>':''}<w:sz w:val="19"/></w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r>`:''}</w:p>`;
+  let logoXml='';
+  if(M.head){
+    const bin=Uint8Array.from(atob(LOGOU.split(',')[1]),c=>c.charCodeAt(0));files.push(['word/media/logo.'+ext,bin]);
+    const d=await imgInfo(LOGOU),cx=Math.round(1.0*914400),cy=Math.round(cx*d.h/d.w);
+    logoXml=`<w:p><w:pPr><w:spacing w:after="0"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="logo"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="logo.${ext}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+    const bd='<w:tcBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/></w:tcBorders>';
+    const tb=(a,b,c)=>`<w:tr>${a}${b}${c}</w:tr>`;
+    const tbl=`<w:tbl><w:tblPr><w:tblW w:w="10800" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="2000"/><w:gridCol w:w="6600"/><w:gridCol w:w="2200"/></w:tblGrid>`+
+     tb(cell(2000,logoXml,bd+'<w:vMerge w:val="restart"/><w:vAlign w:val="center"/>'),cell(6600,cp('Alba Diálisis y Trasplantes'),bd),cell(2200,cp('FC:    '+SET.fc,{jc:'left'}),bd))+
+     tb(cell(2000,'<w:p/>',bd+'<w:vMerge/>'),cell(6600,cp(SET.uni),bd),cell(2200,cp('FM:',{jc:'left'}),bd))+
+     tb(cell(2000,'<w:p/>',bd+'<w:vMerge/>'),cell(6600,cp('CONSENTIMIENTO BAJO INFORMACIÓN PARA LA SUSPENSIÓN DE SESIÓN DE HEMODIÁLISIS',{b:1}),bd+'<w:shd w:val="clear" w:color="auto" w:fill="FDE4D4"/>'),cell(2200,cp('Políticas'),bd))+'</w:tbl><w:p><w:pPr><w:spacing w:after="120"/></w:pPr></w:p>';
+    body+=tbl;
+  }
+  for(const b of M.B){
+    if(b.sig){
+      const sg=(t,n)=>`<w:p><w:pPr><w:spacing w:before="600" w:after="0"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/></w:rPr><w:t>${xe(t)}</w:t></w:r></w:p>`;
+      const ln='<w:tcBorders><w:top w:val="single" w:sz="6"/></w:tcBorders>';
+      const t2=(a,b,hb)=>`<w:tbl><w:tblPr><w:tblW w:w="10800" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="5000"/><w:gridCol w:w="800"/><w:gridCol w:w="5000"/></w:tblGrid><w:tr>${cell(5000,a)}${cell(800,'<w:p/>')}${cell(5000,b)}</w:tr></w:tbl>`;
+      const lbl=(t,bold)=>`<w:p><w:pPr><w:spacing w:before="240" w:after="0"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/>${bold?'<w:b/>':''}<w:sz w:val="22"/></w:rPr><w:t>${xe(t)}</w:t></w:r></w:p>`;
+      const sl=(t)=>`<w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="6" w:space="1" w:color="000000"/></w:pBdr><w:spacing w:before="700" w:after="0"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/></w:rPr><w:t>${xe(t)}</w:t></w:r></w:p>`;
+      body+=t2(lbl('AUTORIZO LA SUSPENSIÓN DE LA SESIÓN',1)+sl('NOMBRE Y FIRMA'),lbl('MEDICO RESPONSABLE',0)+sl('NOMBRE Y FIRMA')+`<w:p><w:pPr><w:spacing w:after="0"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/></w:rPr><w:t>${xe(SET.dr)}</w:t></w:r></w:p>`);
+      body+=t2(sl('NOMBRE Y FIRMA DE TESTIGO'),sl('NOMBRE Y FIRMA DE TESTIGO'));
+      continue}
+    body+=wp(b,dsz);
+  }
+  const ns='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
+  const mar=kind===4?'w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"':kind===3?'w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"':kind===1?'w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"':'w:top="720" w:right="720" w:bottom="720" w:left="720"';
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${ns}><w:body>${body}<w:sectPr>${kind===3?'<w:pgSz w:w="11909" w:h="16834"/>':'<w:pgSz w:w="12240" w:h="15840"/>'}<w:pgMar ${mar} w:header="400" w:footer="400" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const num=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="●"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`;
+  const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/></Types>`;
+  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+  const drel=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdNum" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>${M.head?`<Relationship Id="rIdImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.${ext}"/>`:''}</Relationships>`;
+  return zip([['[Content_Types].xml',ct],['_rels/.rels',rels],['word/document.xml',doc],['word/numbering.xml',num],['word/_rels/document.xml.rels',drel],...files]);
+}
+function nombreArchivo(){const n=(kind===2?F.nombreCI:F.nombre)||'paciente';const d=hoy();return (kind===1?'Carta_apoyo_':kind===3?'Carta_transporte_':kind===4?'Nota_evento_':'CI_suspension_')+n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'')+`_${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}.docx`}
+/* ---- UI ---- */
+function pintaLista(){
+  const q=$('#q').value.trim().toLowerCase(),L=$('#lista');
+  const r=PAC.filter(p=>!q||(p.nombre||'').toLowerCase().includes(q)||expTxt(p.expediente).toLowerCase().includes(q)).slice(0,60);
+  L.innerHTML='';
+  if(!PAC.length){L.innerHTML='<div class="hint">Sin pacientes cargados.</div>';return}
+  r.forEach(p=>{const d=document.createElement('div');d.textContent=`${p.nombre||'(sin nombre)'} · ${expTxt(p.expediente)}`;d.onclick=()=>{[...L.children].forEach(x=>x.classList.remove('on'));d.classList.add('on');F=nuevoF(p);panel()};L.appendChild(d)});
+}
+const SV='Signos vitales: TA ___/___ mmHg, FC ___ lpm, FR ___ rpm, SatO2 ___% (aire ambiente / O2 ___ L/min), Temp ___ °C, glucosa capilar ___ mg/dL.';
+const NOTAS=[
+{id:'res',t:'Resumen de sesión de hemodiálisis',f:c=>`RESUMEN DE SESIÓN DE HEMODIÁLISIS
+Fecha: ${c.dia}   Turno: ___   Sesión núm.: ___   Máquina/sillón: ___
+Paciente: ${c.nombre}, ${c.sexo}, ${c.edad} años. Exp. ${c.exp}.
+ERC estadio 5${c.etio?', secundaria a '+c.etio:''}, en hemodiálisis.
+Acceso vascular: ${c.acc}, ___ (funcional / disfuncional), sin datos de infección.
+
+Prescripción: tiempo ${c.r.tiempo||'___'}, Qb ${c.r.qs||'___'}, Qd ${c.r.qd||'___'}, filtro ${c.r.filtro||'___'}, Na ${c.r.na||'___'}, K ${c.r.k||'___'}, Ca ${c.r.ca||'___'}, Temp ${c.r.tmp||'___'}, heparina ${c.r.hep||'___'}.
+Peso seco ___ kg. Peso pre ___ kg / post ___ kg. UF programada ___ mL / lograda ___ mL.
+TA pre ___/___ mmHg, durante ___/___ mmHg, post ___/___ mmHg. FC pre ___ / post ___ lpm.
+Duración efectiva: ___ h.
+Medicamentos durante la sesión: eritropoyetina ___, hierro ___, otros ___.
+Complicaciones: ninguna / ___.
+Tolerancia a la sesión: ___ (buena / regular / mala).
+Sello del catéter: ${c.r.sello||'___'}.
+Condiciones al egreso: ___ (estable, asintomático, sin sangrado en sitio de acceso).
+Pendientes / indicaciones: ___`},
+{id:'cat',t:'Sospecha de infección de catéter',f:c=>nhead('SOSPECHA DE INFECCIÓN RELACIONADA CON CATÉTER',c)+`
+EVENTO: Durante la sesión núm. ___ el paciente presenta fiebre y/o escalofríos ___ min después de ___ (conectarse / iniciar la sesión). Refiere ___.
+${SV}
+EXPLORACIÓN: Sitio de salida del catéter: eritema ( ), induración ( ), secreción purulenta ( ), dolor en el trayecto o túnel ( ). Apósito: ___. Estado general: ___. Otros focos: pulmonar ___, urinario ___, piel y tejidos blandos ___, FAV/injerto ___.
+IMPRESIÓN: Sospecha de infección relacionada con catéter (infección del sitio de salida / tunelitis / bacteriemia relacionada con catéter).
+PLAN:
+1. Hemocultivos pareados ANTES del antibiótico: uno periférico y uno de cada luz del catéter. Hora de toma: ___.
+2. Biometría hemática, PCR ___, glucosa. Cultivo de la secreción del sitio de salida si hay.
+3. Antibiótico empírico según protocolo de la unidad (cobertura para Gram positivos incluyendo SAMR y, según el caso, Gram negativos), ajustado a hemodiálisis: ___.
+4. Sello antibiótico del catéter según protocolo: ___.
+5. Valorar retiro o recambio del catéter si hay inestabilidad hemodinámica, tunelitis o absceso, bacteriemia persistente más de 48-72 h, o germen de difícil erradicación.
+6. Vigilar datos de sepsis. Si hay inestabilidad hemodinámica, alteración del estado de alerta o falla orgánica: traslado a urgencias.
+7. Se informa al nefrólogo tratante: ___. Seguimiento de cultivos: ___.
+EVOLUCIÓN: ___.
+DESTINO AL EGRESO: ___.`},
+{id:'conv',t:'Convulsión en sesión',f:c=>nhead('CRISIS CONVULSIVA',c)+`
+EVENTO: A los ___ min de la sesión núm. ___ presenta crisis convulsiva ___ (tónico-clónica generalizada / focal) de ___ min de duración, con ___ (pérdida del estado de alerta, relajación de esfínteres, mordedura de lengua). Antecedente de epilepsia: ___.
+MANEJO INMEDIATO: Se suspende la sesión / se pone en recirculación ( ). Decúbito lateral, protección de la vía aérea y de lesiones, oxígeno suplementario. Sin introducir objetos en la boca.
+${SV}
+ESTADO POSTCRÍTICO: Glasgow ___. Pupilas ___. Déficit focal: ___. Estado de alerta: ___.
+DESCARTAR CAUSAS: hipoglucemia (glucosa ___), síndrome de desequilibrio dialítico, hipertensión severa, trastornos de sodio, uremia, evento vascular cerebral, fármacos, abstinencia.
+MEDICAMENTOS: ___ (fármaco, dosis y hora). Si la crisis dura más de 5 min o se repite, manejo anticonvulsivo según protocolo.
+PLAN: Traslado a urgencias para valoración y estudios: ___. Se informa al nefrólogo tratante y a familiar ___.
+CIERRE DE SESIÓN: ___ (suspendida / retorno de sangre realizado). Tiempo efectivo de diálisis ___ min.`},
+{id:'sat',t:'Desaturación / dificultad respiratoria',f:c=>nhead('DESATURACIÓN / DIFICULTAD RESPIRATORIA',c)+`
+EVENTO: A los ___ min de la sesión núm. ___ presenta desaturación a ___% con ___ (disnea, tos, dolor torácico, taquipnea). Ganancia de peso interdialítica ___ kg. Peso seco ___ kg.
+${SV}
+EXPLORACIÓN: Estado de alerta ___, uso de músculos accesorios ( ), ingurgitación yugular ( ), campos pulmonares ___ (estertores / sibilancias / hipoventilación), ruidos cardiacos ___, edema ___. Circuito extracorpóreo: ___ (sin burbujas / aire visible).
+MANEJO: Posición semisentado, oxígeno suplementario ___ L/min con SatO2 posterior ___%. Se ___ (suspende / se mantiene) la sesión; ultrafiltración ___ (aumentada / suspendida). Si hay sospecha de embolia aérea: pinzar líneas, decúbito lateral izquierdo en Trendelenburg y oxígeno a flujo alto.
+CAUSAS A CONSIDERAR: sobrecarga de volumen o edema agudo pulmonar, neumonía, derrame pleural, tromboembolia pulmonar, reacción al dializador, embolia aérea, síndrome coronario agudo, broncoespasmo.
+ESTUDIOS: ECG ___, radiografía de tórax ___.
+PLAN: ___. Si persiste desaturación o dificultad respiratoria: traslado a urgencias.
+EVOLUCIÓN: SatO2 final ___%. DESTINO: ___.`},
+{id:'hipo',t:'Hipotensión intradiálisis',f:c=>nhead('HIPOTENSIÓN INTRADIÁLISIS',c)+`
+EVENTO: A los ___ min de la sesión núm. ___ presenta TA ___/___ mmHg (TA previa ___/___) con ___ (mareo, náusea, vómito, calambres, diaforesis, bostezos). Ultrafiltración acumulada ___ mL. Peso pre ___ kg, peso seco ___ kg.
+${SV}
+MANEJO: Posición de Trendelenburg, se disminuye / suspende la ultrafiltración, solución salina 0.9% ___ mL en bolo, oxígeno si es necesario. Se revisó ___ (temperatura del dializado, sodio, antihipertensivos tomados hoy, ingesta).
+RESPUESTA: TA posterior ___/___ mmHg a los ___ min. Síntomas: ___.
+CAUSAS A CONSIDERAR: exceso de ultrafiltración, peso seco sobreestimado, antihipertensivos, disfunción cardiaca, sangrado, sepsis, arritmia, infarto.
+PLAN: ___ (continuar con UF reducida / terminar la sesión antes de tiempo). Revisar peso seco y esquema de antihipertensivos. Si no responde, hay dolor torácico o alteración del estado de alerta: traslado a urgencias.
+CIERRE: TA al egreso ___/___ mmHg. Condición: ___.`},
+{id:'hta',t:'Hipertensión severa',f:c=>nhead('HIPERTENSIÓN SEVERA',c)+`
+EVENTO: TA ___/___ mmHg (pre / intradiálisis) con ___ (cefalea, visión borrosa, dolor torácico, disnea, déficit neurológico). Medicamentos antihipertensivos tomados hoy: ___. Ganancia de peso interdialítica ___ kg.
+${SV}
+EXPLORACIÓN: Estado de alerta ___, fondo de ojo ___, campos pulmonares ___, edema ___, déficit neurológico focal ___.
+IMPRESIÓN: ___ (hipertensión severa asintomática / urgencia hipertensiva / emergencia hipertensiva con daño a órgano blanco: ___).
+MANEJO: Reposo, ultrafiltración para alcanzar peso seco, antihipertensivo ___ (fármaco, dosis, hora), nueva toma de TA a los ___ min: ___/___ mmHg.
+PLAN: ECG ___. Si hay síntomas neurológicos, dolor torácico, edema agudo pulmonar o TA que no cede: traslado a urgencias. Ajustar peso seco y esquema antihipertensivo con el nefrólogo tratante.`},
+{id:'sca',t:'Dolor torácico / sospecha de SCA',f:c=>nhead('DOLOR TORÁCICO',c)+`
+EVENTO: A los ___ min de la sesión núm. ___ presenta dolor torácico ___ (opresivo / punzante), irradiado a ___, intensidad ___/10, con ___ (diaforesis, náusea, disnea). Antecedentes cardiovasculares: ___.
+${SV}
+EXPLORACIÓN: ___.
+MANEJO: Se reduce o suspende la ultrafiltración, reposo, oxígeno si SatO2 menor de 94%. ECG de 12 derivaciones a las ___ h: ___ (ritmo, cambios del ST, onda T). Se corrige hipotensión si la hay.
+MEDICAMENTOS: ___ (fármaco, dosis y hora).
+PLAN: Si hay cambios isquémicos, dolor persistente, inestabilidad hemodinámica o arritmia: traslado a urgencias con ECG y nota. Informe al nefrólogo tratante y al familiar ___.
+CIERRE DE SESIÓN: ___.`},
+{id:'arr',t:'Arritmia / palpitaciones',f:c=>nhead('ARRITMIA',c)+`
+EVENTO: A los ___ min de la sesión núm. ___ se detecta ___ (taquicardia / bradicardia / ritmo irregular), FC ___ lpm, con ___ (palpitaciones, mareo, síncope, dolor torácico).
+${SV}
+ECG: ___ (ritmo, QRS, onda T, intervalo QT). Último potasio conocido: ___ (fecha ___). Potasio del baño: ___.
+MANEJO: Se ___ (suspende / continúa) la sesión, monitorización continua, oxígeno si es necesario. Corrección de causa: ___ (hiper o hipopotasemia, hipoxemia, isquemia).
+PLAN: Potasio y electrolitos ___. Si es inestable (hipotensión, dolor torácico, alteración del estado de alerta) o el ritmo es de riesgo: traslado a urgencias.`},
+{id:'flujo',t:'Disfunción de catéter (flujo insuficiente)',f:c=>nhead('DISFUNCIÓN DE CATÉTER',c)+`
+EVENTO: Flujo sanguíneo insuficiente (Qb alcanzado ___ mL/min, presión arterial ___ / venosa ___ mmHg), ___ (no aspira / alarmas frecuentes). Sesión núm. ___.
+EXPLORACIÓN: Sitio de salida ___, catéter acodado o fijación ___, pinzas ___, vías ___ (permeables / difícil aspiración).
+MANEJO: Cambio de posición del paciente y del brazo, revisión de acodaduras, lavado con solución salina, inversión de líneas ( ). Agente trombolítico intraluminal según protocolo: ___ (fármaco, dosis, tiempo de permanencia ___ min).
+RESULTADO: Flujo final ___ mL/min. Sesión ___ (completada / acortada).
+PLAN: Valorar estudio de imagen del catéter / recambio con cirugía vascular o intervencionismo si la disfunción persiste. Informar al nefrólogo tratante. Sello al final: ___.`},
+{id:'sang',t:'Sangrado de sitio de acceso',f:c=>nhead('SANGRADO EN SITIO DE ACCESO',c)+`
+EVENTO: Sangrado en ___ (sitio de punción de FAV o injerto / sitio de salida del catéter) ___ (durante / al finalizar) la sesión núm. ___. Duración del sangrado ___ min, pérdida estimada ___ mL.
+${SV}
+Anticoagulación en sesión: ___ (heparina bolo ___ / infusión ___). Antiagregantes o anticoagulantes orales: ___.
+MANEJO: Compresión directa ___ min, hemostasia lograda a las ___ h. Se revisa y se ajusta la heparina: ___.
+PLAN: Vigilar el sitio, no manipular el acceso. Si recurre, hay hematoma en expansión, signos de inestabilidad hemodinámica o sospecha de estenosis: valoración por cirugía vascular. Biometría hemática ___.`},
+{id:'calam',t:'Calambres musculares',f:c=>nhead('CALAMBRES MUSCULARES',c)+`
+EVENTO: Calambres en ___ (miembros pélvicos / abdomen) a los ___ min de la sesión núm. ___. Ultrafiltración acumulada ___ mL, peso seco ___ kg.
+${SV}
+MANEJO: Se reduce la ultrafiltración, solución salina 0.9% ___ mL, estiramiento y masaje, ___ (otras medidas).
+RESPUESTA: ___.
+PLAN: Revisar peso seco, ganancias de peso interdialíticas y sodio del dializado. Si los calambres son recurrentes o hay hipotensión asociada: reportar al nefrólogo tratante.`},
+{id:'gluc',t:'Hipoglucemia',f:c=>nhead('HIPOGLUCEMIA',c)+`
+EVENTO: Paciente con ___ (diaforesis, temblor, mareo, alteración del estado de alerta) a los ___ min de la sesión núm. ___. Glucosa capilar ___ mg/dL. Tratamiento para diabetes: ___ (insulina / hipoglucemiantes). Último alimento: ___ h.
+${SV}
+MANEJO: Si está alerta y puede deglutir, carbohidratos de absorción rápida por vía oral. Si no, glucosa intravenosa según protocolo: ___. Glucosa de control a los 15 min: ___ mg/dL.
+PLAN: Revisar dosis de insulina o hipoglucemiantes y horarios de alimentación con el tratante. Si no recupera el estado de alerta o la glucosa persiste baja: traslado a urgencias.`},
+{id:'reac',t:'Reacción de hipersensibilidad / pirógena',f:c=>nhead('REACCIÓN DURANTE LA SESIÓN',c)+`
+EVENTO: A los ___ min de iniciar la sesión núm. ___ presenta ___ (prurito, urticaria, disnea, sibilancias, hipotensión, fiebre y escalofríos, dolor lumbar o torácico). Dializador: ___. Medicamentos o soluciones administrados previamente: ___.
+${SV}
+MANEJO: Se suspende la sesión sin retorno de sangre si hay anafilaxia o reacción severa ( ), se pinzan líneas. ___ (adrenalina IM, antihistamínico, esteroide, oxígeno, soluciones; fármaco, dosis y hora).
+IMPRESIÓN: ___ (reacción al dializador / reacción al fármaco / reacción pirógena o bacteriemia / otra).
+PLAN: Si es reacción pirógena o hay fiebre y escalofríos: hemocultivos periférico y del circuito antes de antibiótico. Notificar al nefrólogo y registrar lote del dializador y del medicamento. Traslado a urgencias si hay compromiso de vía aérea, hipotensión persistente o anafilaxia.`},
+{id:'egr',t:'Suspensión de sesión / egreso anticipado',f:c=>nhead('SUSPENSIÓN DE SESIÓN',c)+`
+Se suspende la sesión núm. ___ a los ___ min de tratamiento (programada ___ h) por ___ (solicitud del paciente / causa clínica: ___ ).
+${SV}
+Se informan al paciente y a su familiar los riesgos de la subdiálisis: sobrecarga de volumen, hiperpotasemia, descompensación cardiovascular y emergencia hipertensiva. Consentimiento informado firmado: ___ (sí / no).
+Retorno de sangre: ___ (realizado / no realizado). Sello del catéter: ___.
+Peso pre ___ kg / post ___ kg. UF lograda ___ mL.
+Condición al egreso: ___. Se indica acudir a la siguiente sesión programada el ___ o a urgencias si presenta disnea, dolor torácico, edema, debilidad o palpitaciones.`}
+];
+const nhead=(tit,c)=>`NOTA DE EVENTO EN HEMODIÁLISIS: ${tit}
+Fecha: ${c.dia}   Hora: ${c.hora}   Máquina/sillón: ___
+Paciente: ${c.nombre}, ${c.sexo}, ${c.edad} años. Exp. ${c.exp}.
+ERC estadio 5${c.etio?', secundaria a '+c.etio:''}, en hemodiálisis. Acceso vascular: ${c.acc}.`;
+let NT='res';
+function ctxNota(){return {nombre:F.nombreCI||F.nombre||'__________',sexo:F.sexo||'masculino',edad:F.edad||'__',exp:F.exp||'__',etio:F.etio||'',acc:F.accTr||'___',dia:F.dia,hora:F.hora,r:F.frx||{}}}
+function genNota(){const n=NOTAS.find(x=>x.id===NT)||NOTAS[0];return n.f(ctxNota())}
+
+function panel(){
+  if(kind===4&&F.nota===undefined)F.nota=genNota();
+  $('#form').innerHTML=formHTML();
+  $('#form').querySelectorAll('[data-k]').forEach(e=>{const f=()=>{F[e.dataset.k]=e.value;render()};e.addEventListener('input',f);e.addEventListener('change',f)});
+  if(kind===4){
+    $('#ntsel').onchange=e=>{NT=e.target.value;F.nota=genNota();panel()};
+    $('#ntgen').onclick=()=>{F.nota=genNota();panel()};
+    $('#ntcopy').onclick=async()=>{const b=$('#ntcopy');try{await navigator.clipboard.writeText(F.nota||'')}catch(e){const ta=$('#form textarea[data-k=nota]');ta.select();document.execCommand('copy')}b.textContent='Copiado';setTimeout(()=>b.textContent='Copiar texto',1200)};
+  }
+  $('#vacio').hidden=true;$('#sheet').hidden=false;$('#bpdf').disabled=$('#bdocx').disabled=false;render();
+}
+function tab(k){kind=k;$('#t1').classList.toggle('on',k===1);$('#t2').classList.toggle('on',k===2);$('#t3').classList.toggle('on',k===3);$('#t4').classList.toggle('on',k===4);if(!Object.keys(F).length)F=nuevoF(null);panel()}
+$('#t1').onclick=()=>tab(1);$('#t2').onclick=()=>tab(2);$('#t3').onclick=()=>tab(3);$('#t4').onclick=()=>tab(4);
+$('#q').oninput=pintaLista;
+$('#f').onchange=async e=>{
+  const fl=e.target.files[0];if(!fl)return;
+  try{const j=JSON.parse(await fl.text());
+    if(!j||!Array.isArray(j.patients))throw 0;
+    PAC=j.patients.filter(p=>p&&!p.deleted&&p.nombre).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+    $('#est').textContent=`${PAC.length} pacientes cargados`;pintaLista();
+  }catch(err){$('#est').textContent='Ese archivo no parece un respaldo de Pase HD'}
+  e.target.value='';
+};
+$('#bpdf').onclick=()=>{const t=document.title;document.title=nombreArchivo().replace('.docx','');window.print();setTimeout(()=>document.title=t,500)};
+$('#bdocx').onclick=async()=>{const b=await docx(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nombreArchivo();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
+[['dr','#s-dr'],['ced','#s-ced'],['cargo','#s-cargo'],['centro','#s-centro'],['clin','#s-clin'],['uni','#s-uni'],['fc','#s-fc']].forEach(([k,s])=>{$(s).value=SET[k];$(s).oninput=e=>{SET[k]=e.target.value;guarda();faltaF();if(!$('#sheet').hidden)render()}});
+$('#s-logo').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{LOGOU=r.result;guarda();if(!$('#sheet').hidden)render()};r.readAsDataURL(f)};
+$('#s-quitalogo').onclick=()=>{LOGOU=LOGO;guarda();if(!$('#sheet').hidden)render()};
+function faltaF(){$('#s-falta').hidden=!!(SET.dr.trim()&&SET.ced.trim())}
+faltaF();pintaLista();
+/* Pacientes de Pase HD guardados en este dispositivo (solo lectura) */
+const paseExp=x=>{x=String(x||'').trim().toUpperCase();if(!x||/^[A-Z]/.test(x))return x;let v=null;try{v=localStorage.getItem('expPrefix')}catch(e){}return (v===null?'RL':v)+x};
+const paseNom=n=>String(n||'').replace(/\s+/g,' ').trim().replace(/\s*-\s*(ACTIVO|AC)\s*$/i,'').replace(/\s*,/g,',').replace(/[.,\s]+$/,'');
+const paseAbrir=()=>{try{const h=JSON.parse(localStorage.getItem('pase-abrir')||'null');localStorage.removeItem('pase-abrir');return h&&h.e&&Date.now()-h.at<60000?h:null}catch(e){return null}};
+async function paseLee(){
+  if(!window.indexedDB)return [];
+  if(indexedDB.databases){const l=await indexedDB.databases();if(!l.some(x=>x.name==='pase-hd'))return []}
+  return new Promise(res=>{const r=indexedDB.open('pase-hd');r.onupgradeneeded=()=>r.transaction.abort();r.onerror=()=>res([]);
+    r.onsuccess=()=>{const d=r.result;try{const g=d.transaction('patients').objectStore('patients').getAll();g.onsuccess=()=>{d.close();res(g.result.filter(p=>p&&!p.deleted&&p.nombre))};g.onerror=()=>{d.close();res([])}}catch(e){d.close();res([])}}})}
+(async()=>{const h=paseAbrir(),L=await paseLee();if(!L.length||PAC.length)return;
+  PAC=L.map(p=>Object.assign({},p,{k:p.expediente,expediente:paseExp(p.expediente),nombre:paseNom(p.nombre)})).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  $('#est').textContent=PAC.length+' pacientes de Pase HD en este dispositivo';
+  const p=h&&PAC.find(x=>x.k===h.e);if(p)$('#q').value=p.expediente;pintaLista();
+  if(p){const d=[...$('#lista').children].find(x=>x.textContent.endsWith('· '+expTxt(p.expediente)));if(d)d.click()}
+})().catch(()=>{});
+</script></body></html>

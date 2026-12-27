@@ -183,7 +183,7 @@ const PRON0='Malo para la vida y para la función renal, modificable con adecuad
 const NISUBJ='Acude paciente acompañad{o} de familiar, se refiere asintomátic{o}, afebril, tolera vía oral, niega disnea.';
 const NIAN='{Sexo} de la {decada} década de la vida con los antecedentes antes mencionados, ingresa hemodinámicamente estable, sin datos de urgencia dialítica, apt{o} para realizar sesión de hemodiálisis ambulatoria.';
 const RX0={ses:'3',tiempo:'180',dial:'Elisio 19H',qs:'350',qd:'500',hepb:'1000',hepi:'500',k:'2',ca:'3',na:'137',cond:'',temp:'36',uf:'',sello:''};
-const CFG0={clin1:'RENALMEDIC LEÓN',clin2:'',logo:'',medico:'',sig:['Dr. Diego Eduardo Novelo Murillo','Céd. Prof.: 15295068'],lomo:true,ndfecha:'',ndsala:'1',ndturno:'',ndsig:['Dr. Diego Eduardo Novelo Murillo','Céd. Prof.: 15295068','Médico de Guardia']};
+const CFG0={clin1:'RENALMEDIC LEÓN',clin2:'',logo:'',medico:'',sig:[],lomo:true,ndfecha:'',ndsala:'1',ndturno:'',ndsig:['Médico de Guardia']};
 const ND_SUBJ='Paciente proveniente de domicilio. Se refiere asintomátic{o} al ingreso. Niega náuseas, vómito, diarrea y sangrados. Sin requerimiento de oxígeno suplementario.';
 const ND_EXPL='Ingresa por su propio pie, consciente, orientad{o}, buena coloración de piel y tegumentos, mucosas hidratadas, cuello cilíndrico, {acc} funcional, campos pulmonares ventilados, sin presencia de estertores o sibilancias, ruidos cardiacos rítmicos y regulares, sin soplos ni galopes, abdomen blando, depresible, no doloroso a la palpación superficial ni profunda, extremidades inferiores sin edema.';
 const ND_AN='Paciente {sexo} de la {decada} década de la vida, con los diagnósticos ya mencionados, en terapia de sustitución renal, modalidad hemodiálisis. Durante la sesión de hemodiálisis permanece neurológicamente íntegr{o}, hemodinámicamente estable, sin datos de sobrecarga hídrica, sin datos de vasoespasmo, angioacceso permeable, cardiopulmonar sin compromiso, ventilatorio sin datos de dificultad respiratoria, sin agregados a la auscultación. Termina sesión de hemodiálisis sin cursar con eventualidades durante su transcurso.';
@@ -429,6 +429,7 @@ function falt(p){
  const f=[];
  [['pat','apellido paterno'],['nom','nombre'],['sexo','sexo'],['fnac','fecha de nacimiento'],['ingreso','ingreso'],['talla','talla'],['peso','peso']].forEach(([k,n])=>{if(!T(p[k]))f.push(n)});
  if(!T(p.medico)&&!T(S.cfg.medico))f.push('médico responsable');
+ if(!(S.cfg.sig||[]).some(x=>T(x)))f.push('tu nombre y cédula (en «Clínica, logo y firma»)');
  if(!p.acc.some(a=>T(a.t)))f.push('acceso vascular');
  if(!T(p.etio))f.push('etiología ERC');
  if(['sis','dia','fc','fr','temp','spo2'].some(k=>!T(p.sv[k])))f.push('signos vitales');
@@ -865,7 +866,44 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();const all=[...document.querySelectorAll('#form input:not(#dxq):not(#mdq):not([disabled]),#form textarea,#form select')];const i=all.indexOf(e.target);if(all[i+1])all[i+1].focus();
  }
 });
+/* Pacientes de Pase HD guardados en este dispositivo (solo lectura) */
+const paseExp=x=>{x=String(x||'').trim().toUpperCase();if(!x||/^[A-Z]/.test(x))return x;let v=null;try{v=localStorage.getItem('expPrefix')}catch(e){}return (v===null?'RL':v)+x};
+const paseNom=n=>String(n||'').replace(/\s+/g,' ').trim().replace(/\s*-\s*(ACTIVO|AC)\s*$/i,'').replace(/\s*,/g,',').replace(/[.,\s]+$/,'');
+const paseAbrir=()=>{try{const h=JSON.parse(localStorage.getItem('pase-abrir')||'null');localStorage.removeItem('pase-abrir');return h&&h.e&&Date.now()-h.at<60000?h:null}catch(e){return null}};
+async function paseLee(){
+  if(!window.indexedDB)return [];
+  if(indexedDB.databases){const l=await indexedDB.databases();if(!l.some(x=>x.name==='pase-hd'))return []}
+  return new Promise(res=>{const r=indexedDB.open('pase-hd');r.onupgradeneeded=()=>r.transaction.abort();r.onerror=()=>res([]);
+    r.onsuccess=()=>{const d=r.result;try{const g=d.transaction('patients').objectStore('patients').getAll();g.onsuccess=()=>{d.close();res(g.result.filter(p=>p&&!p.deleted&&p.nombre))};g.onerror=()=>{d.close();res([])}}catch(e){d.close();res([])}}})}
+// historia nueva con lo que ya está en Pase HD; lo que Pase no tiene se deja como en una historia en blanco
+function dePase(q,seco){
+ const p=blank(),f=q.ficha||{},rx=f.rx||{},iso=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?m[3]+'/'+m[2]+'/'+m[1]:''};
+ const nm=paseNom(q.nombre),c=nm.split(',').map(T).filter(Boolean);
+ if(c.length>2){p.pat=c[0];p.mat=c[1];p.nom=c.slice(2).join(' ')}
+ else{const w=(c.length===2?c[0]:nm).split(' ');p.pat=w[0]||'';if(c.length===2){p.mat=w.slice(1).join(' ');p.nom=c[1]}else{p.mat=w[1]||'';p.nom=w.slice(2).join(' ')}}
+ p.exp=paseExp(q.expediente);p.sexo=/^(f|muj)/i.test(q.sexo||'')?'femenino':/^(m|h)/i.test(q.sexo||'')?'masculino':'';
+ p.fnac=iso(f.nac);p.ingreso=iso(f.ing);p.proc=T(f.proc);
+ const ini=/^(\d{4})-(\d\d)/.exec(f.ini||'');if(ini){p.hdanio=ini[1];p.hdmes=String(+ini[2])}
+ const g=/^(AB|A|B|O)\s*(?:rh)?\s*(\+|-|pos|neg)/i.exec(T(f.gpo));if(g)p.gs=g[1].toUpperCase()+(/^(\+|pos)/i.test(g[2])?'+':'-');
+ const al=T(f.alerg);if(al&&!/^(neg|no\b|ning)/i.test(al)){p.alg='S';p.algt=al}
+ if(T(f.ures))p.uresis=T(f.ures);if(/^s/i.test(f.trasp||'')){p.cand='S';p.prot=/lista/i.test(f.trasp)?'En lista de espera':'En protocolo'}
+ if(T(seco))p.pseco=T(seco);
+ (f.dxs||[]).forEach(d=>{const t=T(d.t);if(!t)return;
+  if(/enfermedad renal cr[oó]nica|^ERC\b/i.test(t)){const m=/(secundari[ao] a .+|de etiolog[ií]a .+)$/i.exec(t);if(m&&!p.etio)p.etio=m[1].replace(/^secundario/i,'secundaria');if(!p.dxanio&&/^\d{4}$/.test(T(d.y)))p.dxanio=T(d.y);return}
+  p.dxs.push({t,y:T(d.y)});if(/^diabetes/i.test(t)){p.dm='S';p.dmdx=T(d.y)}if(/^hipertensi[oó]n arterial/i.test(t)){p.has='S';p.hasdx=T(d.y)}if(/isqu[eé]mica/i.test(t))p.ci='S'});
+ p.meds=(f.meds||[]).filter(m=>T(m.n)&&m.toma!==false).map(m=>({n:T(m.n),pr:PRES.indexOf(m.pr)>=0?m.pr:'',d:T(m.d),f:T(m.f)}));
+ const a=T(q.acceso).replace(/^FAV$/i,'Fístula arteriovenosa'),b=T(f.accT),at=!b?a:!a||b.toLowerCase().indexOf(a.toLowerCase())===0?b:a+' '+b;if(at)p.acc=[{t:at,f:'',m:'',r:''}];
+ if(Object.keys(rx).some(k=>T(rx[k]))){const n=num(rx.tiempo),h=T(rx.hep).match(/\d[\d.,]*/g)||[];
+  Object.assign(p.rx,{ses:(T(rx.ses).match(/\d+/)||[''])[0],tiempo:n>0?String(n<=8?Math.round(n*60):n):'',dial:T(rx.filtro),qs:T(rx.qs),qd:T(rx.qd),na:T(rx.na),k:T(rx.k),ca:T(rx.ca),temp:T(rx.tmp),hepb:h[0]||'',hepi:h[1]||'',sello:T(rx.sello)})}
+ return p}
+// si hay otra pestaña de esta página abierta, sus cambios se toman aquí para no pisarlos
+window.addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;const c=S.cur,n=load();if(!n)return;S=n;S.cur=Math.min(c,S.pts.length-1);renderForm();renderPrev()});
 renderForm();renderPrev();
+(async()=>{const h=paseAbrir();if(!h)return;const q=(await paseLee()).find(x=>x.expediente===h.e);if(!q){toast('Ese paciente no tiene nombre en Pase HD');return}
+ const x=paseExp(q.expediente),i=S.pts.findIndex(r=>T(r.exp)&&paseExp(r.exp)===x);
+ if(i>=0){go(i);toast('Historia ya guardada en este navegador');return}
+ const vacio=r=>!T(r.pat)&&!T(r.nom)&&!T(r.exp),n=dePase(q,h.seco),j=S.pts.findIndex(vacio);
+ if(j>=0)S.pts[j]=n;else S.pts.push(n);go(j>=0?j:S.pts.length-1);toast('Llenada con los datos de Pase HD; revísala')})().catch(()=>{});
 window.__t={S:()=>S,buildNI,buildHCtxt,cur,txPat,draftPA};
 })();
 </script></body></html>

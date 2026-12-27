@@ -304,6 +304,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 @media(max-width:899px){.sp .ncp .ncp-b{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.sp .ncp .ncp-b::-webkit-scrollbar{display:none}.sp .ncp .cp,.sp .ncp .cp2{flex:none!important;padding:10px 13px!important}}
 .sp .ncp .cp,.sp .ncp .cp2{font-size:14px!important;padding:10px 12px!important;flex:1 1 auto;white-space:nowrap}
 .sp .ncp .cp2:not(#nc-view2):not(#nc-view){background:var(--card)!important;color:var(--ac)!important;border:1px solid var(--bd)!important;flex:0 1 auto;font-weight:600}
+@media(max-width:430px){.tl .sil-f{width:72px}.tl .tbar{gap:5px}.tl .tbar .mini{padding:10px 9px}}.masp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.masp[hidden]{display:none}.masp button,.masp a{flex:0 1 auto;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;padding:9px 12px;font:600 14px/1.25 inherit;font-family:inherit;text-decoration:none;text-align:left}
 @media(min-width:900px){
   body{padding-left:78px}
   nav{top:0;right:auto;width:78px;flex-direction:column;justify-content:flex-start;gap:6px;padding:16px 6px;border-top:0;border-right:1px solid var(--bd)}
@@ -382,7 +383,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.118';
+const VERSION='11.119';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -530,6 +531,12 @@ async function pdfPestana(genera,name,titulo){
   try{const bytes=await genera();
     if(win&&!win.closed)win.location=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));else await rxShare(bytes,name)
   }catch(err){try{win&&win.close()}catch(e){}throw err}}
+/* Páginas aparte (misma dirección que Pase): leen al paciente de este dispositivo. Solo se les deja dicho a quién abrir; nada va en la dirección web */
+const PAGS={hc:'historia_clinica_hd.html',doc:'documentos_hd.html'};
+function abrePagina(k,exp,seco){
+  if(exp)lsSet('pase-abrir',JSON.stringify({e:exp,seco:String(seco||''),at:Date.now()}));else try{localStorage.removeItem('pase-abrir')}catch(e){}
+  const w=window.open(PAGS[k],k==='hc'?'pase-hc':'_blank');if(!w)toast('El navegador bloqueó la pestaña; permite las ventanas emergentes para Pase HD',5000);else try{w.focus()}catch(e){}}
+const LABWEB='<a href="https://lem.labtivity.com/portalempresas/index.php" target="_blank" rel="noopener noreferrer">🧪 Labtivity (LEM) ↗</a><a href="http://hgleon.ddns.net/winlabweb/WW/Login.aspx?SessionEnd=true" target="_blank" rel="noopener noreferrer">🧪 WinLab (HG León) ↗</a>';
 const pdfSan=t=>String(t||'documento').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').slice(0,40)||'documento';
 // líneas de texto con salto automático según el ancho
 const pdfWrap=(txt,w,f,sz)=>{const out=[];for(const par of String(txt).split('\n')){let cur='';for(const word of par.split(/\s+/).filter(Boolean)){const t=cur?cur+' '+word:word;if(cur&&pdfW(t,f,sz)>w){out.push(cur);cur=word}else cur=t}out.push(cur)}return out};
@@ -1084,7 +1091,8 @@ async function renderHl7(){
    <div class="tabs">${TURNOS.map(t=>`<button class="tab ${t===S.turno?'on':''}" data-t="${t}">T${t}</button>`).join('')}</div>
    ${L.map(e=>{const q=P[e.expediente],k=at[e.expediente];return `<div class="hlr"><span data-open="${e.id}">${esc(q&&q.nombre||'(sin nombre)')}<small>${esc(expFull(e.expediente))}</small></span><small style="text-align:right">${keys.has(hojaKey(e.expediente))?(k?hf(k):'con hoja'):'<span style="color:var(--wa)">sin hoja</span>'}</small></div>`}).join('')||'<p class="mu">Sin pacientes en este turno.</p>'}
    ${con?'<button class="btn sec" data-hojasp style="margin-top:10px">Imprimir hojas del turno</button>':''}</div>
-  <div class="box"><b>📌 Recordatorios por enviar (${rc.length})</b>${rc.map(q=>`<div class="hlr"><span>${esc(q.nombre||'(sin nombre)')} · ${esc(expFull(q.expediente))}<small>${esc(rc3(q.rec.l).filter(x=>x.trim()).join(' · ')||'(vacíos)')}</small></span></div>`).join('')||'<p class="mu">Todo está igual que en HemoHL7.</p>'}${rc.length?'<p class="mu">En el panel: «Actualizar modificados».</p>':''}</div>`;
+  <div class="box"><b>📌 Recordatorios por enviar (${rc.length})</b>${rc.map(q=>`<div class="hlr"><span>${esc(q.nombre||'(sin nombre)')} · ${esc(expFull(q.expediente))}<small>${esc(rc3(q.rec.l).filter(x=>x.trim()).join(' · ')||'(vacíos)')}</small></span></div>`).join('')||'<p class="mu">Todo está igual que en HemoHL7.</p>'}${rc.length?'<p class="mu">En el panel: «Actualizar modificados».</p>':''}</div>
+  <div class="box"><b>🧰 Otras páginas</b><div class="masp"><button type="button" data-pg0="hc">📋 Historia clínica</button><button type="button" data-pg0="doc">📄 Documentos</button>${LABWEB}</div></div>`;
   if(foco){const i=$('#hl-q');i.focus();try{i.setSelectionRange(foco[0],foco[1])}catch(e){}}
 }
 document.addEventListener('input',async ev=>{if(!ev.target||ev.target.id!=='hl-q')return;hlQ=ev.target.value;
@@ -1507,7 +1515,8 @@ async function openEntry(id){
     <div id="e-labs" style="margin:2px 0 6px">${labPaseLinea(pat)}</div>
     <div id="e-sig"></div>
     <div id="e-rec"></div>
-    <div class="tl"><div class="sil-f"><label>Sillón</label><input id="e-sil" inputmode="numeric" value="${esc(e.sillon)}"></div><div class="tbar"><button type="button" class="mini" id="e-cal" title="Calculadora" aria-label="Calculadora">🧮<span class="lb">Calc.</span></button><button type="button" class="mini" id="e-rx" title="Receta" aria-label="Receta">🖨<span class="lb">Receta</span></button><button type="button" class="mini" id="e-lab" title="Labs" aria-label="Labs">🧪<span class="lb">Labs</span></button><button type="button" class="mini" id="e-lres" title="Resultados" aria-label="Resultados">📈<span class="lb">Resultados</span></button></div></div>
+    <div class="tl"><div class="sil-f"><label>Sillón</label><input id="e-sil" inputmode="numeric" value="${esc(e.sillon)}"></div><div class="tbar"><button type="button" class="mini" id="e-cal" title="Calculadora" aria-label="Calculadora">🧮<span class="lb">Calc.</span></button><button type="button" class="mini" id="e-rx" title="Receta" aria-label="Receta">🖨<span class="lb">Receta</span></button><button type="button" class="mini" id="e-lab" title="Labs" aria-label="Labs">🧪<span class="lb">Labs</span></button><button type="button" class="mini" id="e-lres" title="Resultados" aria-label="Resultados">📈<span class="lb">Resultados</span></button><button type="button" class="mini" id="e-mas" title="Más: historia clínica, documentos y laboratorios" aria-label="Más" aria-expanded="false">⋯<span class="lb">Más</span></button></div></div>
+      <div id="e-mas-p" class="masp" hidden><button type="button" data-pg="hc">📋 Historia clínica</button><button type="button" data-pg="doc">📄 Cartas, CI y notas de evento</button>${LABWEB}</div>
       <div id="e-hoja" style="margin:6px 0"></div><input type="file" id="e-hoja-f" accept="application/pdf,.pdf" hidden>
     <div class="box ncp"><b>Nota completa</b>
       <div class="ncp-b"><button type="button" class="cp" id="nc-hemo2">Copiar para HemoHL7</button><button type="button" class="cp" id="nc-quick2">Copiar nota</button><button type="button" class="cp2" id="nc-view2">👁 Ver nota</button><button type="button" class="cp2" id="nc-open2">Abrir en ventana grande</button><button type="button" class="cp2" id="nc-sig2">Signos y pesos</button></div></div>
@@ -2183,6 +2192,9 @@ async function openEntry(id){
   const verSignos=async()=>{try{collect()}catch(_){}openSignos(await sigLista(),(q('#e-nom').value||pat.nombre||'').trim(),e.expediente)};
   q('#e-sig').onclick=ev=>{if(ev.target.closest('button'))verSignos().catch(err=>logErr('signos',err))};
   live.signos=verSignos;drawSig().catch(err=>logErr('signos',err));
+  q('#e-mas').onclick=()=>{const m=q('#e-mas-p');m.hidden=!m.hidden;q('#e-mas').setAttribute('aria-expanded',String(!m.hidden))};
+  q('#e-mas-p').onclick=ev=>{const b=ev.target.closest('[data-pg]');if(!b)return;if(e.temp){toast('Primero asigna el expediente');return}
+    try{collect()}catch(_){}flush().catch(()=>{});abrePagina(b.dataset.pg,e.expediente,(e.nr&&e.nr.seco)||'')};
   q('#e-lres').onclick=async()=>{try{await flush()}catch(_){}openResultados(e.expediente)};
   q('#e-ficha').onclick=async()=>{try{await flush()}catch(_){}openProfile(e.expediente,e.id)};
   q('#e-del').onclick=async()=>{
@@ -3520,6 +3532,7 @@ function openCalcFloating(){
 
 document.addEventListener('click',async ev=>{
   const t=ev.target;if(!t.closest)return;
+  const pg0=t.closest('[data-pg0]');if(pg0){abrePagina(pg0.dataset.pg0,'');return}
   const shb=t.closest('[data-shist]');if(shb){const x=shb.dataset.shist;clearSearch();openProfile(x);return}
   const srr=t.closest('[data-sexp]');if(srr){pickPatient(srr.dataset.sexp).catch(err=>logErr('buscar',err));return}
   const snw=t.closest('[data-snew]');if(snw){const v=snw.dataset.snew;clearSearch();openAdd(/\d/.test(v)&&!/\s/.test(v)?{exp:v}:{nombre:v});return}
