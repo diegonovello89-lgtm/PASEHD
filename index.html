@@ -304,13 +304,6 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 @media(max-width:899px){.sp .ncp .ncp-b{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.sp .ncp .ncp-b::-webkit-scrollbar{display:none}.sp .ncp .cp,.sp .ncp .cp2{flex:none!important;padding:10px 13px!important}}
 .sp .ncp .cp,.sp .ncp .cp2{font-size:14px!important;padding:10px 12px!important;flex:1 1 auto;white-space:nowrap}
 .sp .ncp .cp2:not(#nc-view2):not(#nc-view){background:var(--card)!important;color:var(--ac)!important;border:1px solid var(--bd)!important;flex:0 1 auto;font-weight:600}
-#npane{display:none}
-#npane .npb{background:var(--card);border:1px solid var(--bd);border-radius:16px;max-height:calc(100vh - 100px);display:flex;flex-direction:column;overflow:hidden}
-#npane .nph{padding:12px 14px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:10px}
-#npane .npn{min-width:0}#npane .npn b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#npane .cp{background:var(--ac);color:var(--onac);border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:14px;flex:none}
-#npane textarea{margin:0;padding:14px 16px;border:0;border-radius:0;background:transparent;color:var(--tx);resize:none;outline:none;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;flex:1;min-height:320px;width:100%}
-#npane .npf{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;border-top:1px solid var(--bd);font-size:12px}#npane .npf button{border:1px solid var(--bd);background:var(--card);color:var(--ac);border-radius:10px;padding:6px 10px;font-weight:700;font-size:13px}
 @media(min-width:900px){
   body{padding-left:78px}
   nav{top:0;right:auto;width:78px;flex-direction:column;justify-content:flex-start;gap:6px;padding:16px 6px;border-top:0;border-right:1px solid var(--bd)}
@@ -320,9 +313,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 }
 @media(min-width:1360px){
   #app{max-width:1860px}
-  #cols[data-v=hoy]{grid-template-columns:minmax(340px,410px) minmax(500px,1fr) minmax(360px,500px)}
-  #cols[data-v=hoy] #npane{display:block;position:sticky;top:calc(10px + env(safe-area-inset-top))}
-  #npane:empty{display:none!important}
+  #cols[data-v=hoy]{grid-template-columns:minmax(340px,460px) minmax(500px,1fr);max-width:1480px}
 }
 @media(min-width:1360px) and (max-width:1599px){.tbar .lb{display:none}}
 /* ===== 11.101: gráficas de signos ===== */
@@ -360,7 +351,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 </style>
 </head>
 <body>
-<div id="app"><div id="cols" data-v="hoy"><div id="main"></div><div id="pane"></div><div id="npane"></div></div></div>
+<div id="app"><div id="cols" data-v="hoy"><div id="main"></div><div id="pane"></div></div></div>
 <nav>
   <button data-v="hoy"><span>🩺</span>Pase</button>
   <button data-v="pend"><span>⏳</span>Pendientes</button>
@@ -391,7 +382,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.117';
+const VERSION='11.118';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -533,6 +524,12 @@ async function rxShare(bytes,name){
   try{const file=new File([blob],name,{type:'application/pdf'});
     if(esMovil()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return true}catch(e){if(e&&e.name==='AbortError')return false;throw e}}}catch(e){if(e&&e.name==='AbortError')return false}
   try{const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);return true}catch(e){return false}}
+/* En computadora abre el PDF en otra pestaña (la pestaña se pide antes de generar, mientras vale el clic); en teléfono comparte, y si el navegador la bloquea, descarga */
+async function pdfPestana(genera,name,titulo){
+  let win=null;if(!esMovil())try{win=window.open('','_blank');if(win)win.document.write('<title>'+titulo+'</title><body style="font:18px sans-serif;padding:24px">Generando…</body>')}catch(e){win=null}
+  try{const bytes=await genera();
+    if(win&&!win.closed)win.location=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));else await rxShare(bytes,name)
+  }catch(err){try{win&&win.close()}catch(e){}throw err}}
 const pdfSan=t=>String(t||'documento').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').slice(0,40)||'documento';
 // líneas de texto con salto automático según el ancho
 const pdfWrap=(txt,w,f,sz)=>{const out=[];for(const par of String(txt).split('\n')){let cur='';for(const word of par.split(/\s+/).filter(Boolean)){const t=cur?cur+' '+word:word;if(cur&&pdfW(t,f,sz)>w){out.push(cur);cur=word}else cur=t}out.push(cur)}return out};
@@ -1769,7 +1766,7 @@ async function openEntry(id){
     await flush().catch(()=>{});
     toast('Copiado '+expFull(e.expediente)+' + nota ('+nota.length+' car.). En HemoHL7 toca el marcador',4000)};
   q('#nc-hemo').onclick=ncHemo;q('#nc-hemo2').onclick=ncHemo;
-  /* Visor de la nota completa (Alt+W): letra grande, ajustable y editable. Lo que se escribe queda en e.notaEdit, igual que en la tercera columna */
+  /* Visor de la nota completa (Alt+W): letra grande, ajustable y editable. Lo que se escribe queda en e.notaEdit */
   let ncvUI=null;
   /* «Guardar para las próximas»: pasa a la plantilla (o a la ficha) solo los cambios que elijas de la nota editada */
   const ncProx=async()=>{
@@ -1818,7 +1815,7 @@ async function openEntry(id){
         await mutPat(p=>{if(toca.size)p.plantilla=src;F.forEach(y=>{p.ficha=fMerge(p.ficha,y.k,y.tx)});p.pu=now()});
         [...toca,...F.map(y=>y.fi)].forEach(i=>{if(ps[i].b)delete blk[ps[i].i]});nr.blk=blk;nr.blkSig=hashT(pat.plantilla||'');
         renderNC();ncB=null;ncMez();if(ntLF(e.notaEdit)===ncAuto())e.notaEdit=null;
-        fuera();if(ncvUI)ncvUI.pull();later();npLater();toast('Guardado: las próximas notas ya saldrán con '+(V.length===1?'ese cambio':'esos cambios'),3500)
+        fuera();if(ncvUI)ncvUI.pull();later();toast('Guardado: las próximas notas ya saldrán con '+(V.length===1?'ese cambio':'esos cambios'),3500)
       }catch(err){logErr('guardar para próximas',err);si.disabled=false;toast('No se guardó: '+err.message+'. Hazlo en «Editar plantilla»',5000)}};
     document.body.appendChild(o)};
   const ncVer=async nav=>{
@@ -1844,7 +1841,7 @@ async function openEntry(id){
     const sgC=([id,n,m])=>'<label>'+n+'<input data-sg="'+id+'" inputmode="'+m+'" autocomplete="off"></label>';
     sgP.innerHTML='<div class="nsg">'+SG.map(sgC).join('')+'</div><div class="nsc">'+'<label>Comentario de hoy<textarea data-sg="e-com" rows="2"></textarea></label>'+'</div>';
     const sgPon=()=>sgP.querySelectorAll('[data-sg]').forEach(i=>{const v=q('#'+i.dataset.sg).value;if(document.activeElement!==i&&i.value!==v)i.value=v});
-    sgP.addEventListener('input',ev=>{const i=ev.target,x=q('#'+i.dataset.sg);x.value=i.value;x.dispatchEvent(new Event('input',{bubbles:true}));try{collect()}catch(_){}pull();npLater()});
+    sgP.addEventListener('input',ev=>{const i=ev.target,x=q('#'+i.dataset.sg);x.value=i.value;x.dispatchEvent(new Event('input',{bubbles:true}));try{collect()}catch(_){}pull()});
     sgP.addEventListener('keydown',ev=>{if(ev.key!=='Enter'||ev.target.dataset.sg==='e-com')return;ev.preventDefault();const L=[...sgP.querySelectorAll('[data-sg]')],n=L[L.indexOf(ev.target)+1];if(n){n.focus();if(n.select)n.select()}else ev.target.blur()});
     const pull=()=>{const v=ncFull();if(tx.value!==ntLF(v))tx.value=v;tx._b=ncAuto();sgPon();estado()};
     oj.onclick=ev=>{if(ev.target.closest('[data-ojo]')){e.notaOjo=null;estado();later()}};
@@ -1857,8 +1854,8 @@ async function openEntry(id){
     const sgVe=v=>{sgP.hidden=!v;sgB.setAttribute('aria-expanded',v?'true':'false')};pull();
     sgB.onclick=()=>{const v=sgP.hidden;evVuelve();sgVe(v);if(v){sgPon();if(!isIOS)sgP.querySelector('input').focus()}};
     evT.onclick=()=>{sgVe(false);if(!evP.hidden){evVuelve();return}evB.before(evH);evP.appendChild(evB);evP.hidden=false;evT.setAttribute('aria-expanded','true')};
-    tx.oninput=()=>{if(tx.value===ncAuto())e.notaEdit=null;else ncEscribe(tx,tx.value);estado('Guardando…');later();npLater()};
-    au.onclick=()=>{if(!confirm('¿Descartar tus cambios y volver a la nota automática?'))return;e.notaEdit=null;pull();later();npLater()};
+    tx.oninput=()=>{if(tx.value===ncAuto())e.notaEdit=null;else ncEscribe(tx,tx.value);estado('Guardando…');later()};
+    au.onclick=()=>{if(!confirm('¿Descartar tus cambios y volver a la nota automática?'))return;e.notaEdit=null;pull();later()};
     const ap=()=>{tx.style.fontSize=fs+'px';lsSet('ncvfs',String(fs))};ap();
     const lock=!document.body.classList.contains('lock');if(lock)document.body.classList.add('lock');
     const cerrar=()=>{evVuelve();o.remove();ncvUI=null;document.removeEventListener('keydown',kd,true);if(lock)document.body.classList.remove('lock')};
@@ -2005,7 +2002,7 @@ async function openEntry(id){
   q('#e-prev').onclick=()=>goToPatient(prevId);
   q('#e-next').onclick=()=>goToPatient(nextId);
 
-  sheetCb=async()=>{try{await flush()}finally{npCerrado=true;if(ncvUI)ncvUI.cerrar();clearTimeout(npT);{const np=$('#npane');if(np&&window.__npTok===npTok)np.replaceChildren()}if(ncLock){document.body.classList.remove('lock');ncLock=false}$('#ncm').classList.remove('on');$('#ncm-c').replaceChildren();if(vwHook===myHook){vwHook=vwPush=vwCopy=vwNav=vwRec=null;if($('#vw').classList.contains('on'))$('#v-x').onclick()}urls.forEach(u=>URL.revokeObjectURL(u));const prev=q('#e-prev-fotos');if(prev&&prev._photoUrls)prev._photoUrls.forEach(u=>URL.revokeObjectURL(u))}};
+  sheetCb=async()=>{try{await flush()}finally{if(ncvUI)ncvUI.cerrar();if(ncLock){document.body.classList.remove('lock');ncLock=false}$('#ncm').classList.remove('on');$('#ncm-c').replaceChildren();if(vwHook===myHook){vwHook=vwPush=vwCopy=vwNav=vwRec=null;if($('#vw').classList.contains('on'))$('#v-x').onclick()}urls.forEach(u=>URL.revokeObjectURL(u));const prev=q('#e-prev-fotos');if(prev&&prev._photoUrls)prev._photoUrls.forEach(u=>URL.revokeObjectURL(u))}};
   ['#e-com','#e-sil','#e-nom','#e-av','#x-peso','#x-gan','#x-ta','#x-otro'].forEach(s=>q(s).addEventListener('input',later));
   const drawLb=async()=>{await labRefresh();const L=labsNorm(pat.labs),on=q('#lb-on'),sel=q('#lb-f');
     if(!L.length){on.checked=false;on.disabled=true;q('#lb-det').style.display='none';q('#lb-txt').value='';return}
@@ -2018,25 +2015,6 @@ async function openEntry(id){
   q('#lb-on').onchange=()=>setLb(false);q('#lb-f').onchange=()=>setLb(true);
   q('#lb-txt').addEventListener('input',()=>{const o=e.labsNota||{on:true,f:q('#lb-f').value};e.labsNota=Object.assign({},o,{txt:q('#lb-txt').value});later()});
   q('#lb-reset').onclick=()=>{setLb(true)};drawLb();
-  /* Modo PC (≥1360 px): la nota completa se ve en vivo en la tercera columna */
-  const npTok={};let npCerrado=false,npT=0;
-  const npRender=()=>{const el=$('#npane');if(!el||npCerrado)return;
-    if(!matchMedia('(min-width:1360px)').matches){if(window.__npTok===npTok)el.replaceChildren();return}
-    window.__npTok=npTok;
-    try{collect()}catch(_){}
-    let txt='';try{txt=ncFull()}catch(_){}
-    if(!el.querySelector('textarea'))el.innerHTML='<div class="npb"><div class="nph"><div class="npn"><b></b><small class="mu">Nota completa · puedes escribir aquí</small></div><button type="button" class="cp" id="np-cp">Copiar nota</button></div><textarea id="np-ta" spellcheck="false"></textarea><div class="npf"><span class="mu" id="np-st"></span><button type="button" id="np-auto">↺ Volver a automática</button></div></div>';
-    el.querySelector('.npn b').textContent=(q('#e-nom').value||pat.nombre||'').trim()||'(sin nombre)';
-    const ta=el.querySelector('#np-ta'),ed=typeof e.notaEdit==='string';
-    if(document.activeElement!==ta){ta.value=(txt||'').trim()?txt:'';ta._b=ncAuto();ta.placeholder='Este paciente aún no tiene plantilla de nota. Ábrela en ventana grande para crearla.'}
-    el.querySelector('#np-st').textContent=ed?'Editada a mano. Lo que captures sigue entrando.':'Se actualiza sola mientras capturas.';
-    el.querySelector('#np-auto').style.display=ed?'':'none';
-    ta.oninput=()=>{ncEscribe(ta,ta.value);el.querySelector('#np-st').textContent='Editada a mano. Lo que captures sigue entrando.';el.querySelector('#np-auto').style.display='';later()};
-    el.querySelector('#np-auto').onclick=()=>{if(!confirm('¿Descartar tus cambios y volver a la nota automática?'))return;e.notaEdit=null;ta.blur();npRender();later()};
-    el.querySelector('#np-cp').onclick=()=>ncQuick()};
-  const npLater=()=>{clearTimeout(npT);npT=setTimeout(npRender,220)};
-  ['input','change','click'].forEach(t=>sh.addEventListener(t,npLater));
-  npRender();
   Object.keys(NRIN).forEach(s=>q(s).addEventListener('input',()=>{drawNR();later()}));
   q('#e-sil').addEventListener('input',drawNR);
   // Enter pasa al siguiente campo de signos y pesos
@@ -2117,11 +2095,11 @@ async function openEntry(id){
       const fo=document.activeElement;
       if(fo!==q('#e-com')){q('#e-com').value=r.comentario||'';e.comentario=r.comentario||''}
       if(typeof r.notaTxt==='string')e.notaTxt=r.notaTxt;
-      if(!(fo&&(fo.id==='ncv-t'||fo.id==='np-ta'))){e.notaEdit=typeof r.notaEdit==='string'?r.notaEdit:null;e.notaOjo=r.notaOjo||null}
+      if(!(fo&&fo.id==='ncv-t')){e.notaEdit=typeof r.notaEdit==='string'?r.notaEdit:null;e.notaOjo=r.notaOjo||null}
       if(Array.isArray(r.evs)&&!evB.contains(fo)){e.evs=r.evs;drawEv()}
       if(r.nr&&!q('#e-nr').contains(document.activeElement)){Object.assign(nr,r.nr);e.nr=r.nr;fillNR();drawNR();if(!ncBody.contains(document.activeElement))renderNC()}
       if(fo!==q('#e-sil')){q('#e-sil').value=r.sillon||'';e.sillon=r.sillon||''}
-      ncB=null;ncMez();if(ncvUI&&!(fo&&fo.id==='ncv-t'))ncvUI.pull();npLater();
+      ncB=null;ncMez();if(ncvUI&&!(fo&&fo.id==='ncv-t'))ncvUI.pull();
       savedSig=sig();
     },
     // llegó o se borró una foto desde otro dispositivo: se vuelve a leer la lista de fotos de esta sesión
@@ -3384,7 +3362,7 @@ async function labsPdf(p,L,n){
 }
 /* Hoja de laboratorios en el formato impreso de la unidad (vertical, carta, 12 columnas de fechas) */
 async function labsFormato(p,L,vacio){
-  const PL=await loadPdfLib();const doc=await PL.PDFDocument.create();
+  const PL=await loadPdfLib();const doc=await PL.PDFDocument.create();doc.setTitle('Hoja de laboratorios '+(p.expediente||''),{showInWindowTitleBar:true});
   const f=await doc.embedFont(PL.StandardFonts.Helvetica),fb=await doc.embedFont(PL.StandardFonts.HelveticaBold);
   const W=612,H=792,M=24,NC=12,wL=84,wC=(W-2*M-wL-14)/NC,rh=12.4,gx=M+14;
   const pg=doc.addPage([W,H]),rgb=PL.rgb,K=rgb(0,0,0),G=rgb(.82,.82,.82);
@@ -3480,7 +3458,7 @@ async function openResultados(exp){
       if(H&&Array.isArray(H.f)){const ok=Object.assign({},H.ok||{});L.forEach(x=>{if(ok[x.f]===undefined&&H.f.includes(x.f)&&an[x.f]!==lhHash(labsHemo(x).d))ok[x.f]=0});c.labHl=Object.assign({},H,{ok})}}
     c.labs=L;c.pu=now();c.updatedAt=now();await put('patients',c)};
   sh.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
-    if(b.id==='lb-fmt'||b.id==='lb-fmt0'){(async()=>{try{toast('Generando hoja…');const vac=b.id==='lb-fmt0';const bytes=await labsFormato(p,L,vac);await rxShare(bytes,'Hoja_labs_'+String(p.expediente).replace(/[^\w-]/g,'')+(vac?'_blanco':'_'+todayStr())+'.pdf')}catch(err){logErr('hoja labs',err);toast('No se pudo generar la hoja: '+((err&&err.message)||err))}})();return}
+    if(b.id==='lb-fmt'||b.id==='lb-fmt0'){(async()=>{try{toast('Generando hoja…');const vac=b.id==='lb-fmt0';await pdfPestana(()=>labsFormato(p,L,vac),'Hoja_labs_'+String(p.expediente).replace(/[^\w-]/g,'')+(vac?'_blanco':'_'+todayStr())+'.pdf','Hoja de laboratorios')}catch(err){logErr('hoja labs',err);toast('No se pudo generar la hoja: '+((err&&err.message)||err))}})();return}
     if(b.id==='lb-pdf'){(async()=>{try{toast('Generando PDF…');const nn=+((sh.querySelector('#lb-pdfn')||{}).value)||8;const bytes=await labsPdf(p,L,nn);await rxShare(bytes,'Laboratorios_'+String(p.expediente).replace(/[^\w-]/g,'')+'_'+todayStr()+'.pdf')}catch(err){logErr('pdf labs',err);toast('No se pudo generar el PDF: '+((err&&err.message)||err))}})();return}
     if(b.dataset.lt){tab=b.dataset.lt;sh.querySelectorAll('[data-lt]').forEach(x=>x.classList.toggle('on',x===b));draw();return}
     if(b.id==='lb-iacp'){const ok=await copyText(labPrompt());toast(ok?'Instrucciones copiadas. Pégalas en tu IA junto con el reporte':'No se pudo copiar');return}
