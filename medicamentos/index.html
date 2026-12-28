@@ -28,8 +28,9 @@ textarea{min-height:76px;resize:vertical}
 .seg button.on,.chips button.on{background:var(--ac);border-color:var(--ac);color:var(--onac);font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips button{border:1px solid var(--bd);background:var(--bg);border-radius:18px;padding:7px 13px;font-size:14px;min-height:36px}
 .pa{display:flex;width:100%;gap:10px;align-items:center;text-align:left;background:none;border:0;border-top:1px solid var(--bd);padding:10px 2px;min-height:54px}
-.pa:first-child{border-top:0}.pa i{font-style:normal;color:var(--mu);width:22px;text-align:right;flex:none;font-size:14px}
-.pa span{flex:1;min-width:0}.pa strong{display:block;font-size:15px;overflow-wrap:anywhere}.pa small{color:var(--mu);font-size:13px}.pa em{font-style:normal;font-size:13px;color:var(--wa);flex:none;max-width:38%;text-align:right}
+.fi2{display:flex;align-items:center;gap:8px;border-top:1px solid var(--bd)}.fi2:first-child{border-top:0}.fi2 .pa{border:0;flex:1;min-width:0}
+.ep{display:flex;align-items:center;gap:7px;margin:0;color:var(--tx);font-size:14px;font-weight:600;min-height:48px;padding:0 2px 0 8px;flex:none;cursor:pointer}.ep input{width:24px;height:24px;min-height:0;margin:0;accent-color:var(--ac)}.ep.g{font-size:17px;padding:0}.ep.g input{width:28px;height:28px}.pa i{font-style:normal;color:var(--mu);width:22px;text-align:right;flex:none;font-size:14px}
+.pa span{flex:1;min-width:0}.pa strong{display:block;font-size:15px;overflow-wrap:anywhere}.pa small{color:var(--mu);font-size:13px}.pa em{font-style:normal;font-size:13px;color:var(--wa);flex:none;max-width:32%;text-align:right}
 .mu{color:var(--mu);font-size:14px;margin:6px 0}.av{background:var(--wabg);color:var(--wa);border-radius:10px;padding:9px 11px;font-size:14px;margin:8px 0}
 .btn{border:0;border-radius:12px;background:var(--ac);color:var(--onac);font-weight:700;min-height:48px;padding:10px 14px;width:100%}
 .btn.s{background:var(--card);color:var(--tx);border:1px solid var(--bd)}.btn.d{background:none;color:var(--dn);font-weight:600}
@@ -116,18 +117,20 @@ function pinta(){
 function pintaLista(){const n=H.filas.length,hj=Math.ceil(n/15);
   $('#tit').textContent='Medicamentos · '+(fec(H.fecha).slice(0,5)||'sin fecha');$('#t-pac').textContent='Pacientes'+(n?' ('+n+(hj>1?', '+hj+' hojas':'')+')':'');
   $('#lista').innerHTML=H.filas.map((f,i)=>{const x=falta(f),v=vencida(f),d=[f.med,f.pres,f.cant&&'× '+f.cant,cadT(f)&&'cad. '+cadT(f)].filter(Boolean).join(' · ');
-    return `<button class="pa" data-i="${i}"><i>${i+1}</i><span><strong>${esc(f.nom||'(sin nombre)')}</strong><small>${esc([f.exp,d,f.obs].filter(Boolean).join(' · '))}</small></span>${v?'<em>⚠ caducado</em>':x.length?`<em>falta ${esc(x.join(', '))}</em>`:f.med?'<em style="color:var(--ac)">✓</em>':''}</button>`}).join('')||'<p class="mu">Escanea la hoja de un paciente, o trae la lista y luego llena cada uno.</p>'}
+    return `<div class="fi2"><button class="pa" data-i="${i}"><i>${i+1}</i><span><strong>${esc(f.nom||'(sin nombre)')}</strong><small>${esc([f.exp,d,f.obs].filter(Boolean).join(' · '))}</small></span>${v?'<em>⚠ caducado</em>':x.length?`<em>falta ${esc(x.join(', '))}</em>`:f.med?'<em style="color:var(--ac)">✓</em>':''}</button>${!f.med||esEpo(f)?`<label class="ep"><input type="checkbox" data-ep="${i}"${f.med?' checked':''} aria-label="EPO de ${esc(f.nom||f.exp)}">EPO</label>`:''}</div>`}).join('')||'<p class="mu">Escanea la hoja de un paciente, o agrega varios de la lista y marca EPO a quien la trajo.</p>'}
 for(const [id,k] of [['fecha','fecha'],['recibe','recibe'],['cargo','cargo'],['inc','inc'],['sup','sup'],['hr','hr'],['hs','hs']])$('#f-'+id).addEventListener(k==='fecha'?'change':'input',ev=>{H[k]=ev.target.value;guarda();if(k==='fecha'){pintaLista();pase()}});
 $('#f-turno').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;H.turno=H.turno===b.dataset.v?'':b.dataset.v;guarda();pinta()};
 $('#lista').onclick=ev=>{const b=ev.target.closest('.pa');if(b)editar(+b.dataset.i)};
+$('#lista').onchange=ev=>{const c=ev.target,f=H.filas[c.dataset.ep];if(!f)return;if(c.checked)ponEpo(f);else{if((cadT(f)||f.cond)&&!confirm('¿Quitar la EPO de '+(f.nom||f.exp)+'? Se borran su caducidad y condiciones.')){c.checked=true;return}limpiaMed(f)}guarda();pintaLista()};
 /* ---------- Ventanas ---------- */
 function ventana(t,html,alCerrar){const s=document.createElement('div');s.className='sh';s.setAttribute('role','dialog');s.setAttribute('aria-label',t);s.innerHTML=`<header><div class="w"><button class="mini" data-cerrar>‹ Volver</button><b>${esc(t)}</b></div></header><div class="w">${html}</div>`;document.body.appendChild(s);document.body.style.overflow='hidden';
   s.cierra=()=>{s.remove();if(!$('.sh'))document.body.style.overflow='';if(alCerrar)alCerrar()};$('[data-cerrar]',s).onclick=()=>s.cierra();return s}
 /* ---------- Paciente ---------- */
 const vacia=()=>({nom:'',exp:'',med:'',pres:'',cant:'',cd:0,cm:0,ca:0,cond:'',temp:'',obs:''});
-// sugiere lo último que trajo ese paciente; si es nuevo, lo último capturado. Caducidad y condiciones siempre se revisan en la caja
-function sugiere(f){const L=[...TODAS].sort((a,b)=>b.at-a.at).flatMap(h=>[...h.filas].reverse()).filter(x=>x!==f&&x.med),u=(f.exp&&L.find(x=>x.exp===f.exp))||L[0];
-  return Object.assign(f,{med:u?u.med:'EPO',pres:u?u.pres:'4000',cant:u?u.cant||'1':'1',temp:u?u.temp:'R'})}
+// EPO es una casilla: nunca sale puesta sola. Al marcarla pone la última dosis de ese paciente; al quitarla limpia el medicamento
+const esEpo=f=>/^(epo|eritropoyetina)\b/i.test((f.med||'').trim());
+const limpiaMed=f=>Object.assign(f,{med:'',pres:'',cant:'',cd:0,cm:0,ca:0,cond:'',temp:''});
+function ponEpo(f){const L=[...TODAS].sort((a,b)=>b.at-a.at).flatMap(h=>[...h.filas].reverse()).filter(x=>x!==f&&esEpo(x)&&x.pres),u=(f.exp&&L.find(x=>x.exp===f.exp))||L[0];return Object.assign(limpiaMed(f),{med:'EPO',pres:u?u.pres:'4000',cant:'1',temp:'R'})}
 const usados=(k,b)=>[...new Set([...b,...[...TODAS].sort((a,b)=>b.at-a.at).flatMap(h=>h.filas.map(f=>f[k])).filter(Boolean)])].slice(0,8);
 function editar(i,nuevaF,aviso){
   const esN=i<0,f=Object.assign(vacia(),esN?nuevaF:H.filas[i]),Y=new Date().getFullYear(),aa=[];for(let y=Y-1;y<=Y+8;y++)aa.push(y);if(f.ca&&!aa.includes(f.ca))aa.unshift(f.ca);
@@ -137,7 +140,7 @@ function editar(i,nuevaF,aviso){
   ${aviso?`<div class="av">${esc(aviso)}</div>`:''}
   <div class="box"><label for="e-nom">Apellidos y nombre</label><input id="e-nom" maxlength="70" autocomplete="off" autocapitalize="words" list="dl-p" value="${esc(f.nom)}"><datalist id="dl-p">${[...conocidos()].map(([e,n])=>`<option value="${esc(n)}">${esc(e)}</option>`).join('')}</datalist>
   <label for="e-exp">Expediente</label><input id="e-exp" maxlength="20" autocomplete="off" autocapitalize="characters" value="${esc(f.exp)}"></div>
-  <div class="box"><label for="e-med">Medicamento / principio activo</label><input id="e-med" maxlength="60" autocomplete="off" value="${esc(f.med)}">${chip('med',usados('med',['EPO']))}
+  <div class="box"><label class="ep g"><input type="checkbox" id="e-epo">Trajo EPO</label><label for="e-med">Medicamento / principio activo (si es otro, escríbelo)</label><input id="e-med" maxlength="60" autocomplete="off" value="${esc(f.med)}">${chip('med',usados('med',[]).filter(m=>!esEpo({med:m})))}
   <label for="e-pres">Presentación / dosis</label><input id="e-pres" maxlength="50" autocomplete="off" value="${esc(f.pres)}">${chip('pres',usados('pres',['4000']))}
   <label for="e-cant">Cantidad recibida</label><input id="e-cant" maxlength="14" autocomplete="off" value="${esc(f.cant)}">${chip('cant',['1','2','3','4'])}
   <span class="lb">Fecha de caducidad (el día es opcional)</span><div class="r"><select id="e-cd" aria-label="Día">${op(0,'Día',f.cd)}${Array.from({length:31},(_,k)=>op(k+1,k+1,f.cd)).join('')}</select><select id="e-cm" aria-label="Mes">${op(0,'Mes',f.cm)}${MES.map((m,k)=>op(k+1,p2(k+1)+' '+m,f.cm)).join('')}</select><select id="e-ca" aria-label="Año">${op(0,'Año',f.ca)}${aa.map(y=>op(y,y,f.ca)).join('')}</select></div><div class="av" id="e-venc" hidden>⚠ Esta fecha ya pasó: el medicamento está caducado.</div>
@@ -151,7 +154,7 @@ function editar(i,nuevaF,aviso){
   ${esN?'':`<div class="r" style="margin-top:8px"><button class="btn s" id="e-sube"${i?'':' disabled'}>↑ Subir</button><button class="btn s" id="e-baja"${i<H.filas.length-1?'':' disabled'}>↓ Bajar</button></div><button class="btn d" id="e-del" style="margin-top:8px">Quitar de la hoja</button>`}`);
   const inp={nom:'#e-nom',exp:'#e-exp',med:'#e-med',pres:'#e-pres',cant:'#e-cant',obs:'#e-obs'};
   const est=()=>{for(const g of s.querySelectorAll('[data-sg]'))for(const b of g.children){b.classList.toggle('on',f[g.dataset.sg]===b.dataset.v);b.setAttribute('aria-pressed',f[g.dataset.sg]===b.dataset.v)}
-    for(const g of s.querySelectorAll('[data-ch]'))for(const b of g.children)b.classList.toggle('on',f[g.dataset.ch]===b.textContent);$('#e-venc',s).hidden=!vencida(f)};
+    for(const g of s.querySelectorAll('[data-ch]'))for(const b of g.children)b.classList.toggle('on',f[g.dataset.ch]===b.textContent);$('#e-venc',s).hidden=!vencida(f);$('#e-epo',s).checked=esEpo(f)};
   for(const k in inp)$(inp[k],s).addEventListener('input',ev=>{f[k]=ev.target.value;if(k==='nom'&&!f.exp){const h=[...conocidos()].find(([,n])=>n===f.nom);if(h){f.exp=h[0];$('#e-exp',s).value=f.exp}}est()});
   $('#e-exp',s).addEventListener('change',()=>{if(!f.exp.trim())return;const b=buscaExp(f.exp);f.exp=b.exp;$('#e-exp',s).value=b.exp;if(b.nom&&!f.nom){f.nom=b.nom;$('#e-nom',s).value=b.nom}});
   for(const k of ['cd','cm','ca'])$('#e-'+k,s).onchange=ev=>{f[k]=+ev.target.value;if(f.cd&&f.cm&&f.ca){const m=new Date(f.ca,f.cm,0).getDate();if(f.cd>m){f.cd=m;$('#e-cd',s).value=m;toast('Ese mes tiene '+m+' días')}}est()};
@@ -161,18 +164,18 @@ function editar(i,nuevaF,aviso){
   $('#e-ok',s).onclick=()=>{if(pon()){s.cierra();camCierra()}};
   $('#e-sig',s).onclick=()=>{if(pon()){s.cierra();escanear(camLee)}};
   $('#e-otro',s).onclick=()=>{if(pon()){s.cierra();editar(-1,Object.assign(vacia(),{nom:f.nom,exp:f.exp}))}};
-  $('#e-no',s).onclick=()=>{Object.assign(f,{med:'',pres:'',cant:'',cd:0,cm:0,ca:0,cond:'',temp:''});for(const k of ['med','pres','cant'])$(inp[k],s).value='';for(const k of ['cd','cm','ca'])$('#e-'+k,s).value=0;est();toast('Quedó solo el nombre. Falta guardar.')};
+  const llena=()=>{for(const k of ['med','pres','cant'])$(inp[k],s).value=f[k];for(const k of ['cd','cm','ca'])$('#e-'+k,s).value=f[k];est()};
+  $('#e-epo',s).onchange=ev=>{if(ev.target.checked){if(f.med&&!esEpo(f)&&!confirm('Se va a cambiar «'+f.med+'» por EPO. Si trajo los dos, usa «Guardar y agregar otro medicamento». ¿Cambiarlo?'))return est();ponEpo(f)}else limpiaMed(f);llena()};
+  $('#e-no',s).onclick=()=>{limpiaMed(f);llena();toast('Quedó solo el nombre. Falta guardar.')};
   $('[data-cerrar]',s).onclick=()=>{s.cierra();camCierra()};
   if(!esN){const mv=d=>()=>{if(!pon())return;[H.filas[i],H.filas[i+d]]=[H.filas[i+d],H.filas[i]];guarda();pintaLista();s.cierra();editar(i+d)};$('#e-sube',s).onclick=mv(-1);$('#e-baja',s).onclick=mv(1);
     $('#e-del',s).onclick=()=>{if(confirm('¿Quitar a '+(f.nom||f.exp)+' de esta hoja?')){H.filas.splice(i,1);guarda();pintaLista();s.cierra();camCierra()}}}
   est()}
 function abreExp(code){const b=buscaExp(code),i=H.filas.findIndex(f=>expF(f.exp)===b.exp);
   if(i>=0){const f=H.filas[i];if(f.med||f.obs)return editar(i,null,'Este paciente ya está capturado. Si trae otro, usa «Guardar y agregar otro medicamento».');
-    const g=sugiere(Object.assign({},f));H.filas[i]=f;editarCon(i,g);return}
-  editar(-1,sugiere(Object.assign(vacia(),{exp:b.exp,nom:b.nom})),b.nom?'':'El expediente '+b.exp+' no está en la lista de este teléfono. Escribe el nombre; la próxima vez saldrá solo.')}
-// abre una fila que solo tenía nombre con lo sugerido, sin guardar nada hasta tocar Guardar
-function editarCon(i,g){const o=H.filas[i];H.filas[i]=g;try{editar(i)}finally{H.filas[i]=o}}
-$('#b-mano').onclick=()=>editar(-1,sugiere(vacia()));
+    return editar(i)}
+  editar(-1,Object.assign(vacia(),{exp:b.exp,nom:b.nom}),b.nom?'':'El expediente '+b.exp+' no está en la lista de este teléfono. Escribe el nombre; la próxima vez saldrá solo.')}
+$('#b-mano').onclick=()=>editar(-1,vacia());
 /* ---------- Traer lista ---------- */
 $('#b-traer').onclick=async()=>{await pase();const K=conocidos(),ts=[...new Set(ENT.map(e=>e.t))].sort();let t=+(localStorage.getItem('turno')||0);if(!ts.includes(t))t=ts.length?ts[0]:0;const sel=new Set();
   const s=ventana('Traer pacientes',`<div class="chips" id="l-t" style="margin:12px 0">${ts.map(x=>`<button data-t="${x}">T${x}</button>`).join('')}${ts.length?'<button data-t="0">Todos</button>':''}</div><input type="search" id="l-q" placeholder="Buscar nombre o expediente" autocomplete="off" aria-label="Buscar">
@@ -186,7 +189,7 @@ $('#b-traer').onclick=async()=>{await pase();const K=conocidos(),ts=[...new Set(
     $('#l-ok',s).textContent=sel.size?'Agregar '+sel.size+(sel.size>1?' pacientes':' paciente'):'Agregar';$('#l-ok',s).disabled=!sel.size};
   $('#l-t',s).onclick=ev=>{const b=ev.target.closest('button');if(b){t=+b.dataset.t;p()}};$('#l-q',s).oninput=p;$('#l-l',s).onchange=ev=>{ev.target.checked?sel.add(ev.target.value):sel.delete(ev.target.value);p()};
   $('#l-tod',s).onclick=()=>{vis.forEach(x=>sel.add(x.e));p()};$('#l-nin',s).onclick=()=>{sel.clear();p()};
-  $('#l-ok',s).onclick=()=>{for(const e of sel)H.filas.push(Object.assign(vacia(),{exp:e,nom:K.get(e)||''}));guarda();pintaLista();s.cierra();toast('Listo. Escanea o toca a cada paciente para llenar su medicamento.',4000)};p()};
+  $('#l-ok',s).onclick=()=>{for(const e of sel)H.filas.push(Object.assign(vacia(),{exp:e,nom:K.get(e)||''}));guarda();pintaLista();s.cierra();toast('Listo. Marca EPO a quien la trajo, y toca su nombre para llenar la caducidad.',4000)};p()};
 /* ---------- Lista de pacientes ---------- */
 $('#b-pacs').onclick=async()=>{await pase();const aT=L=>[...L].sort((a,b)=>a.n.localeCompare(b.n,'es')).map(p=>p.e+' '+p.n).join('\n');
   const s=ventana('Lista de pacientes',`<p class="mu">Un renglón por paciente: expediente y nombre. Con esto, al escanear sale el nombre solo. Puedes escribir, corregir, borrar o pegar aquí.</p>
@@ -223,7 +226,7 @@ async function escanear(saltar){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Este navegador no permite usar la cámara aquí',5000);return}
   let Z;try{Z=await loadZX()}catch(e){toast('No se pudo cargar el lector. Revisa el internet.',5000);return}
   if(!camEl){camEl=document.createElement('div');camEl.id='cam';camEl.innerHTML='<video playsinline muted autoplay></video><div class="g"></div><button id="c-x" aria-label="Cerrar cámara">✕</button><p>Apunta al código de barras de la hoja</p><button id="c-m">Escribir a mano</button>';document.body.appendChild(camEl);
-    $('#c-x',camEl).onclick=camCierra;$('#c-m',camEl).onclick=()=>{camCierra();editar(-1,sugiere(vacia()))}}
+    $('#c-x',camEl).onclick=camCierra;$('#c-m',camEl).onclick=()=>{camCierra();editar(-1,vacia())}}
   camEl.hidden=false;$('p',camEl).textContent='Apunta al código de barras de la hoja';const yo=++camN,v=$('video',camEl);
   // la cámara queda lista entre un paciente y otro para que el iPhone no vuelva a pedir permiso
   if(!cam||!cam.getVideoTracks().some(t=>t.readyState==='live')){
