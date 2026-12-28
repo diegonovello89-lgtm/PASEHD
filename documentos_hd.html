@@ -37,11 +37,30 @@ textarea{min-height:90px;resize:vertical}
 .sig{display:flex;justify-content:space-between;margin-top:24pt;gap:30px}.sig>div{flex:1;text-align:center}
 .sig .ln{border-top:1px solid #000;margin-top:34pt;padding-top:2px;font-size:10pt}
 #vacio{padding:40px;text-align:center;color:#51606e}
+.sheet.multi{background:none;box-shadow:none;padding:0;min-height:0;width:auto}
+.bpp{--bc:#c8102e;--bf:#fff6f6;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff;width:8.5in;height:11in;margin:0 auto 14px;padding:.5in;box-shadow:0 2px 8px #0004;font-family:Arial,Helvetica,sans-serif;color:#111;overflow:hidden}
+.bpp .hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:3px solid var(--bc);padding-bottom:5px}
+.bpp .tit{font-size:28px;font-weight:900;color:var(--bc);line-height:1}.bpp .hj{font-size:14px;color:#555;font-weight:700}
+.bpp .datos{display:flex;gap:16px;margin:8px 0;font-size:17px;flex-wrap:wrap}.bpp .datos span{flex:1;border-bottom:1.5px solid #333;padding:0 4px 2px}.bpp .datos b{color:var(--bc)}
+.bpp .ml{columns:2;column-gap:18px;margin-top:2px}.bpp .ml div{break-inside:avoid;line-height:1.3}
+.bpp .meds{font-size:16px;border:2px solid var(--bc);border-radius:8px;padding:6px 10px;margin-bottom:8px;background:var(--bf)}.bpp .meds b{color:var(--bc)}
+.bpp table{width:100%;border-collapse:collapse;table-layout:fixed}
+.bpp th{background:var(--bc);color:#fff;font-size:14.5px;padding:6px 3px;border:1.5px solid var(--bc);line-height:1.15}.bpp th span{font-weight:400;font-size:11.5px}
+.bpp td{border:1.5px solid #888;text-align:center;font-size:15px;padding:2px 4px;line-height:1.15}
+.bpp td.dia{font-size:15px;line-height:1.3;background:var(--bf);border-color:var(--bc)}.bpp td.dia b{color:var(--bc)}.bpp td.dia i{display:inline-block;margin-top:3px;font-style:normal;font-size:11px;font-weight:700;background:#0f4c75;color:#fff;border-radius:4px;padding:1px 5px}
+.bpp td.mom{font-weight:700;font-size:14px;color:#333;background:#fafafa;white-space:nowrap}
+.bpp td.mx{background:repeating-linear-gradient(to bottom,transparent 0,transparent 23px,#e4e4e4 23px,#e4e4e4 24px)}
+.bpp tr.d1 td{border-top:3px solid var(--bc)}.bpp tr.ej td{color:#888;font-style:italic;height:30px;background:#fbfbfb;font-size:13.5px}
+.bpp .pie{display:flex;gap:10px;margin-top:10px;font-size:14px;line-height:1.45}.bpp .box{flex:1;border:2px solid var(--bc);border-radius:8px;padding:7px 10px}.bpp .box b{color:var(--bc)}
+.bpp.gl{--bc:#0f5f8c;--bf:#f1f8fc}.bpp.gl td.mom{white-space:normal;font-size:13px}.bpp.gl td.dia i{background:#c8102e}
+.bpp .ley{text-align:center;color:var(--bc);font-weight:700;font-size:14px;margin-top:8px}
 @media print{
  @page{size:letter;margin:.5in}
  body{background:#fff}header,.panel,#vacio,.noprint{display:none!important}
  main{display:block;padding:0}.sheet{box-shadow:none;margin:0;padding:0;width:auto;min-height:0}
  #stage{overflow:visible}
+ .bpp{box-shadow:none;margin:0;padding:0;width:auto;height:auto;overflow:visible;page-break-after:always}.bpp:last-child{page-break-after:auto}
+ .sheet.multi{padding:0}
  thead{display:table-header-group}
 }
 </style></head><body>
@@ -55,7 +74,7 @@ textarea{min-height:90px;resize:vertical}
 </header>
 <main>
 <div class="panel" id="side">
- <div class="tabs"><button id="t1" class="on">Carta de apoyo</button><button id="t2">CI suspensión de sesión</button><button id="t3">Carta de transporte</button><button id="t4">Notas de evento</button></div>
+ <div class="tabs"><button id="t1" class="on">Carta de apoyo</button><button id="t2">CI suspensión de sesión</button><button id="t3">Carta de transporte</button><button id="t4">Notas de evento</button><button id="t5">Bitácora de presión</button><button id="t6">Bitácora de glucosa</button></div>
  <h2>Paciente</h2>
  <input id="q" placeholder="Buscar por nombre o expediente…" autocomplete="off">
  <div id="lista"></div>
@@ -127,6 +146,9 @@ function nuevoF(p){
   const sesN=String(f.rx&&f.rx.ses||'').match(/\d+/);
   const tN=String(f.rx&&f.rx.tiempo||'').match(/\d+(?:[.,]\d+)?/);
   const dx=(f.dxs||[]).map(d=>d.t);
+  // de la ficha de Pase: medicamentos que sí toma y días de hemodiálisis (L M X J V S; LMV = lunes, miércoles y viernes)
+  const mds=(Array.isArray(f.meds)?f.meds:[]).filter(m=>m&&m.n&&m.toma!==false).map(m=>[m.n,m.pr,m.d,m.f].map(x=>String(x||'').trim()).filter(Boolean).join(' '));
+  const dHD=String(p&&p.dias||'').toUpperCase(),nHD=dHD==='LMV'?'135':dHD==='MJS'?'246':['L','M','X','J','V','S'].map((c,i)=>dHD.includes(c)?i+1:'').join('');
   const o={
     nombre:nombre,nombreCI:cap(nombre.replace(/,/g,' ').replace(/\s+/g,' ').trim()),
     exp:expTxt(p&&p.expediente),sexo:sexoDe(p&&p.sexo),edad:edadDe(f.nac),nac:fnac(f.nac),
@@ -139,7 +161,13 @@ function nuevoF(p){
     frx:Object.assign({},f.rx||{}),accTr:accTr(p),fechaA:`León, Guanajuato, a ${h.d} de ${MES[h.m-1]} de ${h.y}.`,
     exam:EXAM2(p),rx:RX2(sesN?sesN[0]:'3',tN?tN[0].replace(',','.'):'3'),fin:FIN2(f.trasp),
     rx3:RX3(sesN?sesN[0]:'3',tN?tN[0].replace(',','.'):'3'),
-    cierre:CIERRE
+    cierre:CIERRE,
+    bp_ini:`${h.y}-${String(h.m).padStart(2,'0')}-${String(h.d).padStart(2,'0')}`,bp_dias:'7',bp_tomas:'3',bp_hd:['135','246','14','25','36'].includes(nHD)?nHD:'',bp_meds:mds.join('\n'),
+    gl_tomas:'3',gl_meds:mds.filter(x=>/insulin|glargin|lantus|toujeo|basaglar|detemir|levemir|degludec|tresiba|lispro|humalog|aspart|novorapid|glulisin|apidra|humulin|\bnph\b|gliptin|januvia|trayenta|galvus|glibenclamid|glimepirid|gliclazid|glipizid|metformin|pioglitazon|repaglinid|acarbos|gliflozin|glutid|trulicity|ozempic|victoza/i.test(x)).join('\n'),
+    gl_meta:'La que le indique su médico: de ____ a ____ mg/dL',
+    gl_ind:'Lávese y séquese bien las manos antes de picarse el dedo. Anote la insulina que se puso y cuántas unidades.\nSi sale MENOS DE 70, o siente temblor, sudor frío o mucha hambre: tome 3 cucharaditas de azúcar disueltas en medio vaso de agua y mídase otra vez a los 15 minutos. Evite el jugo de naranja (tiene mucho potasio).\nVaya a urgencias si no sube de 70 después de repetirlo, si hay desmayo o confusión (no le den nada de tomar), o si sale más de 300 con vómito, mucho sueño o falta de aire.',
+    bp_meta:'La que le indique su médico: ____ / ____ mmHg',
+    bp_ind:'Tómese la presión sentado, después de 5 minutos de descanso, con el brazo apoyado a la altura del corazón. No fume ni tome café 30 minutos antes.\nNO se tome la presión en el brazo de la fístula.\nVaya a urgencias si su presión es mayor de 180/110 y tiene dolor de cabeza fuerte, dolor de pecho, falta de aire, visión borrosa, debilidad de un lado del cuerpo o dificultad para hablar.'
   };
   if(f.trasp&&/no|contra|descart/i.test(f.trasp))o.trasp='';
   return o;
@@ -148,7 +176,13 @@ function formHTML(){
   const i=(k,l,x='')=>`<label>${l}<input data-k="${k}" value="${(F[k]||'').toString().replace(/"/g,'&quot;')}" ${x}></label>`;
   const t=(k,l,r=5)=>`<label>${l}<textarea data-k="${k}" rows="${r}">${(F[k]||'').replace(/</g,'&lt;')}</textarea></label>`;
   let h=`<h2>Datos del paciente</h2>`;
-  if(kind===4){
+  if(kind===5||kind===6){const gl=kind===6;
+    h+=i('nombreCI','Nombre del paciente')+`<div class="row"><label>Empieza<input type="date" data-k="bp_ini" value="${F.bp_ini||''}"></label><label>Días<select data-k="bp_dias">${['3','5','7'].map(v=>`<option ${String(F.bp_dias||'7')===v?'selected':''}>${v}</option>`).join('')}</select></label></div>`;
+    h+=`<div class="row"><label>Tomas al día<select data-k="${gl?'gl_tomas':'bp_tomas'}">${(gl?[['1','1 · en ayunas'],['2','2 · ayunas y antes de cenar'],['3','3 · antes de cada comida'],['4','4 · antes de cada comida y al dormir'],['6','6 · antes y 2 horas después de cada comida']]:[['3','3 · mañana, tarde y noche'],['2','2 · mañana y noche'],['1','1 · mañana']]).map(([v,l])=>`<option value="${v}" ${F[gl?'gl_tomas':'bp_tomas']===v?'selected':''}>${l}</option>`).join('')}</select></label>
+      <label>Días de hemodiálisis<select data-k="bp_hd">${[['','No marcar'],['135','Lunes, miércoles y viernes'],['246','Martes, jueves y sábado'],['14','Lunes y jueves'],['25','Martes y viernes'],['36','Miércoles y sábado']].map(([v,l])=>`<option value="${v}" ${F.bp_hd===v?'selected':''}>${l}</option>`).join('')}</select></label></div>`;
+    h+=gl?t('gl_meds','Mi insulina y medicamentos para el azúcar (uno por renglón; se imprimen arriba de la hoja)',4)+t('gl_meta','Meta',2)+t('gl_ind','Indicaciones',7):t('bp_meds','Mis medicamentos (uno por renglón; se imprimen arriba de la hoja)',5)+t('bp_meta','Meta',2)+t('bp_ind','Indicaciones',5);
+    h+=`<div class="hint">Hoja sin membrete, solo con el nombre del paciente. Letra grande, cada toma en su renglón y espacio amplio para anotar varios medicamentos. Si no cabe, sigue en otra hoja.</div>`;
+  }else if(kind===4){
     h+=i('nombreCI','Nombre')+`<div class="row"><label>Sexo<select data-k="sexo"><option ${F.sexo==='masculino'?'selected':''}>masculino</option><option ${F.sexo==='femenino'?'selected':''}>femenino</option></select></label>${i('edad','Edad')}${i('exp','Expediente')}</div>`;
     h+=i('etio','Etiología de la ERC')+i('accTr','Acceso vascular')+`<div class="row">${i('dia','Fecha')}${i('hora','Hora')}</div>`;
     h+=`<h2>Plantilla</h2><select id="ntsel">${NOTAS.map(n=>`<option value="${n.id}" ${n.id===NT?'selected':''}>${n.t}</option>`).join('')}</select><div class="row" style="margin-top:6px"><button id="ntgen" style="background:#dde6ee">Regenerar con los datos de arriba</button><button id="ntcopy" class="pri">Copiar texto</button></div><div class="hint">Los ___ son para llenar. Edita el texto aquí abajo; "Regenerar" lo reescribe desde la plantilla.</div>`+t('nota','Texto de la nota',22);
@@ -227,7 +261,34 @@ function modelo(){
 }
 /* ---- render HTML ---- */
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function bpPaginas(quita){
+  const gl=kind===6,q=gl?'gl_':'bp_',g=k=>String(F[k]||'').trim(),esc2=esc;
+  const dias=Math.max(1,Math.min(7,parseInt(g('bp_dias'),10)||7)),tomas=Math.max(1,Math.min(gl?6:3,parseInt(g(q+'tomas'),10)||(gl?3:2)));
+  const MOM=gl?({1:['En ayunas'],2:['En ayunas','Antes de cenar'],3:['En ayunas','Antes de comer','Antes de cenar'],4:['En ayunas','Antes de comer','Antes de cenar','Al dormir'],6:['En ayunas','2 h después del desayuno','Antes de comer','2 h después de la comida','Antes de cenar','2 h después de la cena']})[tomas]||['En ayunas','Antes de comer','Antes de cenar']:tomas===1?['Mañana']:tomas===2?['Mañana','Noche']:['Mañana','Tarde','Noche'];
+  const d0=new Date((g('bp_ini')||new Date().toISOString().slice(0,10))+'T12:00:00'),fin=new Date(d0);fin.setDate(d0.getDate()+dias-1);
+  const ff=x=>`${String(x.getDate()).padStart(2,'0')}/${String(x.getMonth()+1).padStart(2,'0')}/${x.getFullYear()}`;
+  const DL=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  const nf=MOM.length,minH=gl&&nf>4?38:50,maxH=90,meds=g(q+'meds'),ml=meds?meds.split('\n').filter(x=>x.trim()):[];
+  const util1=960-45-95-(ml.length?Math.ceil(ml.length/2)*21+20:0)-46-30-(quita||0),utilU=util1-(gl?245:215);
+  const porHoja=Math.max(1,Math.floor(util1/(nf*minH))),cabeU=Math.max(1,Math.floor(utilU/(nf*minH)));
+  let P=1;while((P-1)*porHoja+cabeU<dias)P++;
+  let ult=Math.min(cabeU,P>1?Math.floor(dias/P):dias);if(P>1&&Math.ceil((dias-ult)/(P-1))>porHoja)ult=dias-(P-1)*porHoja;
+  const hojas=[];let i0=0,resto=dias-ult;for(let k=0;k<P-1;k++){const n=Math.ceil(resto/(P-1-k));hojas.push([i0,i0+n]);i0+=n;resto-=n;}hojas.push([i0,dias]);
+  const hU=Math.max(minH,Math.min(maxH,...hojas.map(([a,b],k)=>Math.floor((k===hojas.length-1?utilU:util1)/((b-a)*nf)))));
+  const thead=gl?`<thead><tr><th style="width:12%">Día</th><th style="width:14%">Toma</th><th style="width:8%">Hora</th><th style="width:11%">Glucosa<br><span>mg/dL</span></th><th>Insulina o medicamento<br><span>(nombre, unidades y hora)</span></th><th style="width:25%">¿Qué comió?<br>¿Cómo se sintió?</th></tr></thead>`:`<thead><tr><th style="width:12%">Día</th><th style="width:10%">Toma</th><th style="width:8%">Hora</th><th style="width:8%">Presión<br>ALTA</th><th style="width:8%">Presión<br>BAJA</th><th style="width:7%">Pulso</th><th>Medicamentos que tomó<br><span>(nombre y hora de cada uno)</span></th><th style="width:13%">¿Cómo se sintió?</th></tr></thead>`;
+  const ej=gl?`<tr class="ej"><td>Ejemplo</td><td>En ayunas</td><td>7:00</td><td>120</td><td>Insulina glargina 10 unidades 7:15</td><td>Bien</td></tr>`:`<tr class="ej"><td>Ejemplo</td><td>Mañana</td><td>8:00</td><td>130</td><td>80</td><td>72</td><td>Losartán 50 mg 8:15 · Amlodipino 5 mg 8:15</td><td>Bien</td></tr>`;
+  return hojas.map(([a,b],k)=>{const last=k===hojas.length-1,h=hU;let f='';
+    for(let i=a;i<b;i++){const dt=new Date(d0);dt.setDate(d0.getDate()+i);const hd=g('bp_hd')&&g('bp_hd').includes(String(dt.getDay()));
+      MOM.forEach((m,j)=>{f+=`<tr class="${j===0?'d1':''}" style="height:${h}px">${j===0?`<td class="dia" rowspan="${nf}"><b>${DL[dt.getDay()]}</b><br>${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}${hd?'<br><i>Hemodiálisis</i>':''}</td>`:''}<td class="mom">${m}</td><td></td><td></td>${gl?'':'<td></td><td></td>'}<td class="mx"></td><td></td></tr>`;});}
+    return `<div class="bpp${gl?' gl':''}"><div class="hd"><div class="tit">Mi registro de ${gl?'glucosa (azúcar)':'presión arterial'}</div>${hojas.length>1?`<div class="hj">Hoja ${k+1} de ${hojas.length}</div>`:''}</div>
+      <div class="datos"><span><b>Nombre:</b> ${esc2(F.nombreCI||F.nombre||'')}</span><span style="flex:0 0 auto"><b>Del</b> ${ff(d0)} <b>al</b> ${ff(fin)}</span></div>
+      ${ml.length?`<div class="meds"><b>${gl?'💉 Mi insulina y medicamentos:':'💊 Mis medicamentos:'}</b><div class="ml">${ml.map(x=>`<div>• ${esc2(x.trim())}</div>`).join('')}</div></div>`:''}
+      <table>${thead}<tbody>${k===0?ej:''}${f}</tbody></table>
+      ${last?`<div class="pie">${g(q+'meta')?`<div class="box"><b>Mi meta:</b><br>${esc2(g(q+'meta')).replace(/\n/g,'<br>')}</div>`:''}${g(q+'ind')?`<div class="box" style="flex:2"><b>Indicaciones:</b><br>${esc2(g(q+'ind')).replace(/\n/g,'<br>')}</div>`:''}</div><div class="ley">Traiga esta hoja a su próxima consulta.</div>`:''}</div>`;}).join('');
+}
 function render(){
+  const bit=kind===5||kind===6,sh0=$('#sheet');sh0.classList.toggle('multi',bit);$('#bdocx').style.display=bit?'none':'';
+  if(bit){sh0.style.fontSize='';for(let x=0;x<=360;x+=20){sh0.innerHTML=bpPaginas(x);if(![...sh0.querySelectorAll('.bpp')].some(b=>b.scrollHeight>b.clientHeight+1))break}return;}
   const M=modelo();let h='';
   if(M.head)h+=`<table class="h"><tr><td rowspan="3" style="width:19%"><img src="${LOGOU}" style="max-width:100%;max-height:70px"></td><td>${esc(S('clin2'))}</td><td style="width:26%;text-align:left">FC:&nbsp;&nbsp;&nbsp; ${esc(SET.fc)}</td></tr><tr><td>${esc(SET.uni)}</td><td style="text-align:left">FM:</td></tr><tr><td class="sh">CONSENTIMIENTO BAJO INFORMACIÓN PARA LA SUSPENSIÓN DE SESIÓN DE HEMODIÁLISIS</td><td>Políticas</td></tr></table>`;
   let inUl=false;
@@ -305,7 +366,7 @@ async function docx(){
   const drel=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdNum" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>${M.head?`<Relationship Id="rIdImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.${ext}"/>`:''}</Relationships>`;
   return zip([['[Content_Types].xml',ct],['_rels/.rels',rels],['word/document.xml',doc],['word/numbering.xml',num],['word/_rels/document.xml.rels',drel],...files]);
 }
-function nombreArchivo(){const n=(kind===2?F.nombreCI:F.nombre)||'paciente';const d=hoy();return (kind===1?'Carta_apoyo_':kind===3?'Carta_transporte_':kind===4?'Nota_evento_':'CI_suspension_')+n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'')+`_${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}.docx`}
+function nombreArchivo(){const n=((kind===2||kind===5||kind===6)?F.nombreCI:F.nombre)||'paciente';const d=hoy();return (kind===1?'Carta_apoyo_':kind===3?'Carta_transporte_':kind===4?'Nota_evento_':kind===5?'Bitacora_presion_':kind===6?'Bitacora_glucosa_':'CI_suspension_')+n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'')+`_${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}.docx`}
 /* ---- UI ---- */
 function pintaLista(){
   const q=$('#q').value.trim().toLowerCase(),L=$('#lista');
@@ -450,8 +511,8 @@ function panel(){
   }
   $('#vacio').hidden=true;$('#sheet').hidden=false;$('#bpdf').disabled=$('#bdocx').disabled=false;render();
 }
-function tab(k){kind=k;$('#t1').classList.toggle('on',k===1);$('#t2').classList.toggle('on',k===2);$('#t3').classList.toggle('on',k===3);$('#t4').classList.toggle('on',k===4);if(!Object.keys(F).length)F=nuevoF(null);panel()}
-$('#t1').onclick=()=>tab(1);$('#t2').onclick=()=>tab(2);$('#t3').onclick=()=>tab(3);$('#t4').onclick=()=>tab(4);
+function tab(k){kind=k;[1,2,3,4,5,6].forEach(n=>$('#t'+n).classList.toggle('on',k===n));if(!Object.keys(F).length)F=nuevoF(null);panel()}
+$('#t1').onclick=()=>tab(1);$('#t2').onclick=()=>tab(2);$('#t3').onclick=()=>tab(3);$('#t4').onclick=()=>tab(4);$('#t5').onclick=()=>tab(5);$('#t6').onclick=()=>tab(6);
 $('#q').oninput=pintaLista;
 $('#f').onchange=async e=>{
   const fl=e.target.files[0];if(!fl)return;
