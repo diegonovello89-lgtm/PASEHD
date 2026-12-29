@@ -1,5 +1,5 @@
 // Recepción de medicamentos: funciona sin internet después de abrirla una vez. Con internet siempre toma la versión nueva.
-const V='recep-med-1';
+const V='recep-med-2';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./vendor/zxing.min.js','./vendor/pdf-lib.min.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('recep-med-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

@@ -216,18 +216,26 @@ function scanDecode(Z,rgba,w,h){
     const R=new Uint8ClampedArray(n);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;R[x*H+(H-1-y)]=(77*data[i*4]+150*data[i*4+1]+29*data[i*4+2])>>8}return {L:R,W:H,H:W}};
   const hints=new Map([[Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.CODE_39,Z.BarcodeFormat.CODE_128]],[Z.DecodeHintType.TRY_HARDER,true]]);
   const rd=new Z.MultiFormatReader();rd.setHints(hints);
+  // QR con el expediente (se lee en cualquier posición); si trae otra cosa, por ejemplo una liga, se ignora
+  try{const x=lum(rgba,w,h,0),t=new Z.QRCodeReader().decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.RGBLuminanceSource(x.L,x.W,x.H))),new Map([[Z.DecodeHintType.TRY_HARDER,true]])).getText().trim().toUpperCase();if(/^[A-Z]{0,4}\d{2,8}$/.test(t))return t}catch(e){}
   for(const rot of [0,1]){const x=lum(rgba,w,h,rot);
-    try{const src=new Z.RGBLuminanceSource(x.L,x.W,x.H);return rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(src))).getText()}catch(e){}}
+    try{const src=new Z.RGBLuminanceSource(x.L,x.W,x.H);return rd.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(src))).getText()}catch(e){}}
   return '';
 }
+// un cuadro sí y uno no se usa el centro de la imagen sin reducir: ahí los códigos chicos se ven con más detalle
+function scanCuadro(v,cv,cx,n){
+  const W=v.videoWidth,H=v.videoHeight,M=Math.max(W,H);
+  if(n%2&&M>1280){const a=Math.min(W,1000),b=Math.min(H,1000);cv.width=a;cv.height=b;cx.drawImage(v,(W-a)>>1,(H-b)>>1,a,b,0,0,a,b)}
+  else{const q=Math.min(1,1280/M);cv.width=Math.round(W*q);cv.height=Math.round(H*q);cx.drawImage(v,0,0,cv.width,cv.height)}
+  return cx.getImageData(0,0,cv.width,cv.height).data}
 let cam=null,camEl=null,camN=0,camLee='';
 function camCierra(){camN++;if(cam){cam.getTracks().forEach(t=>{try{t.stop()}catch(e){}});cam=null}if(camEl){camEl.remove();camEl=null}}
 async function escanear(saltar){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Este navegador no permite usar la cámara aquí',5000);return}
   let Z;try{Z=await loadZX()}catch(e){toast('No se pudo cargar el lector. Revisa el internet.',5000);return}
-  if(!camEl){camEl=document.createElement('div');camEl.id='cam';camEl.innerHTML='<video playsinline muted autoplay></video><div class="g"></div><button id="c-x" aria-label="Cerrar cámara">✕</button><p>Apunta al código de barras de la hoja</p><button id="c-m">Escribir a mano</button>';document.body.appendChild(camEl);
+  if(!camEl){camEl=document.createElement('div');camEl.id='cam';camEl.innerHTML='<video playsinline muted autoplay></video><div class="g"></div><button id="c-x" aria-label="Cerrar cámara">✕</button><p>Apunta al QR o al código de barras de la hoja</p><button id="c-m">Escribir a mano</button>';document.body.appendChild(camEl);
     $('#c-x',camEl).onclick=camCierra;$('#c-m',camEl).onclick=()=>{camCierra();editar(-1,vacia())}}
-  camEl.hidden=false;$('p',camEl).textContent='Apunta al código de barras de la hoja';const yo=++camN,v=$('video',camEl);
+  camEl.hidden=false;$('p',camEl).textContent='Apunta al QR o al código de barras de la hoja';const yo=++camN,v=$('video',camEl);
   // la cámara queda lista entre un paciente y otro para que el iPhone no vuelva a pedir permiso
   if(!cam||!cam.getVideoTracks().some(t=>t.readyState==='live')){
     let st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
@@ -236,10 +244,9 @@ async function escanear(saltar){
     cam=st;try{const tr=cam.getVideoTracks()[0],c=tr.getCapabilities?tr.getCapabilities():{};if(c.focusMode&&c.focusMode.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
     if(yo!==camN)return;v.srcObject=cam}
   try{await v.play()}catch(e){}
-  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});let nq=0;
   const tick=()=>{if(yo!==camN||!camEl)return;
-    if(v.videoWidth&&v.readyState>=2){const q=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));cv.width=Math.round(v.videoWidth*q);cv.height=Math.round(v.videoHeight*q);cx.drawImage(v,0,0,cv.width,cv.height);
-      let code='';try{code=scanDecode(Z,cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height)}catch(e){}
+    if(v.videoWidth&&v.readyState>=2){let code='';try{const im=scanCuadro(v,cv,cx,nq++);code=scanDecode(Z,im,cv.width,cv.height)}catch(e){}
       if(code&&saltar&&code===saltar){$('p',camEl).textContent='Ese ya quedó guardado. Pasa a la siguiente hoja.';code=''}
       if(code){camLee=code;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}camN++;camEl.hidden=true;v.pause();abreExp(code);return}}
     setTimeout(tick,160)};tick()}
