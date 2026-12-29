@@ -383,7 +383,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.121';
+const VERSION='11.122';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -612,6 +612,13 @@ async function hojaPosiciones(pdfjs,buf){
     return o}
   finally{try{doc.destroy()}catch(_){}}
 }
+// QR con el expediente (nada más) en el margen derecho, debajo del código de barras y del mismo ancho. Solo en la hoja de monitoreo tamaño carta
+function hojaQR(L,Z,pg,exp){
+  const {width:W,height:H}=pg.getSize();if(Math.abs(W-612)>3||Math.abs(H-792)>3||pg.getRotation().angle||!/^[A-Z]{0,4}\d{2,8}$/.test(exp))return false;
+  const m=Z.QRCodeEncoder.encode(exp,Z.QRCodeDecoderErrorCorrectionLevel.H).getMatrix(),n=m.getWidth(),T=25,k=T/n,x0=576,y0=H-177,neg=L.rgb(0,0,0);
+  pg.drawRectangle({x:x0-1.5,y:y0-T-3,width:T+4.5,height:T+6,color:L.rgb(1,1,1)});
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){if(!m.get(i,j))continue;let f=i;while(f+1<n&&m.get(f+1,j))f++;pg.drawRectangle({x:x0+i*k,y:y0-(j+1)*k,width:(f-i+1)*k,height:k+.03,color:neg});i=f}
+  return true}
 async function hojasPrint(){
   if(hojasPrint.busy){toast('Ya se están uniendo las hojas…');return}
   hojasPrint.busy=true;
@@ -628,6 +635,7 @@ async function hojasPrint(){
     if(!con.length){cerrar();toast('Ningún paciente del turno tiene hoja cargada',4000);return}
     const L=await loadPdfLib();const out=await L.PDFDocument.create();
     let pdfjs=null;try{pdfjs=await Promise.race([loadPdfJs(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('pdf.js tardó demasiado')),4000))])}catch(err){logErr('prellenado',err)}
+    let zx=null,sinQR=0;try{zx=await loadZX()}catch(err){logErr('qr hojas',err)}
     const ents2=await all('entries');const hoy=todayStr();let llenas=0,sinNum=0;
     for(const {e,h} of con){const src=await L.PDFDocument.load(new Uint8Array(h.buf),{ignoreEncryption:true});
       if(pdfjs){try{
@@ -636,12 +644,14 @@ async function hojasPrint(){
         const num=hojaNumHD(e,ents2);if(!num)sinNum++;
         put(pos.nohd,num);put(pos.prev,hojaFec(S.fecha));put(pos.seco,e.nr&&e.nr.seco?String(e.nr.seco).trim():'');llenas++;
       }catch(err){logErr('prellenado '+e.expediente,err)}}
+      let qr=false;if(zx)try{qr=hojaQR(L,zx,src.getPage(0),expFull(e.expediente))}catch(err){logErr('qr '+e.expediente,err)}if(!qr)sinQR++;
       (await out.copyPages(src,src.getPageIndices())).forEach(pg=>out.addPage(pg))}
     const bytes=await out.save();const name='hojas_T'+S.turno+'_'+S.fecha+'.pdf';
     const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
     if(win&&!win.closed){win.location=url}else{await rxShare(bytes,name)}
     let m=con.length+' hojas listas · Ctrl+P para imprimir';
     if(!pdfjs)m+=' · Sin prellenado (falta vendor/pdf.min.js)';else if(sinNum)m+=' · '+sinNum+' sin No. de HD (captúralo en la ficha)';
+    if(sinQR)m+=' · '+sinQR+' sin QR';
     if(sin.length)m+=' · Sin hoja: '+sin.slice(0,4).join(', ')+(sin.length>4?' y '+(sin.length-4)+' más':'');
     toast(m,9000);
   }catch(err){cerrar();logErr('hojas',err);toast('No se pudieron unir las hojas: '+(err&&err.message||err),9000)}
@@ -1054,7 +1064,7 @@ async function renderHoy(){
         <button class="ib" data-d="1">›</button>
         <button class="ib" data-dens title="Vista compacta o cómoda" aria-label="Cambiar densidad de la lista">⇕</button><button class="ib" data-batch title="Cargar lista del turno">☷ Lista</button><button class="ib pl" data-add aria-label="Agregar paciente">＋</button></div>
       <div class="tabs">${tabs}</div>
-      <div class="sbar"><input id="s-q" type="search" placeholder="Buscar paciente (atajo: / o Ctrl+K)" autocomplete="off" autocorrect="off" enterkeyhint="search" value="${esc(S.q||'')}"><button type="button" id="s-scan" aria-label="Escanear código de barras de la hoja" title="Escanear código de barras">📷</button><div id="s-res" class="sres"></div></div><div class="sfil" aria-label="Filtrar por estado de tarjeta">${ESTADOS.filter(x=>x.chip).map(x=>`<button type="button" data-sf="${esc(x.k[0])}">${esc(x.chip)}</button>`).join('')}</div></div>
+      <div class="sbar"><input id="s-q" type="search" placeholder="Buscar paciente (atajo: / o Ctrl+K)" autocomplete="off" autocorrect="off" enterkeyhint="search" value="${esc(S.q||'')}"><button type="button" id="s-scan" aria-label="Escanear el código de la hoja" title="Escanear QR o código de barras">📷</button><div id="s-res" class="sres"></div></div><div class="sfil" aria-label="Filtrar por estado de tarjeta">${ESTADOS.filter(x=>x.chip).map(x=>`<button type="button" data-sf="${esc(x.k[0])}">${esc(x.chip)}</button>`).join('')}</div></div>
     ${lsGet('safe')==='1'?`<div class="banner"><div>Modo seguro: la app se cerró sola al iniciar la última vez. La sincronización y la limpieza de fotos están en pausa.${lsGet('safeWhy')?` <small>(Último paso antes del cierre: ${esc(lsGet('safeWhy'))})</small>`:''} <button type="button" class="mini" data-resume style="margin-top:6px">Reanudar</button></div></div>`:''}
     ${showBanner?`<div class="banner"><div>Para que iOS no borre tus datos, instala la app: botón Compartir → <b>Agregar a pantalla de inicio</b>, y úsala siempre desde ese ícono.</div><button data-bn>×</button></div>`:''}
     ${esHoy?secHoy(pats):''}${secLabs(pats)}${hojasBtn}${rcAviso}
@@ -1999,7 +2009,7 @@ async function openEntry(id){
   q('#e-hoja').onclick=async ev=>{const b=ev.target.closest('button');if(!b)return;
     if(b.hasAttribute('data-hr')){q('#e-hoja-f').click();return}
     if(b.hasAttribute('data-hx')){await hojaDel(e.expediente);drawHoja();render().catch(()=>{});return}
-    if(b.hasAttribute('data-hv')){const h=await hojaGet(e.expediente);if(!h)return;const w=window.open('','_blank');const u=URL.createObjectURL(new Blob([h.buf],{type:'application/pdf'}));if(w)w.location=u;else location.href=u}};
+    if(b.hasAttribute('data-hv')){const h=await hojaGet(e.expediente);if(!h)return;const w=window.open('','_blank');let bf=h.buf;try{const L=await loadPdfLib(),Z=await loadZX(),d=await L.PDFDocument.load(new Uint8Array(bf),{ignoreEncryption:true});if(hojaQR(L,Z,d.getPage(0),expFull(e.expediente)))bf=await d.save()}catch(err){logErr('qr hoja',err)}const u=URL.createObjectURL(new Blob([bf],{type:'application/pdf'}));if(w)w.location=u;else location.href=u}};
   q('#e-hoja-f').onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;await hojaSet(e.expediente,f);toast('Hoja guardada');drawHoja();render().catch(()=>{})};
   q('#e-lab').onclick=()=>{const labMark=()=>pAct(pat).find(x=>x.tipo==='labs');
     openLabs((q('#e-nom').value||pat.nombre||'').trim(),e.expediente,{marked:labMark,
@@ -2901,10 +2911,18 @@ function scanDecode(Z,rgba,w,h){
     const R=new Uint8ClampedArray(n);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;R[x*H+(H-1-y)]=(77*data[i*4]+150*data[i*4+1]+29*data[i*4+2])>>8}return {L:R,W:H,H:W}};
   const hints=new Map([[Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.CODE_39,Z.BarcodeFormat.CODE_128]],[Z.DecodeHintType.TRY_HARDER,true]]);
   const rd=new Z.MultiFormatReader();rd.setHints(hints);
+  // QR con el expediente (se lee en cualquier posición); si trae otra cosa, por ejemplo una liga, se ignora
+  try{const x=lum(rgba,w,h,0),t=new Z.QRCodeReader().decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.RGBLuminanceSource(x.L,x.W,x.H))),new Map([[Z.DecodeHintType.TRY_HARDER,true]])).getText().trim().toUpperCase();if(/^[A-Z]{0,4}\d{2,8}$/.test(t))return t}catch(e){}
   for(const rot of [0,1]){const x=lum(rgba,w,h,rot);
-    try{const src=new Z.RGBLuminanceSource(x.L,x.W,x.H);return rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(src))).getText()}catch(e){}}
+    try{const src=new Z.RGBLuminanceSource(x.L,x.W,x.H);return rd.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(src))).getText()}catch(e){}}
   return '';
 }
+// un cuadro sí y uno no se usa el centro de la imagen sin reducir: ahí los códigos chicos se ven con más detalle
+function scanCuadro(v,cv,cx,n){
+  const W=v.videoWidth,H=v.videoHeight,M=Math.max(W,H);
+  if(n%2&&M>1280){const a=Math.min(W,1000),b=Math.min(H,1000);cv.width=a;cv.height=b;cx.drawImage(v,(W-a)>>1,(H-b)>>1,a,b,0,0,a,b)}
+  else{const q=Math.min(1,1280/M);cv.width=Math.round(W*q);cv.height=Math.round(H*q);cx.drawImage(v,0,0,cv.width,cv.height)}
+  return cx.getImageData(0,0,cv.width,cv.height).data}
 /*SCANDEC-END*/
 let scanStream=null;
 function scanClose(){const o=$('#scanov');if(scanStream){scanStream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});scanStream=null}if(o)o.remove()}
@@ -2912,7 +2930,7 @@ async function scanOpen(){
   if($('#scanov'))return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Este navegador no permite usar la cámara aquí',5000);return}
   let Z;try{Z=await loadZX()}catch(err){logErr('zxing',err);toast('Falta vendor/zxing.min.js en el repositorio',6000);return}
-  const o=document.createElement('div');o.id='scanov';o.innerHTML='<video playsinline muted autoplay></video><div class="sg"></div><div class="fr"></div><div class="top"><button type="button" id="scan-x" aria-label="Cerrar">✕</button><button type="button" id="scan-pf"></button></div><p>Apunta al código de barras de la hoja</p><div class="bot"></div>';
+  const o=document.createElement('div');o.id='scanov';o.innerHTML='<video playsinline muted autoplay></video><div class="sg"></div><div class="fr"></div><div class="top"><button type="button" id="scan-x" aria-label="Cerrar">✕</button><button type="button" id="scan-pf"></button></div><p>Apunta al QR o al código de barras de la hoja</p><div class="bot"></div>';
   document.body.appendChild(o);o.querySelector('#scan-x').onclick=scanClose;
   const pf=o.querySelector('#scan-pf');pf.checked=lsGet('scanfoto')!=='0';
   const pfUI=()=>{pf.classList.toggle('on',pf.checked);pf.textContent=pf.checked?'📸 Con foto de la hoja':'Solo código'};pfUI();
@@ -2921,12 +2939,11 @@ async function scanOpen(){
   catch(err){scanClose();logErr('cámara',err);toast('No se pudo abrir la cámara: permite el acceso en el navegador ('+((err&&err.name)||'error')+')',6000);return}
   try{const tr=scanStream.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};if(cap.focusMode&&cap.focusMode.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(_){}
   const v=o.querySelector('video');v.srcObject=scanStream;try{await v.play()}catch(_){}
-  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});let busy=false;
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});let busy=false,nq=0;
   const tick=async()=>{
     if(!$('#scanov'))return;
     if(!busy&&v.videoWidth){busy=true;
-      try{const sc=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));cv.width=Math.round(v.videoWidth*sc);cv.height=Math.round(v.videoHeight*sc);cx.drawImage(v,0,0,cv.width,cv.height);
-        const code=scanDecode(Z,cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height);
+      try{const im=scanCuadro(v,cv,cx,nq++),code=scanDecode(Z,im,cv.width,cv.height);
         if(code){try{navigator.vibrate&&navigator.vibrate(60)}catch(_){}
           if(!pf.checked){scanClose();await scanBuscar(code,null);return}
           scanPaso2(o,v,code);return}}
