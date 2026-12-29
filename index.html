@@ -383,7 +383,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.122';
+const VERSION='11.123';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -801,7 +801,7 @@ window.addEventListener('message',async ev=>{
       const E=(await byDate(m.fecha)).filter(e=>!e.deleted&&!e.temp&&e.turno===+m.turno).sort(cmpSillon);
       if(m.fecha===todayStr())for(const e of E)if(notaFalta(e))e.notaTxt=await notaArma(e); // marcadas antes sin guardar su texto
       const L=E.map(e=>({x:expFull(e.expediente),n:(P[e.expediente]&&P[e.expediente].nombre)||'',hecha:!!e.nota,txt:String((typeof e.notaEdit==='string'?e.notaEdit:e.notaTxt)||'').trim()}));
-      resp({t:'notas-ok',ok:true,L})}catch(err){logErr('notas hl7',err);resp({t:'notas-ok',ok:false,msg:err.message})}
+      resp({t:'notas-ok',ok:true,L});npLuego(3000)}catch(err){logErr('notas hl7',err);resp({t:'notas-ok',ok:false,msg:err.message})}
     return}
   if(m.t==='labs-sube'){try{if(live&&live.flush)await live.flush()}catch(err){}
     try{resp(Object.assign({t:'labs-sube-ok',ok:true},await lhSubir(m)))}catch(err){logErr('labs hl7',err);resp({t:'labs-sube-ok',ok:false,msg:err.message})}return}
@@ -1023,6 +1023,7 @@ async function render(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
   sKeepRestore();
   if($('#hj-info'))hjInfo().catch(()=>{});
+  if($('#np-info'))npInfo().catch(err=>logErr('notas pdf',err));
   try{
     const pats=await all('patients');const n=pats.reduce((s,p)=>s+pAct(p).length,0);
     const b=$('nav button[data-v=pend]');let em=$('em',b);
@@ -1213,6 +1214,7 @@ async function renderResp(){
     ${est&&est.quota?`<p>Uso total de la app: ${mb(est.usage||0)}</p>`:''}
     <p>Almacenamiento persistente: ${per===true?'sí ✓':per===false?'no concedido (instala la app en la pantalla de inicio)':'no disponible'}</p>
     <button class="btn sec" id="r-del">Borrar todas las fotos ahora</button></details>
+  ${npHtml()}
   <details class="box" data-acc="exportar-respaldo"${accOpen('exportar-respaldo')}><summary><b>Exportar respaldo</b></summary>
     <p>Último respaldo: ${last?new Date(last.v).toLocaleString('es-MX'):'nunca'}</p>
     <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="r-fot"> Incluir fotos (pesa más)</label>
@@ -1526,7 +1528,7 @@ async function openEntry(id){
     <div id="e-sig"></div>
     <div id="e-rec"></div>
     <div class="tl"><div class="sil-f"><label>Sillón</label><input id="e-sil" inputmode="numeric" value="${esc(e.sillon)}"></div><div class="tbar"><button type="button" class="mini" id="e-cal" title="Calculadora" aria-label="Calculadora">🧮<span class="lb">Calc.</span></button><button type="button" class="mini" id="e-rx" title="Receta" aria-label="Receta">🖨<span class="lb">Receta</span></button><button type="button" class="mini" id="e-lab" title="Labs" aria-label="Labs">🧪<span class="lb">Labs</span></button><button type="button" class="mini" id="e-lres" title="Resultados" aria-label="Resultados">📈<span class="lb">Resultados</span></button><button type="button" class="mini" id="e-mas" title="Más: historia clínica, documentos y laboratorios" aria-label="Más" aria-expanded="false">⋯<span class="lb">Más</span></button></div></div>
-      <div id="e-mas-p" class="masp" hidden><button type="button" data-pg="hc">📋 Historia clínica</button><button type="button" data-pg="doc">📄 Cartas, CI y notas de evento</button>${LABWEB}</div>
+      <div id="e-mas-p" class="masp" hidden><button type="button" data-pg="hc">📋 Historia clínica</button><button type="button" data-pg="doc">📄 Cartas, CI y notas de evento</button><button type="button" data-npp>🗂 Sus notas en PDF</button>${LABWEB}</div>
       <div id="e-hoja" style="margin:6px 0"></div><input type="file" id="e-hoja-f" accept="application/pdf,.pdf" hidden>
     <div class="box ncp"><b>Nota completa</b>
       <div class="ncp-b"><button type="button" class="cp" id="nc-hemo2">Copiar para HemoHL7</button><button type="button" class="cp" id="nc-quick2">Copiar nota</button><button type="button" class="cp2" id="nc-view2">👁 Ver nota</button><button type="button" class="cp2" id="nc-open2">Abrir en ventana grande</button><button type="button" class="cp2" id="nc-sig2">Signos y pesos</button></div></div>
@@ -2203,7 +2205,7 @@ async function openEntry(id){
   q('#e-sig').onclick=ev=>{if(ev.target.closest('button'))verSignos().catch(err=>logErr('signos',err))};
   live.signos=verSignos;drawSig().catch(err=>logErr('signos',err));
   q('#e-mas').onclick=()=>{const m=q('#e-mas-p');m.hidden=!m.hidden;q('#e-mas').setAttribute('aria-expanded',String(!m.hidden))};
-  q('#e-mas-p').onclick=ev=>{const b=ev.target.closest('[data-pg]');if(!b)return;if(e.temp){toast('Primero asigna el expediente');return}
+  q('#e-mas-p').onclick=ev=>{if(ev.target.closest('[data-npp]')){npBaja(x=>x.expediente===e.expediente,'Notas_'+pdfSan(expFull(e.expediente))+'_'+todayStr()+'.pdf','Notas '+expFull(e.expediente)).catch(err=>{logErr('notas pdf',err);toast('No se pudo crear el PDF')});return}const b=ev.target.closest('[data-pg]');if(!b)return;if(e.temp){toast('Primero asigna el expediente');return}
     try{collect()}catch(_){}flush().catch(()=>{});abrePagina(b.dataset.pg,e.expediente,(e.nr&&e.nr.seco)||'')};
   q('#e-lres').onclick=async()=>{try{await flush()}catch(_){}openResultados(e.expediente)};
   q('#e-ficha').onclick=async()=>{try{await flush()}catch(_){}openProfile(e.expediente,e.id)};
@@ -2638,6 +2640,83 @@ async function exportarLista(ym){
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   return true;
 }
+/* ---------- Notas en PDF: un archivo por turno en la carpeta que elijas (una vez, al subir las notas del turno o con «Guardar ahora»), un mes completo o un paciente ---------- */
+// una línea que no cabe se parte por palabras; la que cabe queda tal como la escribiste, con sus espacios
+const npLin=(t,w,f,sz)=>{const o=[],an=x=>f.widthOfTextAtSize(x,sz);for(const l of npParr(t)){if(an(l)<=w){o.push(l);continue}let c='';for(let p of l.split(/\s+/).filter(Boolean)){while(an(p)>w){let k=p.length-1;while(k>1&&an(p.slice(0,k))>w)k--;if(c){o.push(c);c=''}o.push(p.slice(0,k));p=p.slice(k)}const q=c?c+' '+p:p;if(c&&an(q)>w){o.push(c);c=p}else c=q}o.push(c)}return o};
+const npParr=t=>ntLF(t).split('\n').map(l=>npUna(l));
+const npUna=l=>pdfTxt(l.replace(/\t/g,'    ').replace(/[\u2013\u2014\u2212]/g,'-').replace(/[\u201c\u201d]/g,'"').replace(/[\u2018\u2019]/g,"'").replace(/\u2026/g,'...').replace(/\u2022/g,'·').replace(/\u2265/g,'>=').replace(/\u2264/g,'<=').replace(/\u2192/g,'->').replace(/[\u2009\u202f\u200b\ufeff]/g,' '));
+const npTxt=e=>String((typeof e.notaEdit==='string'?e.notaEdit:e.notaTxt)||'').trim();
+const npHash=s=>{let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=(a*33)^c;b=(b*31+c)|0}return (a>>>0).toString(36)+(b>>>0).toString(36)};
+// solo las marcadas como hechas y con texto; {L:[{e,n,x,t}], sin:cuántas están hechas pero sin texto guardado}
+async function npNotas(filtro){
+  const P=Object.fromEntries((await all('patients')).map(p=>[p.expediente,p])),L=[];let sin=0;
+  for(const e of (await all('entries')).filter(e=>!e.deleted&&!e.temp&&e.nota&&e.fecha&&(!filtro||filtro(e)))){
+    let t=npTxt(e);if(!t&&e.fecha===todayStr()&&notaFalta(e))t=(await notaArma(e)).trim();if(!t){sin++;continue}
+    L.push({e,t,n:(P[e.expediente]&&P[e.expediente].nombre)||'(sin nombre)',x:expFull(e.expediente)})}
+  L.sort((a,b)=>a.e.fecha.localeCompare(b.e.fecha)||(a.e.turno||0)-(b.e.turno||0)||cmpSillon(a.e,b.e));return {L,sin}}
+async function npPdf(L,titulo){
+  const P=await loadPdfLib(),d=await P.PDFDocument.create(),f=await d.embedFont(P.StandardFonts.Helvetica),fb=await d.embedFont(P.StandardFonts.HelveticaBold),K=P.rgb(0,0,0),G=P.rgb(.38,.38,.38),M=54,W=612-2*M,SZ=10.5,LH=14.5;
+  d.setTitle(titulo);d.setCreator('Pase HD');d.setSubject('pase-notas:'+L.map(x=>x.e.id).join(','));
+  for(const x of L){const ln=npLin(x.t,W,f,SZ),pp=Math.floor((792-118-60)/LH),N=Math.max(1,Math.ceil(ln.length/pp));
+    for(let i=0;i<N;i++){const pg=d.addPage([612,792]);let nom=npUna(x.n),s=13;while(s>7&&fb.widthOfTextAtSize(nom,s)>W)s-=.5;pg.drawText(nom,{x:M,y:742,size:s,font:fb,color:K});
+      pg.drawText(npUna('Expediente '+x.x+'  ·  '+x.e.fecha.split('-').reverse().join('/')+'  ·  Turno '+x.e.turno+(x.e.sillon?'  ·  Máquina '+x.e.sillon:'')),{x:M,y:726,size:10,font:f,color:G});
+      pg.drawLine({start:{x:M,y:717},end:{x:612-M,y:717},thickness:.8,color:G});
+      ln.slice(i*pp,(i+1)*pp).forEach((l,j)=>{if(l)pg.drawText(l,{x:M,y:696-j*LH,size:SZ,font:f,color:K})});
+      pg.drawText('Respaldo de Pase HD'+(N>1?'  ·  hoja '+(i+1)+' de '+N+' de esta nota':''),{x:M,y:34,size:8,font:f,color:G})}}
+  return d.save()}
+const npDir=async()=>{const m=await get('meta','notas-dir');return m&&m.h||null};
+async function npPerm(ask){const h=await npDir();if(!h)return null;if(!h.queryPermission)return h;const o={mode:'readwrite'};let s=await h.queryPermission(o);if(s!=='granted'&&ask)s=await h.requestPermission(o);return s==='granted'?h:null}
+const npEst=async()=>(await get('meta','notas-pdf'))||{k:'notas-pdf',v:{},at:0};
+// turnos cuyo PDF falta o cambió desde la última vez
+async function npPend(){
+  const {L,sin}=await npNotas(),G=new Map(),st=await npEst();for(const x of L){const k=x.e.fecha+' Turno '+x.e.turno;if(!G.has(k))G.set(k,[]);G.get(k).push(x)}
+  const cam=[];for(const [k,g] of G){const s=npHash(g.map(x=>[x.e.id,x.n,x.x,x.e.sillon||'',x.t].join('\u0002')).join('\u0003'));if(st.v[k]!==s)cam.push({k,g,s})}
+  return {cam,sin,total:L.length,st}}
+// si el archivo que ya está trae alguna nota que hoy no saldría (se borró o se desmarcó), no se encima: se crea otro con (2), (3)…
+async function npArchivo(dir,k,g){
+  const P=await loadPdfLib(),ids=new Set(g.map(x=>x.e.id));
+  for(let n=1;n<50;n++){const nm=k+(n>1?' ('+n+')':'')+'.pdf';let fh;try{fh=await dir.getFileHandle(nm)}catch(e){if(e&&e.name==='NotFoundError')return nm;throw e}
+    try{const f=await fh.getFile();if(!f.size)return nm;const s=(await P.PDFDocument.load(new Uint8Array(await f.arrayBuffer()),{updateMetadata:false})).getSubject()||'';
+      if(s.startsWith('pase-notas:')&&s.slice(11).split(',').every(i=>ids.has(i)))return nm}catch(e){}}
+  throw new Error('Demasiadas copias de '+k)}
+let npBusy=null;
+function npGuarda(o){if(npBusy)return npBusy;npBusy=npGuarda0(o||{}).finally(()=>{npBusy=null;npInfo().catch(()=>{})});return npBusy}
+async function npGuarda0(o){
+  const h=await npPerm(!!o.ask);if(!h)return {ok:false};
+  if(o.ask)try{if(live&&live.flush)await live.flush()}catch(e){}
+  const {cam}=await npPend();let n=0,mal=0,err=null;
+  for(const c of cam){try{const dir=await h.getDirectoryHandle(c.k.slice(0,7),{create:true}),nm=await npArchivo(dir,c.k,c.g),b=await npPdf(c.g,'Notas '+c.k),fh=await dir.getFileHandle(nm,{create:true}),w=await fh.createWritable();await w.write(b);await w.close();
+      const st=await npEst();st.v[c.k]=c.s;st.at=now();await put('meta',st,{nosync:true});n++;if(o.paso)o.paso(n,cam.length)}
+    catch(e){mal++;err=e;logErr('notas pdf '+c.k,e);if(e&&e.name==='NotFoundError')break}}
+  if(mal&&!o.ask&&!npGuarda.aviso){npGuarda.aviso=1;toast('No se pudo guardar el PDF de las notas. Revisa «Notas en PDF» en Ajustes.',6000)}
+  return {ok:true,n,mal,err}}
+// se llama una sola vez, al subir las notas del turno a HemoHL7; si Chrome pide permiso otra vez, se pregunta al marcar una nota como hecha
+function npLuego(ms){if(!npLuego.dir)return;clearTimeout(npLuego.t);npLuego.t=setTimeout(()=>npGuarda().then(r=>{if(r.ok&&r.n)toast('Notas guardadas en PDF ✓',4000);else if(!r.ok)toast('Las notas no se guardaron en PDF: falta tu permiso. Ajustes, «Notas en PDF», «Guardar ahora».',7000)}).catch(err=>logErr('notas pdf',err)),ms||60000)}
+document.addEventListener('click',ev=>{if(npLuego.pidio||!npLuego.dir||!ev.target.closest||!ev.target.closest('[data-nota],[data-egn],#e-nota,#ncv-n'))return;npLuego.pidio=1;npLuego.dir.requestPermission&&npLuego.dir.requestPermission({mode:'readwrite'}).then(()=>npInfo()).catch(()=>{})},true);
+async function npInicio(){npLuego.dir=await npDir()}
+async function npInfo(){
+  const el=$('#np-info');if(!el)return;const h=await npDir(),{cam,sin,total,st}=await npPend(),p=h?await npPerm(false):null;if(!$('#np-info'))return;
+  const s=sin?' '+sin+' marcada'+(sin>1?'s':'')+' como hecha'+(sin>1?'s':'')+' no tiene'+(sin>1?'n':'')+' texto guardado y no sale'+(sin>1?'n':'')+'.':'';
+  el.textContent=(h?'Carpeta: «'+h.name+'». '+(!p?'Falta tu permiso: toca «Guardar ahora».':cam.length?(cam.length>1?'Faltan '+cam.length+' turnos':'Falta 1 turno')+' por guardar.':'Todo guardado ✓')+(st.at?' Último guardado: '+new Date(st.at).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short',hour12:false})+'.':''):total+' nota'+(total===1?'':'s')+' hecha'+(total===1?'':'s')+' con texto en Pase.')+s;
+  for(const i of ['#np-ya','#np-re','#np-no'])if($(i))$(i).style.display=h?'':'none';if($('#np-dir'))$('#np-dir').textContent=h?'Cambiar carpeta…':'Elegir carpeta…'}
+const npHtml=()=>`<details class="box" data-acc="notas-pdf"${accOpen('notas-pdf')}><summary><b>Notas en PDF</b></summary>
+    ${window.showDirectoryPicker?`<p>Elige una carpeta y Pase guarda ahí un PDF por turno con las notas hechas. Se guardan una vez, al subir las notas del turno a HemoHL7. Si después corriges algo, toca «Guardar ahora» o se incluye en el siguiente guardado.</p>`:''}
+    <p class="mu" id="np-info"></p>
+    ${window.showDirectoryPicker?`<button class="btn" id="np-ya" style="display:none">Guardar ahora</button> <button class="btn sec" id="np-dir">Elegir carpeta…</button> <button class="btn sec" id="np-re" style="display:none">Volver a crear todos</button> <button class="btn sec" id="np-no" style="display:none">Dejar de guardar</button>`:''}
+    <label for="np-mes" style="margin-top:12px">Descargar un mes en un solo PDF</label><input id="np-mes" type="month" value="${todayStr().slice(0,7)}"><button class="btn sec" id="np-bm">Descargar mes</button>
+    <p>Para un solo paciente: abre su ficha, «⋯ Más», «Sus notas en PDF». Los PDF llevan nombre y expediente y no tienen contraseña: guárdalos en un lugar seguro.</p></details>`;
+async function npBaja(filtro,name,titulo){try{if(live&&live.flush)await live.flush()}catch(e){}
+  const {L,sin}=await npNotas(filtro);if(!L.length){toast('No hay notas hechas con texto guardado'+(sin?' ('+sin+' sin texto)':''),4000);return}
+  toast('Preparando '+L.length+' nota'+(L.length>1?'s':'')+'…',15000);const b=await npPdf(L,titulo);if(await rxShare(b,name))toast(L.length+' nota'+(L.length>1?'s':'')+' en PDF'+(sin?' · '+sin+' sin texto guardado':''),4000);else toast('No se descargó')}
+document.addEventListener('click',async ev=>{const t=ev.target;if(!t||!/^np-(ya|dir|re|no|bm)$/.test(t.id||''))return;
+  try{
+    const corre=async()=>{const r=await npGuarda({ask:true,paso:(a,b)=>toast('Guardando '+a+' de '+b+'…',15000)});toast(!r.ok?'Falta el permiso para escribir en la carpeta':r.mal?'No se pudieron guardar '+r.mal+' archivos. Ciérralos si los tienes abiertos, o elige otra vez la carpeta.':r.n?r.n+' PDF guardado'+(r.n>1?'s':'')+' ✓':'Todo estaba guardado ✓',5000)};
+    if(t.id==='np-dir'){const h=await window.showDirectoryPicker({id:'notas-pdf',mode:'readwrite',startIn:'documents'}),a=await npDir();if(npBusy)await npBusy.catch(()=>{});if(!a||!(await a.isSameEntry(h)))await put('meta',{k:'notas-pdf',v:{},at:0},{nosync:true});await put('meta',{k:'notas-dir',h},{nosync:true});npLuego.dir=h;await corre()}
+    else if(t.id==='np-ya')await corre();
+    else if(t.id==='np-re'){const h=await npPerm(true);if(!h){toast('Falta el permiso para escribir en la carpeta');return}if(npBusy)await npBusy.catch(()=>{});await put('meta',{k:'notas-pdf',v:{},at:0},{nosync:true});await corre()}
+    else if(t.id==='np-no'){await del('meta','notas-dir');npLuego.dir=null;clearTimeout(npLuego.t);await npInfo();toast('Ya no se guardan. Los PDF que ya están en la carpeta se quedan.',4000)}
+    else{const m=$('#np-mes').value;if(!/^\d{4}-\d\d$/.test(m)){toast('Elige el mes');return}await npBaja(e=>e.fecha.startsWith(m),'Notas_'+m+'.pdf','Notas '+m)}
+  }catch(err){if(err&&err.name==='AbortError')return;logErr('notas pdf',err);toast('No se pudo: '+(err&&err.message||err),6000)}});
 /* ---------- Respaldo ---------- */
 const blobToData=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
 async function exportar(conFotos){
@@ -4010,6 +4089,7 @@ const SYNC=(()=>{
     // la sincronización arranca cuando terminan de cargar los scripts de Firebase
     if(document.readyState==='complete')SYNC.init();else window.addEventListener('load',()=>SYNC.init());
     setInterval(()=>purge().catch(()=>{}),36e5);
+    npInicio().catch(err=>logErr('notas pdf',err));
   }
   document.addEventListener('visibilitychange',async()=>{
     if(document.visibilityState!=='visible')return;
