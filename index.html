@@ -383,7 +383,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.123';
+const VERSION='11.124';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -612,6 +612,13 @@ async function hojaPosiciones(pdfjs,buf){
     return o}
   finally{try{doc.destroy()}catch(_){}}
 }
+// Escribe No. HD, HD previa y peso seco en la hoja; devuelve el No. de HD usado ('' si no hay). Lo usan «Imprimir hojas del turno» y «Ver» en la ficha
+async function hojaRotula(L,pdfjs,doc,buf,e,ents){
+  const pos=await hojaPosiciones(pdfjs,buf),pg=doc.getPage(0),ft=await doc.embedFont(L.StandardFonts.HelveticaBold);
+  const put=(p,t)=>{if(p&&t)pg.drawText(String(t),{x:p.x,y:p.y,size:8.5,font:ft})};
+  const num=hojaNumHD(e,ents);put(pos.nohd,num);put(pos.prev,hojaFec(e.fecha));put(pos.seco,e.nr&&e.nr.seco?String(e.nr.seco).trim():'');
+  return num}
+const hojaPdfJs=()=>Promise.race([loadPdfJs(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('pdf.js tardó demasiado')),4000))]);
 // QR con el expediente (nada más) en el margen derecho, debajo del código de barras y del mismo ancho. Solo en la hoja de monitoreo tamaño carta
 function hojaQR(L,Z,pg,exp){
   const {width:W,height:H}=pg.getSize();if(Math.abs(W-612)>3||Math.abs(H-792)>3||pg.getRotation().angle||!/^[A-Z]{0,4}\d{2,8}$/.test(exp))return false;
@@ -634,15 +641,12 @@ async function hojasPrint(){
       if(h){con.push({e,h,nm})}else sin.push(nm)}
     if(!con.length){cerrar();toast('Ningún paciente del turno tiene hoja cargada',4000);return}
     const L=await loadPdfLib();const out=await L.PDFDocument.create();
-    let pdfjs=null;try{pdfjs=await Promise.race([loadPdfJs(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('pdf.js tardó demasiado')),4000))])}catch(err){logErr('prellenado',err)}
+    let pdfjs=null;try{pdfjs=await hojaPdfJs()}catch(err){logErr('prellenado',err)}
     let zx=null,sinQR=0;try{zx=await loadZX()}catch(err){logErr('qr hojas',err)}
     const ents2=await all('entries');const hoy=todayStr();let llenas=0,sinNum=0;
     for(const {e,h} of con){const src=await L.PDFDocument.load(new Uint8Array(h.buf),{ignoreEncryption:true});
       if(pdfjs){try{
-        const pos=await hojaPosiciones(pdfjs,h.buf);const pg0=src.getPage(0),ft=await src.embedFont(L.StandardFonts.HelveticaBold);
-        const put=(p,t)=>{if(p&&t)pg0.drawText(String(t),{x:p.x,y:p.y,size:8.5,font:ft})};
-        const num=hojaNumHD(e,ents2);if(!num)sinNum++;
-        put(pos.nohd,num);put(pos.prev,hojaFec(S.fecha));put(pos.seco,e.nr&&e.nr.seco?String(e.nr.seco).trim():'');llenas++;
+        if(!(await hojaRotula(L,pdfjs,src,h.buf,e,ents2)))sinNum++;llenas++;
       }catch(err){logErr('prellenado '+e.expediente,err)}}
       let qr=false;if(zx)try{qr=hojaQR(L,zx,src.getPage(0),expFull(e.expediente))}catch(err){logErr('qr '+e.expediente,err)}if(!qr)sinQR++;
       (await out.copyPages(src,src.getPageIndices())).forEach(pg=>out.addPage(pg))}
@@ -2011,7 +2015,14 @@ async function openEntry(id){
   q('#e-hoja').onclick=async ev=>{const b=ev.target.closest('button');if(!b)return;
     if(b.hasAttribute('data-hr')){q('#e-hoja-f').click();return}
     if(b.hasAttribute('data-hx')){await hojaDel(e.expediente);drawHoja();render().catch(()=>{});return}
-    if(b.hasAttribute('data-hv')){const h=await hojaGet(e.expediente);if(!h)return;const w=window.open('','_blank');let bf=h.buf;try{const L=await loadPdfLib(),Z=await loadZX(),d=await L.PDFDocument.load(new Uint8Array(bf),{ignoreEncryption:true});if(hojaQR(L,Z,d.getPage(0),expFull(e.expediente)))bf=await d.save()}catch(err){logErr('qr hoja',err)}const u=URL.createObjectURL(new Blob([bf],{type:'application/pdf'}));if(w)w.location=u;else location.href=u}};
+    if(b.hasAttribute('data-hv')){const h=await hojaGet(e.expediente);if(!h)return;const w=window.open('','_blank');let bf=h.buf;
+      // primero se guarda lo que se acaba de escribir en la ficha; la hoja guardada no se modifica, solo la copia que se abre
+      try{await flush()}catch(_){}
+      try{const L=await loadPdfLib(),d=await L.PDFDocument.load(new Uint8Array(bf),{ignoreEncryption:true});let ok=false;
+        try{const n=await hojaRotula(L,await hojaPdfJs(),d,h.buf,e,await all('entries'));ok=true;if(!n)toast('La hoja salió sin No. de HD: captúralo en la ficha',5000)}catch(err){logErr('rotular hoja',err);toast('No se pudieron poner los datos en la hoja',5000)}
+        try{if(hojaQR(L,await loadZX(),d.getPage(0),expFull(e.expediente)))ok=true}catch(err){logErr('qr hoja',err)}
+        if(ok)bf=await d.save()}catch(err){logErr('ver hoja',err)}
+      const u=URL.createObjectURL(new Blob([bf],{type:'application/pdf'}));if(w)w.location=u;else location.href=u}};
   q('#e-hoja-f').onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;await hojaSet(e.expediente,f);toast('Hoja guardada');drawHoja();render().catch(()=>{})};
   q('#e-lab').onclick=()=>{const labMark=()=>pAct(pat).find(x=>x.tipo==='labs');
     openLabs((q('#e-nom').value||pat.nombre||'').trim(),e.expediente,{marked:labMark,
