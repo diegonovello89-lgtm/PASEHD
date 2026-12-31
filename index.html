@@ -322,6 +322,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 @media(prefers-color-scheme:dark){:root{--g1:#338ced;--g2:#e76624}}
 .sgl2{display:flex;align-items:center;gap:8px;padding:3px 0 5px;font-size:13px;color:var(--mu);text-align:left;max-width:100%}
 .sgl2 b{color:var(--tx);font-weight:600}.sgl2 svg{flex:none}.sgl2:hover{color:var(--ac)}
+.evhi{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:8px;font-size:13px}.evhi b{min-width:96px;color:var(--dn)}.evhi label{display:flex;align-items:center;gap:6px;margin:0;font-size:13px}.evhi input{width:92px;color:var(--tx)}.evhi input.mal{border-color:var(--dn)}.pyp{max-width:900px;margin:0 auto}.pypt{font-size:19px;font-weight:700;margin:4px 0;line-height:1.3}.pypt small{font-size:14px;font-weight:400;color:var(--mu)}.pyps{margin:8px 0;font-size:13px}.pyp .lbt small{font-weight:400;color:var(--mu)}.pyp .pypm th,.pyp .pypm td{background:var(--okbg);color:var(--ok);font-weight:700}.pypl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:13px;margin:12px 0}.pypl input{width:58px;padding:6px;min-height:0;font-size:14px;text-align:center;display:inline-block}
 #sgv{position:fixed;inset:0;z-index:75;background:var(--bg);color:var(--tx);display:flex;flex-direction:column}
 #sgv .sgh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--bd)}
 #sgv .sgt{flex:1 1 180px;min-width:0}#sgv .sgt b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sgv .sgt small{color:var(--mu)}
@@ -384,11 +385,15 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.125';
+const VERSION='11.126';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
-const evNom=x=>x.k+(x.n&&x.n.trim()?' ('+x.n.trim()+')':'');
+const evHip=x=>/^hipotensi[oó]n/i.test(String(x&&x.k||''));
+// TA mínima durante la sesión: «80/50» o solo «80»; en registros anteriores se busca en la nota corta
+const hipTa=x=>{let m=/^(\d{2,3})(?:\/(\d{2,3})?)?$/.exec(String(x.ta||'').trim());if(!m&&!String(x.ta||'').trim())m=/(?:^|\D)(\d{2,3})\s*\/\s*(\d{2,3})(?!\d)/.exec(x.n||'');return m&&+m[1]>=30&&+m[1]<=180&&(!m[2]||+m[2]<+m[1])?[+m[1],m[2]?+m[2]:null]:null};
+const evDet=x=>{const o=[];if(evHip(x)){const t=String(x.ta||'').trim()&&hipTa(x),h=String(x.h||'').trim(),r=/^(\d{1,2})[:.]?(\d{2})$/.exec(h),H=h?(r&&+r[1]<24&&+r[2]<60?'a las '+r[1]+':'+r[2]+' h':h):'';const a=[t&&(t[1]?'TA mínima '+t[0]+'/'+t[1]:'sistólica mínima '+t[0])+' mmHg',H].filter(Boolean).join(' ');if(a)o.push(a)}if(x.n&&x.n.trim())o.push(x.n.trim());return o.join(', ')};
+const evNom=x=>{const d=evDet(x);return x.k+(d?' ('+d+')':'')};
 const evFrase=evs=>', cursando con eventualidades durante el transcurso: '+evs.map(evNom).join(', ')+'.';
 const evRe=/,?\s*sin cursar con eventualidades[^.\n]*\.?/i;
 function evAplica(txt,evs){if(!evs||!evs.length)return {t:txt,ok:true};if(!evRe.test(txt))return {t:txt,ok:false};return {t:txt.replace(evRe,evFrase(evs)),ok:true}}
@@ -1934,8 +1939,8 @@ async function openEntry(id){
   const drawEv=()=>{
     const evs=e.evs||(e.evs=[]),lst=evList(),sel=new Set(evs.map(x=>x.k)),all2=[...lst,...evs.map(x=>x.k).filter(k=>!lst.includes(k))];
     const abE=evQ('#ev-chips').dataset.open==='1';
-    evQ('#ev-chips').innerHTML=(abE?all2.map(k=>`<button type="button" class="tg ${sel.has(k)?'on':''}" data-evk="${esc(k)}">${esc(k)}</button>`).join(''):'')+`<button type="button" class="tg more" data-evmore>${abE?'▴ Cerrar lista':'＋ Agregar eventualidad'}</button>`;
-    evQ('#ev-sel').innerHTML=evs.map((x,i)=>`<div class="row" style="margin:4px 0;display:flex;gap:6px;align-items:center"><b style="min-width:96px;font-size:13px">${esc(x.k)}</b><input data-evn="${i}" placeholder="Nota corta (hora, manejo)…" value="${esc(x.n||'')}" autocomplete="off" style="flex:1"><button type="button" class="tg" data-evx="${i}" aria-label="Quitar">✕</button></div><div data-evq="${i}"></div>`).join('');
+    evQ('#ev-chips').innerHTML=(abE?all2.map(k=>`<button type="button" class="tg ${sel.has(k)?'on':''}" data-evk="${esc(k)}">${esc(k)}</button>`).join(''):'')+(!abE&&!evs.some(evHip)?`<button type="button" class="tg more" data-evk="${esc(lst.find(k=>evHip({k}))||'Hipotensión')}">＋ Hipotensión</button>`:'')+`<button type="button" class="tg more" data-evmore>${abE?'▴ Cerrar lista':'＋ Agregar eventualidad'}</button>`;
+    evQ('#ev-sel').innerHTML=evs.map((x,i)=>(evHip(x)?`<div class="evhi"><b>${esc(x.k)}</b><label>TA mínima <input data-evta="${i}" placeholder="80/50" value="${esc(x.ta||'')}" autocomplete="off"></label><label>Hora <input data-evh="${i}" placeholder="10:30" value="${esc(x.h||'')}" autocomplete="off"></label></div>`:'')+`<div class="row" style="margin:4px 0;display:flex;gap:6px;align-items:center"><b style="min-width:96px;font-size:13px">${evHip(x)?'Manejo':esc(x.k)}</b><input data-evn="${i}" placeholder="${evHip(x)?'Síntomas, solución, se bajó UF…':'Nota corta (hora, manejo)…'}" value="${esc(x.n||'')}" autocomplete="off" style="flex:1"><button type="button" class="tg" data-evx="${i}" aria-label="Quitar">✕</button></div><div data-evq="${i}"></div>`).join('');
     evQ('#ev-cnt').textContent=evs.length?evs.length+' registrada'+(evs.length>1?'s':''):'ninguna';
     drawEvTxt();drawEvFr();
   };
@@ -1947,14 +1952,18 @@ async function openEntry(id){
     if(b.dataset.evg!==undefined||b.dataset.evno!==undefined){const x=e.evs[+b.dataset.evi],v=evFrGet(),c=v[x.k]=Object.assign({s:[],x:[]},v[x.k]),g=b.dataset.evg!==undefined,t=g?String(x.n||'').trim():b.dataset.evno,no=y=>y.toLowerCase()!==t.toLowerCase();if(!t)return;
       c.s=c.s.filter(no);c.x=c.x.filter(no);(g?c.s:c.x).push(t);lsSet('evFr',JSON.stringify(v));drawEvFr();toast(g?'Frase guardada':'Frase quitada de la lista');return}
     if(b.dataset.evmore!==undefined){const C=evQ('#ev-chips');C.dataset.open=C.dataset.open==='1'?'0':'1';drawEv();return}
-    if(b.dataset.evk!==undefined){evQ('#ev-chips').dataset.open='0';const k=b.dataset.evk,i=(e.evs||[]).findIndex(x=>x.k===k);if(i>=0)e.evs.splice(i,1);else{(e.evs=e.evs||[]).push({k,n:''})}drawEv();evSet();if(i<0){const ins=evQ('#ev-sel').querySelectorAll('[data-evn]');ins[ins.length-1]&&ins[ins.length-1].focus()}return}
+    if(b.dataset.evk!==undefined){evQ('#ev-chips').dataset.open='0';const k=b.dataset.evk,i=(e.evs||[]).findIndex(x=>x.k===k);if(i>=0)e.evs.splice(i,1);else{(e.evs=e.evs||[]).push({k,n:''})}drawEv();evSet();if(i<0){const ins=evQ('#ev-sel').querySelectorAll(evHip({k})?'[data-evta]':'[data-evn]');ins[ins.length-1]&&ins[ins.length-1].focus()}return}
     if(b.dataset.evx!==undefined){e.evs.splice(+b.dataset.evx,1);drawEv();evSet();return}
     if(b.id==='ev-add'){const v=evQ('#ev-new').value.trim();if(!v)return;e.evs=e.evs||[];if(!e.evs.some(x=>x.k.toLowerCase()===v.toLowerCase()))e.evs.push({k:v,n:''});evQ('#ev-new').value='';drawEv();evSet();return}
     if(b.id==='ev-edit'){const bx=evQ('#ev-editbox');if(bx.innerHTML){bx.innerHTML='';return}bx.innerHTML=`<textarea id="ev-lst" rows="8" style="margin-top:6px">${esc(evList().join('\n'))}</textarea><p class="mu" style="margin:4px 0">Una por línea. Se guarda en este dispositivo.</p><button type="button" class="tg" id="ev-lsave">Guardar lista</button> <button type="button" class="tg" id="ev-lreset">Restablecer</button>`;return}
     if(b.id==='ev-lsave'){const l=evQ('#ev-lst').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);lsSet('evList',l.length?JSON.stringify(l):'');evQ('#ev-editbox').innerHTML='';drawEv();return}
     if(b.id==='ev-lreset'){lsSet('evList','');evQ('#ev-editbox').innerHTML='';drawEv();return}
   });
-  evB.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.evn!==undefined){e.evs[+t.dataset.evn].n=t.value;drawEvTxt();drawEvFr();evSet()}});
+  evB.addEventListener('input',ev=>{const t=ev.target;
+    if(t.dataset.evta!==undefined){const x=e.evs[+t.dataset.evta],v=t.value.replace(/^\s+/,'').replace(/[\s\-\/]+/g,'/');if(v!==t.value)t.value=v;x.ta=v;t.classList.toggle('mal',v.length>1&&!hipTa(x));drawEvTxt();evSet();return}
+    if(t.dataset.evh!==undefined){e.evs[+t.dataset.evh].h=t.value;drawEvTxt();evSet();return}
+    if(t.dataset.evn!==undefined){e.evs[+t.dataset.evn].n=t.value;drawEvTxt();drawEvFr();evSet()}});
+  evB.addEventListener('keydown',ev=>{const t=ev.target.dataset;if(ev.key!=='Enter'||(t.evta===undefined&&t.evh===undefined))return;ev.preventDefault();evQ(t.evta!==undefined?'[data-evh="'+t.evta+'"]':'[data-evn="'+t.evh+'"]').focus()});
   evQ('#ev-new').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();evQ('#ev-add').click()}});
   drawEv();
   collect();ncMez();let savedSig=sig();
@@ -2779,6 +2788,7 @@ const SG_R={tas:[50,280],tad:[20,170],fc:[30,220],fr:[6,60],sp:[50,100],tp:[34,4
 const sgDif=n=>n>0?'+'+n:n<0?'−'+(-n):'0'; // egreso menos ingreso: negativo = bajó
 const sgNum=s=>{const m=/^(-?\d+(?:[.,]\d+)?)(?:[.,}'`]?$|\s)/.exec(s);return m?parseFloat(m[1].replace(',','.')):null};
 // una fila por sesión: v = valor graficable, raw = lo escrito, mal = campos que no se grafican
+const evHipT=t=>evHip({k:t});
 function sgDatos(ents){
   const out=ents.filter(x=>x.fecha&&!x.deleted).map(x=>{
     const nr=x.nr||{},d={id:x.id,fecha:x.fecha,t:new Date(x.fecha+'T12:00:00').getTime(),c:x.creado||0,v:{},raw:{},mal:{},evs:(x.evs||[]).map(evNom)};
@@ -2787,12 +2797,13 @@ function sgDatos(ents){
     if(d.v.tas!==undefined&&d.v.tad!==undefined&&d.v.tad>=d.v.tas){d.mal.tas=d.mal.tad=1;delete d.v.tas;delete d.v.tad}
     if(d.v.tase!==undefined&&d.v.tade!==undefined&&d.v.tade>=d.v.tase){d.mal.tase=d.mal.tade=1;delete d.v.tase;delete d.v.tade}
     if(d.v.tas!==undefined&&d.v.tase!==undefined){d.v.dta=d.v.tase-d.v.tas;d.raw.dta=sgDif(d.v.dta)}
+    const hi=(x.evs||[]).find(evHip),hm=hi&&hipTa(hi);d.hip=!!hi||(x.tags||[]).some(evHipT);if(hm)d.v.tmin=hm[0]
     return d}).sort((a,b)=>a.t-b.t||a.c-b.c);
   // un peso a más de 25 % de la mediana del propio paciente también es error de captura
   const w=out.flatMap(d=>[d.v.seco,d.v.ing]).filter(n=>n!==undefined).sort((a,b)=>a-b),med=w[w.length>>1];
-  if(w.length>3)out.forEach(d=>['seco','ing'].forEach(k=>{if(d.v[k]!==undefined&&Math.abs(d.v[k]-med)>med*.25){d.mal[k]=1;delete d.v[k]}}));
+  if(w.length>3)out.forEach(d=>['seco','ing','egr'].forEach(k=>{if(d.v[k]!==undefined&&Math.abs(d.v[k]-med)>med*.25){d.mal[k]=1;delete d.v[k]}}));
   // el peso seco se arrastra solo: una sesión que únicamente trae ese dato no cuenta como registrada
-  return out.filter(d=>Object.keys(d.raw).some(k=>k!=='seco'))}
+  return out.filter(d=>d.hip||Object.keys(d.raw).some(k=>k!=='seco'))}
 const sgF=(n,k)=>n===undefined?'—':k==='dta'?sgDif(Math.round(n)):(k==='ufp'||k==='uft')?Math.round(n).toLocaleString('es-MX'):String(+n.toFixed(k==='seco'||k==='ing'||k==='gan'||k==='egr'?2:1));
 const sgFec=f=>fmtFecha(f).replace(/^[^,\s]+,?\s*/,'');
 // línea discreta bajo «Próximos labs»: minigráfica de TA sistólica + última toma
@@ -2814,7 +2825,7 @@ const SG_G=[
   {t:'Frecuencia respiratoria',u:'rpm',s:[['fr','FR']]}];
 function sgTicks(a,b){const r=(b-a)||1,p=Math.pow(10,Math.floor(Math.log10(r/3))),st=[1,2,2.5,5,10].map(m=>m*p).find(x=>r/x<=4)||p*10,o=[];for(let v=Math.ceil(a/st-1e-9)*st;v<=b+st*1e-6;v+=st)o.push(+v.toFixed(6));return o}
 function sgSVG(g,d,W){
-  const H=g.w?220:160,L=42,R=44,T=12,B=22,ser=g.s.filter(([k])=>d.some(x=>x.v[k]!==undefined)),vals=ser.flatMap(([k])=>d.map(x=>x.v[k]).filter(n=>n!==undefined));
+  const H=g.w?220:160,L=42,R=44,T=12,B=22,ser=g.s.filter(([k])=>d.some(x=>x.v[k]!==undefined)),vals=ser.flatMap(([k])=>d.map(x=>x.v[k]).filter(n=>n!==undefined)).concat(g.w?d.map(x=>x.v.tmin).filter(n=>n!==undefined):[]);
   let a=Math.min(...vals),b=Math.max(...vals);
   if(g.bar){a=Math.min(0,a);b=Math.max(b,0,a+1);if(a<0)a-=(b-a)*.06}else{const pad=Math.max((b-a)*.12,g.u==='°C'?.3:g.u==='kg'?.5:2);a-=pad;b+=pad;if(g.u==='%')b=Math.min(100.5,b)}
   const t0=d[0].t,t1=d[d.length-1].t,m=g.bar?10:6,X=x=>t1===t0?(L+W-R)/2:L+m+(x.t-t0)/(t1-t0)*(W-L-R-2*m),Y=n=>T+(b-n)/(b-a)*(H-T-B);
@@ -2831,25 +2842,61 @@ function sgSVG(g,d,W){
     else{if(k!=='uft')h+=`<polyline points="${p.map(x=>X(x).toFixed(1)+','+Y(x.v[k]).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
       const r=k==='uft'||p.length<=45?4:2;p.forEach(x=>{h+=`<circle cx="${X(x)}" cy="${Y(x.v[k])}" r="${r}" fill="${c}" stroke="var(--card)" stroke-width="${r>2?1.5:0}"/>`})}
     if(k!=='uft')fin.push({y:Y(u.v[k]),t:sgF(u.v[k],k)})});
+  if(g.w)d.forEach(x=>{if(!x.hip)return;const px=X(x),m=x.v.tmin,y=m!==undefined?Y(m):H-B-9;if(m!==undefined&&x.v.tas!==undefined)h+=`<line x1="${px}" x2="${px}" y1="${Y(x.v.tas)+5}" y2="${y-6}" stroke="var(--dn)" stroke-dasharray="2 3"/>`;h+=`<path d="M${px-6} ${y-5}H${px+6}L${px} ${y+6}Z" fill="var(--dn)" stroke="var(--card)" stroke-width="1.5"/>`});
+  if(g.s[0][0]==='dta'){const L2=pypLim();d.forEach(x=>{if(x.v.dta===undefined||!sgBaja(x.v,L2))return;const px=X(x),y=Math.min(H-B-7,Math.max(Y(x.v.dta),Y(0))+1);h+=`<path d="M${px} ${y-7}L${px+7} ${y}L${px} ${y+7}L${px-7} ${y}Z" fill="var(--wa)" stroke="var(--card)" stroke-width="1.5"/>`})}
   fin.sort((p,q)=>p.y-q.y);if(fin.length>1&&fin[1].y-fin[0].y<13){const c=(fin[0].y+fin[1].y)/2;fin[0].y=c-6.5;fin[1].y=c+6.5}
   fin.forEach(f=>{h+=`<text class="v" x="${W-R+5}" y="${f.y+4}">${f.t}</text>`});
   return {svg:`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(g.t)}">${h}</svg>`,xs:d.map(X)}}
+/* ---------- Peso y presión: con qué peso al egreso coincidieron las mejores presiones ---------- */
+// s/d: al llegar a la siguiente sesión, menor de; m: sistólica mínima al llegar y al egreso; b: sistólica al egreso que se marca como baja (b+10 si llegó con 160 o más)
+const PYP0={s:140,d:90,m:100,b:90};
+const pypLim=()=>{let v={};try{v=JSON.parse(lsGet('pyp')||'{}')||{}}catch(_){}const o={};for(const k in PYP0){const n=+v[k];o[k]=n>=40&&n<=220?n:PYP0[k]}return o};
+const sgBaja=(v,L)=>{L=L||pypLim();return v.tase!==undefined&&(v.tase<L.b||(v.tas!==undefined&&v.tas>=160&&v.tase<L.b+10))};
+const pypMed=a=>{if(!a.length)return null;const b=a.slice().sort((x,y)=>x-y),m=b.length>>1;return Math.round(b.length%2?b[m]:(b[m-1]+b[m])/2)};
+function pypCalc(d,L){
+  const S=[];d.forEach((x,i)=>{const v=x.v;let w=v.egr,est=false;
+    if(w===undefined){const uf=v.uft!==undefined?v.uft:x.raw.uft?undefined:v.ufp;if(v.ing===undefined||uf===undefined)return;w=v.ing-uf/1000;est=true}
+    // la TA con la que vuelve solo cuenta si la siguiente sesión fue en los 5 días siguientes
+    const y=d[i+1],z=y&&y.t>x.t&&y.t-x.t<=5.5*DAY&&y.v.tas!==undefined&&y.v.tad!==undefined?y.v:null;
+    S.push({w:Math.round(w*10)/10,est,s:z&&z.tas,d:z&&z.tad,te:v.tase,de:v.tade,hip:x.hip,baja:sgBaja(v,L),
+      ok:z?z.tas<L.s&&z.tad<L.d&&z.tas>=L.m&&!x.hip&&!(v.tase!==undefined&&v.tase<L.m):null})});
+  const ws=S.map(x=>x.w),amp=ws.length?Math.max(...ws)-Math.min(...ws):0,p=amp>4?1:.5,B={};
+  S.forEach(x=>{const k=Math.floor(x.w/p+1e-6)*p;(B[k]=B[k]||[]).push(x)});
+  const F=Object.keys(B).map(Number).sort((a,b)=>a-b).map(k=>{const A=B[k],V=A.filter(x=>x.ok!==null),E=A.filter(x=>x.te!==undefined),bu=V.filter(x=>x.ok).length;
+    return {a:k,b:Math.round((k+p-.1)*10)/10,n:A.length,est:A.filter(x=>x.est).length,nv:V.length,bu,pc:V.length?bu/V.length*100:null,s:pypMed(V.map(x=>x.s)),d:pypMed(V.map(x=>x.d)),ne:E.length,te:pypMed(E.map(x=>x.te)),de:pypMed(E.filter(x=>x.de!==undefined).map(x=>x.de)),hip:A.filter(x=>x.hip).length,baja:A.filter(x=>x.baja).length}});
+  // se concluye solo si hay con qué comparar: 12 sesiones o más y al menos dos rangos con 5
+  const C=F.filter(f=>f.nv>=5).sort((x,y)=>y.pc-x.pc||y.nv-x.nv),tot=F.reduce((n,f)=>n+f.nv,0);
+  let r='pocas',mej=null;if(tot>=12&&C.length>1){if(C[0].pc-C[1].pc<15)r='igual';else{mej=C[0];r=mej.pc<50?'flojo':'mejor'}}
+  return {S,F,tot,r,mej,p}}
+function pypHtml(d,L){
+  const R=pypCalc(d,L),k1=n=>n.toFixed(1),rn=f=>k1(f.a)+'–'+k1(f.b)+' kg',se=d.filter(x=>x.v.seco!==undefined).pop(),sec=se&&se.v.seco,hip=d.filter(x=>x.hip).length;
+  const lim=`<div class="pypl"><span>Al llegar, menor de <input data-pl="s" inputmode="numeric" value="${L.s}" aria-label="Sistólica máxima al llegar"> / <input data-pl="d" inputmode="numeric" value="${L.d}" aria-label="Diastólica máxima al llegar"></span><span>Sistólica mínima, al llegar y al egreso <input data-pl="m" inputmode="numeric" value="${L.m}" aria-label="Sistólica mínima"></span><span>TA baja al egreso: menor de <input data-pl="b" inputmode="numeric" value="${L.b}" aria-label="Sistólica baja al egreso"> <small>(${L.b+10} si llegó con 160 o más)</small></span></div>`;
+  if(!R.S.length)return '<p class="pypt">Aún no hay sesiones con peso al egreso, ni con peso de ingreso y UF para estimarlo.</p>'+lim;
+  const M=R.mej,t=R.r==='mejor'?`Sus mejores presiones coincidieron con salir entre ${k1(M.a)} y ${k1(M.b)} kg <small>${M.bu} de ${M.nv} sesiones buenas</small>`
+    :R.r==='flojo'?`Le fue mejor saliendo entre ${k1(M.a)} y ${k1(M.b)} kg, pero solo ${M.bu} de ${M.nv} sesiones fueron buenas`
+    :R.r==='igual'?'No hay diferencia clara entre los pesos':'Aún hay pocas sesiones para comparar pesos <small>se necesitan 12 con la TA de la siguiente sesión, y 5 en al menos dos rangos</small>';
+  return `<p class="pypt">${t}</p><p class="mu pyps">${sec!==undefined?'Peso seco actual: <b>'+sgF(sec,'seco')+' kg</b> · ':''}Hipotensión registrada en ${hip} de ${d.length} sesiones</p>
+  <div class="sgtb"><table class="lbt"><tr><th>Peso al egreso</th><th>Sesiones</th><th>Buenas</th><th>TA al volver</th><th>TA al egreso</th><th>Hipotensión</th><th>TA baja al egreso</th></tr>${R.F.map(f=>{const s0=sec!==undefined&&sec>=f.a&&sec<f.a+R.p;
+    return `<tr${f===M?' class="pypm"':''}><th>${rn(f)}${s0?' <small>◂ peso seco</small>':''}</th><td>${f.n}${f.est?` <small>(${f.est} est.)</small>`:''}</td><td>${f.nv?`${f.bu} de ${f.nv}`:'—'}</td><td>${f.s===null?'—':f.s+'/'+f.d}</td><td>${f.te===null?'—':f.te+'/'+(f.de===null?'—':f.de)+(f.ne<f.n?` <small>(${f.ne})</small>`:'')}</td><td>${f.hip?`<b style="color:var(--dn)">▼ ${f.hip}</b>`:'0'}</td><td>${!f.ne?'—':f.baja?`<b style="color:var(--wa)">◆ ${f.baja}</b>`:'0'}</td></tr>`}).join('')}</table></div>
+  <p class="mu pyps">«Buena»: volvió a la siguiente sesión dentro de los límites de abajo, sin hipotensión y sin salir por debajo de la mínima. Las TA son la mediana; entre paréntesis, cuántas sesiones la tienen. «est.»: peso estimado con el de ingreso menos la UF.</p>${lim}
+  <p class="mu pyps">Es una coincidencia, no una recomendación de peso seco: también influyen medicamentos, infecciones, sal y sesiones perdidas.</p>`}
 function openSignos(datos,nombre,exp){
   if($('#sgv'))return;
   if(!datos.length){toast('Aún no hay signos capturados de este paciente');return}
-  const o=document.createElement('div');o.id='sgv';let rg=lsGet('sgRango')||'30',tabla=false;
-  o.innerHTML=`<div class="sgh"><div class="sgt"><b>${esc(nombre||'(sin nombre)')}</b><small>Exp. ${esc(exp)} · signos prediálisis y al egreso por sesión</small></div><div class="sgr">${[['14','2 sem'],['30','1 mes'],['90','3 meses'],['0','Todo']].map(([k,n])=>`<button type="button" data-rg="${k}">${n}</button>`).join('')}</div><button type="button" id="sgv-t"></button><button type="button" id="sgv-x" aria-label="Cerrar">✕</button></div><div class="sgb"></div>`;
+  const o=document.createElement('div');o.id='sgv';let rg=lsGet('sgRango')||'30',tabla=false,pyp=false,rgP='90';
+  o.innerHTML=`<div class="sgh"><div class="sgt"><b>${esc(nombre||'(sin nombre)')}</b><small>Exp. ${esc(exp)} · signos prediálisis y al egreso por sesión</small></div><div class="sgr">${[['14','2 sem'],['30','1 mes'],['90','3 meses'],['0','Todo']].map(([k,n])=>`<button type="button" data-rg="${k}">${n}</button>`).join('')}</div><button type="button" id="sgv-p"></button><button type="button" id="sgv-t"></button><button type="button" id="sgv-x" aria-label="Cerrar">✕</button></div><div class="sgb"></div>`;
   const bd=o.querySelector('.sgb'),tip=document.createElement('div');tip.id='sgtip';tip.style.display='none';o.appendChild(tip);
   const ta=(x,z)=>z.tas===undefined&&z.tad===undefined?'—':(z.tas===undefined?'—':z.tas)+'/'+(z.tad===undefined?'—':z.tad);
-  const sel=()=>{if(rg==='0')return datos;const lim=datos[datos.length-1].t-(+rg)*DAY;return datos.filter(x=>x.t>=lim)};
+  const sel=()=>{const r=pyp?rgP:rg;if(r==='0')return datos;const lim=datos[datos.length-1].t-(+r)*DAY;return datos.filter(x=>x.t>=lim)};
   let cards=[];
   const oculta=()=>{tip.style.display='none';o.querySelectorAll('.cr').forEach(l=>l.style.display='none')};
   const pinta=()=>{
     oculta();const d=sel(),mal=d.reduce((n,x)=>n+Object.keys(x.mal).length,0);
-    o.querySelectorAll('[data-rg]').forEach(b=>b.classList.toggle('on',b.dataset.rg===rg));
+    o.querySelectorAll('[data-rg]').forEach(b=>b.classList.toggle('on',b.dataset.rg===(pyp?rgP:rg)));o.querySelector('#sgv-p').textContent=pyp?'Ver gráficas':'Peso y presión';
     o.querySelector('#sgv-t').textContent=tabla?'Ver gráficas':'Ver tabla';
     const aviso=mal?`<p class="nota2">⚠ ${mal} dato${mal>1?'s':''} no se ${mal>1?'grafican':'grafica'} porque ${mal>1?'parecen':'parece'} error de captura. ${tabla?'Van en rojo, tal como se escribieron.':'En «Ver tabla» salen en rojo.'}</p>`:'';
     cards=[];
+    if(pyp){bd.innerHTML='<div class="pyp">'+pypHtml(d,pypLim())+aviso.replace('Van en rojo, tal como se escribieron.','En «Ver tabla» salen en rojo.')+'</div>';return}
     if(tabla){
       const C=[['TA','tas','tad'],['FC','fc'],['FR','fr'],['SpO₂ %','sp'],['Temp °C','tp'],['Peso seco','seco'],['Ingreso','ing'],['Ganancia','gan'],['UF prog.','ufp'],['UF tol.','uft'],['Egreso','egr'],['TA egr.','tase','tade'],['Cambio sist.','dta'],['FC egr.','fce']];
       bd.innerHTML=`<div class="sgtb"><table class="lbt"><tr><th>Fecha</th>${C.map(c=>`<th>${c[0]}</th>`).join('')}<th>Eventualidades</th></tr>${d.slice().reverse().map(x=>`<tr><th>${esc(sgFec(x.fecha))}</th>${C.map(c=>{const ks=c.slice(1);return `<td${ks.some(k=>x.mal[k])?' class="er"':''}>${ks.some(k=>x.raw[k])?esc(ks.map(k=>x.raw[k]||'—').join('/')):'—'}</td>`}).join('')}<td title="${esc(x.evs.join('; '))}">${esc(x.evs.join('; '))}</td></tr>`).join('')}</table></div>${aviso}`;return}
@@ -2859,7 +2906,7 @@ function openSignos(datos,nombre,exp){
       const pr=k=>{const v=d.map(x=>x.v[k]).filter(n=>n!==undefined);return v.reduce((a,b)=>a+b,0)/v.length},f=(n,k)=>k==='dta'?sgF(n,k):g.u==='mmHg'||g.u==='lpm'||g.u==='mL'||g.u==='rpm'?Math.round(n).toLocaleString('es-MX'):sgF(+n.toFixed(1),k);
       const prom=g.w?ks.map(([k])=>f(pr(k),k)).join('/'):f(pr(ks[0][0]),ks[0][0]);
       const s=sgSVG(g,d,Math.max(280,c.clientWidth-24));
-      c.innerHTML=`<h5>${g.t} <span>${g.u}</span>${ks.length>1?ks.map(([k,n])=>`<span><i class="k" style="background:var(--g${g.s.findIndex(z=>z[0]===k)+1})"></i>${n}</span>`).join(''):''}<span class="st">Promedio${ks.length>1&&!g.w?' '+ks[0][1].toLowerCase():''} ${prom}</span></h5>${s.svg}`;
+      c.innerHTML=`<h5>${g.t} <span>${g.u}</span>${ks.length>1?ks.map(([k,n])=>`<span><i class="k" style="background:var(--g${g.s.findIndex(z=>z[0]===k)+1})"></i>${n}</span>`).join(''):''}${g.w&&d.some(x=>x.hip)?'<span><b style="color:var(--dn)">▼</b> Hipotensión (TA mínima)</span>':''}${g.s[0][0]==='dta'&&d.some(x=>x.v.dta!==undefined&&sgBaja(x.v))?'<span><b style="color:var(--wa)">◆</b> TA baja al egreso</span>':''}<span class="st">Promedio${ks.length>1&&!g.w?' '+ks[0][1].toLowerCase():''} ${prom}</span></h5>${s.svg}`;
       cards.push({c,xs:s.xs,d})}
   };
   const mueve=ev=>{const k=cards.find(z=>z.c.contains(ev.target));if(!k||!ev.target.closest('svg')){oculta();return}
@@ -2871,15 +2918,16 @@ function openSignos(datos,nombre,exp){
     tip.style.display='';const w=tip.offsetWidth,hh=tip.offsetHeight;
     tip.style.left=Math.max(6,ev.clientX+16+w>innerWidth?ev.clientX-w-16:ev.clientX+16)+'px';tip.style.top=Math.max(6,Math.min(innerHeight-hh-6,ev.clientY-hh/2))+'px'};
   bd.addEventListener('pointermove',mueve);bd.addEventListener('pointerdown',mueve);bd.addEventListener('pointerleave',ev=>{if(ev.pointerType==='mouse')oculta()});bd.addEventListener('scroll',oculta);
-  let rt=0;const rs=()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!tabla)pinta()},120)};
+  let rt=0;const rs=()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!tabla&&!pyp)pinta()},120)};
   const lock=!document.body.classList.contains('lock');if(lock)document.body.classList.add('lock');
   const cerrar=()=>{o.remove();clearTimeout(rt);window.removeEventListener('resize',rs);document.removeEventListener('keydown',kd,true);if(lock)document.body.classList.remove('lock')};
   // con las gráficas abiertas, los demás atajos no deben actuar sobre la ficha de atrás
   const kd=ev=>{if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();cerrar()}else if(ev.altKey&&ev.code!=='KeyG'&&/^(Key|Digit|Comma|Period)/.test(ev.code)){ev.preventDefault();ev.stopPropagation()}};
   document.addEventListener('keydown',kd,true);window.addEventListener('resize',rs);
   o.querySelector('#sgv-x').onclick=cerrar;
-  o.querySelector('#sgv-t').onclick=()=>{tabla=!tabla;pinta()};
-  o.querySelector('.sgr').onclick=ev=>{const b=ev.target.closest('[data-rg]');if(!b)return;rg=b.dataset.rg;lsSet('sgRango',rg);pinta()};
+  o.querySelector('#sgv-t').onclick=()=>{tabla=pyp||!tabla;pyp=false;pinta()};o.querySelector('#sgv-p').onclick=()=>{pyp=!pyp;tabla=false;pinta();bd.scrollTop=0};
+  bd.addEventListener('change',ev=>{const k=ev.target.dataset.pl;if(!k)return;const L=pypLim(),n=+ev.target.value;if(n>=40&&n<=220){L[k]=n;lsSet('pyp',JSON.stringify(L))}else toast('Escribe un número entre 40 y 220');pinta()});
+  o.querySelector('.sgr').onclick=ev=>{const b=ev.target.closest('[data-rg]');if(!b)return;if(pyp)rgP=b.dataset.rg;else{rg=b.dataset.rg;lsSet('sgRango',rg)}pinta()};
   document.body.appendChild(o);pinta()}
 
 /* ---------- Egresos del turno: expediente, peso, UF tolerada, FC y TA al egreso en un renglón ---------- */
@@ -2935,7 +2983,7 @@ async function openEgresos(vuelve){
   const busca=()=>{const c=normExp(X.value).replace(/\*/g,'');if(!c)return {};const una=L=>{const t=L.filter(e=>e.turno===turno);return t.length?t:L},ex=una(E.filter(e=>expFull(e.expediente)===expFull(c)));
     if(ex.length===1)return {e:ex[0]};const d=scanDigits(c),L=/^\d+$/.test(c)&&d?una(E.filter(e=>scanDigits(e.expediente)===d)):ex;return L.length===1?{e:L[0]}:{no:L.length?'Hay varios con ese número. Tócalo en la lista.':'No está en la lista de este día'}};
   const pinta=()=>{const r=busca(),w=r.no?null:r.e||ult;q('#eg-w').hidden=!w;N.className='egn'+(r.no?' er':'');U.placeholder='mL';
-    if(r.e){const n=r.e.nr||{};N.textContent=nom(r.e)+(r.e.turno!==turno?' · T'+r.e.turno:'')+(n.ing?' · ingreso '+n.ing+' kg':'')+(egrTiene(r.e)?' · ya tiene egreso '+n.egr+' kg':'');if(n.uft||n.ufp)U.placeholder=n.uft||n.ufp;const x=egrTa(T.value),df=x&&egrDif(n,x[0]);if(df)N.textContent+=' · TA '+n.tas+'/'+(n.tad||'__')+' → '+x.join('/')+' ('+df+')'}
+    if(r.e){const n=r.e.nr||{};N.textContent=nom(r.e)+(r.e.turno!==turno?' · T'+r.e.turno:'')+(n.ing?' · ingreso '+n.ing+' kg':'')+(egrTiene(r.e)?' · ya tiene egreso '+n.egr+' kg':'');if(n.uft||n.ufp)U.placeholder=n.uft||n.ufp;const x=egrTa(T.value),df=x&&egrDif(n,x[0]);if(df)N.textContent+=' · TA '+n.tas+'/'+(n.tad||'__')+' → '+x.join('/')+' ('+df+')';if(x&&sgBaja({tase:+x[0],tas:sgNum(String(n.tas||'').trim())||undefined}))N.textContent+=' · ◆ TA baja al egreso'}
     else N.textContent=r.no||msg||'Escribe expediente, peso, UF, FC y TA separados por espacio, y Enter. Ejemplo: 201 68.5 2500 78 130/80'};
   const lista=()=>{const L=E.filter(e=>e.turno===turno),v=L.filter(e=>e.asistencia!=='ausente'),f=v.filter(e=>!egrTiene(e)).length,sn=v.filter(e=>!e.nota).length;
     q('#eg-l').innerHTML=`<p class="mu" style="margin:10px 0 4px"><b>${f?(f>1?'Faltan ':'Falta ')+f+' de '+v.length:v.length?'Egresos completos ✓':'Sin pacientes en este turno'}</b>${sn?' · '+sn+' nota'+(sn>1?'s':'')+' sin marcar como hecha (no se suben)':''}</p>`+L.map(e=>{const n=e.nr||{},no=e.asistencia==='ausente';
