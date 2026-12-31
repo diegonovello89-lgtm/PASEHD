@@ -304,7 +304,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 @media(max-width:899px){.sp .ncp .ncp-b{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.sp .ncp .ncp-b::-webkit-scrollbar{display:none}.sp .ncp .cp,.sp .ncp .cp2{flex:none!important;padding:10px 13px!important}}
 .sp .ncp .cp,.sp .ncp .cp2{font-size:14px!important;padding:10px 12px!important;flex:1 1 auto;white-space:nowrap}
 .sp .ncp .cp2:not(#nc-view2):not(#nc-view){background:var(--card)!important;color:var(--ac)!important;border:1px solid var(--bd)!important;flex:0 1 auto;font-weight:600}
-@media(max-width:430px){.tl .sil-f{width:72px}.tl .tbar{gap:5px}.tl .tbar .mini{padding:10px 9px}}.egf{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:8px}.egf input{font-size:20px;padding:11px 10px;width:100%}.egn{min-height:44px;padding:9px 2px 4px;font-weight:600;line-height:1.3}.egn.er{color:var(--dn)}.egw{display:flex;gap:8px;align-items:center}.egw .egn{flex:1;min-width:0}.egw button{flex:none;background:none;border:0;padding:10px 2px;min-height:44px;color:var(--ac);font:inherit;font-size:14px;font-weight:700;text-decoration:underline}.egw button[hidden]{display:none}.egb{display:flex;gap:8px}.egb .btn{margin:0}.egb #eg-ok{flex:1}.egc{display:flex!important;gap:9px;align-items:center;font-size:14px;margin:8px 0 0;min-height:44px}.egc input{width:20px;height:20px;margin:0;flex:none}.egr{display:flex;gap:8px;align-items:center;border-top:1px solid var(--bd)}.egr .egp{flex:1;min-width:0;background:none;border:0;color:var(--tx);text-align:left;padding:9px 0;font:inherit}.egr .egp b{display:block;font-size:15px;overflow-wrap:anywhere}.egr .egp small{color:var(--mu)}.egr>span{font-size:14px;text-align:right;flex:none;line-height:1.3}.egr>span.fa{color:var(--wa)}.egr .egt{flex:none;width:46px;min-height:46px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--mu);font-size:17px;line-height:1}.egr .egt small{display:block;font-size:11px}.egr .egt.ok{background:var(--okbg);color:var(--ok)}.masp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.masp[hidden]{display:none}.masp button,.masp a{flex:0 1 auto;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;padding:9px 12px;font:600 14px/1.25 inherit;font-family:inherit;text-decoration:none;text-align:left}
+@media(max-width:430px){.tl .sil-f{width:72px}.tl .tbar{gap:5px}.tl .tbar .mini{padding:10px 9px}}.egf{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}@media(min-width:700px){.egf{grid-template-columns:1.15fr .95fr 1fr .75fr 1.15fr}}.egf input{font-size:20px;padding:11px 10px;width:100%}.egn{min-height:44px;padding:9px 2px 4px;font-weight:600;line-height:1.3}.egn.er{color:var(--dn)}.egw{display:flex;gap:8px;align-items:center}.egw .egn{flex:1;min-width:0}.egw button{flex:none;background:none;border:0;padding:10px 2px;min-height:44px;color:var(--ac);font:inherit;font-size:14px;font-weight:700;text-decoration:underline}.egw button[hidden]{display:none}.egb{display:flex;gap:8px}.egb .btn{margin:0}.egb #eg-ok{flex:1}.egc{display:flex!important;gap:9px;align-items:center;font-size:14px;margin:8px 0 0;min-height:44px}.egc input{width:20px;height:20px;margin:0;flex:none}.egr{display:flex;gap:8px;align-items:center;border-top:1px solid var(--bd)}.egr .egp{flex:1;min-width:0;background:none;border:0;color:var(--tx);text-align:left;padding:9px 0;font:inherit}.egr .egp b{display:block;font-size:15px;overflow-wrap:anywhere}.egr .egp small{color:var(--mu)}.egr>span{font-size:14px;text-align:right;flex:none;line-height:1.3}.egr>span.fa{color:var(--wa)}.egr .egt{flex:none;width:46px;min-height:46px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--mu);font-size:17px;line-height:1}.egr .egt small{display:block;font-size:11px}.egr .egt.ok{background:var(--okbg);color:var(--ok)}.masp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.masp[hidden]{display:none}.masp button,.masp a{flex:0 1 auto;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;padding:9px 12px;font:600 14px/1.25 inherit;font-family:inherit;text-decoration:none;text-align:left}
 @media(min-width:900px){
   body{padding-left:78px}
   nav{top:0;right:auto;width:78px;flex-direction:column;justify-content:flex-start;gap:6px;padding:16px 6px;border-top:0;border-right:1px solid var(--bd)}
@@ -374,6 +374,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
  <div class="g"><div><label>F. respiratoria</label><input data-vk="fr" inputmode="numeric" autocomplete="off"></div><div><label>Temperatura</label><input data-vk="tp" inputmode="decimal" autocomplete="off"></div><div><label>Saturación O2</label><input data-vk="sp" inputmode="numeric" autocomplete="off"></div></div>
  <h4>Ultrafiltración (mL)</h4>
  <div class="g"><div><label>Programada</label><input data-vk="ufp" inputmode="numeric" autocomplete="off" placeholder="0"></div><div><label>Tolerada</label><input data-vk="uft" inputmode="numeric" autocomplete="off" placeholder="igual"></div><div><label>Peso egreso</label><input data-vk="egr" inputmode="decimal" autocomplete="off" placeholder="kg"></div></div>
+ <div class="g"><div><label>FC egreso</label><input data-vk="fce" inputmode="numeric" autocomplete="off"></div><div><label>T/A sist. egr.</label><input data-vk="tase" inputmode="numeric" autocomplete="off"></div><div><label>T/A diast. egr.</label><input data-vk="tade" inputmode="numeric" autocomplete="off"></div></div>
  <h4>Copiar <span><button type="button" class="cp" data-vcp="svpe">Signos y pesos</button> <button type="button" class="cp" data-vcp="uf">UF</button></span></h4>
  <h4>Recordatorios de HemoHL7 <span id="vr-st"></span></h4>
  <div id="vr-no">Aún no se leen de HemoHL7. Usa «Leer» en el panel «Hojas HD».</div>
@@ -383,7 +384,7 @@ details{margin-top:12px}summary{padding:6px 0;color:var(--mu);font-weight:600}
 
 <script>
 'use strict';
-const VERSION='11.124';
+const VERSION='11.125';
 const TURNOS=[1,2,3,4,5];
 const DIAS_FOTO=7;
 const EV_DEF=['Hipotensión','Hipertensión','Calambres','Náuseas / vómito','Cefalea','Dolor torácico','Arritmia','Disnea','Problema de acceso','Coagulación del circuito','Sangrado','Fiebre / escalofríos','Alarma de máquina','Terminó antes de tiempo'];
@@ -759,6 +760,7 @@ async function lhElige(m){
   p.labs=labsNorm(L);p.labHl={f:Array.isArray(H.f)?H.f:[],ig,ok:H.ok||{},at:now()};await lhPon(p);return n}
 let labsUI=null;
 // ---- Texto de la nota sin abrir la ficha (palomita de la lista): arma lo mismo que ncFull() dentro de openEntry
+const egrTxt=(p,fc,s,d)=>(p?` Peso al egreso: ${p}kg`:'')+(fc?` FC al egreso: ${fc} lpm`:'')+(s||d?` TA al egreso: ${s||'__'}/${d||'__'}mmHg`:'');
 const notaFalta=e=>!!(e.nota&&!e.temp&&typeof e.notaEdit!=='string'&&!String(e.notaTxt||'').trim());
 async function notaArma(e){
   const pat=await get('patients',e.expediente);if(!pat||!(pat.plantilla||'').trim())return '';
@@ -768,7 +770,7 @@ async function notaArma(e){
   const auto=l=>{const f=fold(l);return f.includes('fecha')?'fecha':f.includes('signos')?'signos':(f.includes('ultrafil')||/\buf\b/.test(f))?'uf':''};
   const gen=(k,tx)=>{
     if(k==='fecha'){let ch=false;const r=tx.replace(/[ \t]+M[AÁ]Q(?:UINA|\.)?[ \t]+\S+/i,'').replace(/\d{1,2}\/\d{1,2}\/\d{2,4}/,()=>{ch=true;return fec}).replace(/(SALA\s+)\S+/i,(m,a)=>{ch=true;return a+v('sala')}).replace(/(TURNO\s+)\S+/i,(m,a)=>{ch=true;return a+e.turno+maqT});return ch?r:`NOTA DIARIA             ${fec}              SALA ${v('sala')}      TURNO ${e.turno}${maqT}`}
-    if(k==='signos')return `Signos vitales: FC: ${v('fc')} lpm FR: ${v('fr')} rpm TA: ${v('tas')}/${v('tad')}mmHg SpO2 ${v('sp')}% Temp ${v('tp')}°C`+(/\n/.test(tx)?'\n':' ')+`Peso seco: ${v('seco')}kg Peso al ingreso: ${v('ing')}kg Ganancia interdialítica: ${v('gan')}kg`+(v('egr','')?` Peso al egreso: ${v('egr')}kg`:'');
+    if(k==='signos')return `Signos vitales: FC: ${v('fc')} lpm FR: ${v('fr')} rpm TA: ${v('tas')}/${v('tad')}mmHg SpO2 ${v('sp')}% Temp ${v('tp')}°C`+(/\n/.test(tx)?'\n':' ')+`Peso seco: ${v('seco')}kg Peso al ingreso: ${v('ing')}kg Ganancia interdialítica: ${v('gan')}kg`+egrTxt(v('egr',''),v('fce',''),v('tase',''),v('tade',''));
     if(!/UF programada/i.test(tx))return `Paciente en sesión de hemodiálisis con UF programada de ${v('ufp','0')} mL y UF tolerada de ${uft} mL.`;
     return tx.replace(/(UF programada de\s+)[\d.,_]+/i,(m,a)=>a+v('ufp','0')).replace(/(UF tolerada de\s+)[\d.,_]+/i,(m,a)=>a+uft)};
   let h=0;for(let k=0;k<tpl.length;k++)h=(h*31+tpl.charCodeAt(k))|0;const blk=nr.blkSig===tpl.length+':'+h&&nr.blk||{};
@@ -1585,8 +1587,9 @@ async function openEntry(id){
             <div class="row3" style="margin-top:6px"><div><label for="nr-fc">FC</label><input id="nr-fc" inputmode="numeric" autocomplete="off"></div><div><label for="nr-tas">TA sist.</label><input id="nr-tas" inputmode="numeric" autocomplete="off"></div><div><label for="nr-tad">TA diast.</label><input id="nr-tad" inputmode="numeric" autocomplete="off"></div></div>
             <div class="row3"><div><label for="nr-fr">FR</label><input id="nr-fr" inputmode="numeric" autocomplete="off"></div><div><label for="nr-tp">Temp °C</label><input id="nr-tp" inputmode="decimal" autocomplete="off"></div><div><label for="nr-sp">SpO2 %</label><input id="nr-sp" inputmode="numeric" autocomplete="off"></div></div>
             <div class="pv" id="nr-svtxt"></div></div>
-          <div class="blk"><div class="bh"><b>UF y peso al egreso</b><button type="button" class="cp" data-cp="uf" data-lbl="UF">Copiar</button></div>
+          <div class="blk"><div class="bh"><b>UF y egreso</b><button type="button" class="cp" data-cp="uf" data-lbl="UF">Copiar</button></div>
             <div class="row3" style="margin-top:6px"><div><label for="nr-ufp">Programada (mL)</label><input id="nr-ufp" inputmode="numeric" autocomplete="off" placeholder="0"></div><div><label for="nr-uft">Tolerada (mL)</label><input id="nr-uft" inputmode="numeric" autocomplete="off" placeholder="igual si queda vacío"></div><div><label for="nr-egr">Peso al egreso</label><input id="nr-egr" inputmode="decimal" autocomplete="off" placeholder="kg"></div></div>
+            <div class="row3" style="margin-top:6px"><div><label for="nr-fce">FC al egreso</label><input id="nr-fce" inputmode="numeric" autocomplete="off"></div><div><label for="nr-tase">TA sist. egreso</label><input id="nr-tase" inputmode="numeric" autocomplete="off"></div><div><label for="nr-tade">TA diast. egreso</label><input id="nr-tade" inputmode="numeric" autocomplete="off"></div></div>
             <div class="pv" id="nr-uftxt"></div>
             <div style="margin-top:6px"><button type="button" class="cp2" data-cp="uf2" data-lbl="UF corta">Copiar solo "tolera UF … ml"</button></div></div>
         </div>
@@ -1619,11 +1622,11 @@ async function openEntry(id){
   const encTxt=()=>`NOTA DIARIA             ${fechaTxt()}              SALA ${val('#nr-sala')||'__'}      TURNO ${e.turno}${maqTxt()}`;
   const ganTxt=()=>val('#nr-gan');
   const svTxt=()=>`Signos vitales: FC: ${val('#nr-fc')||'__'} lpm FR: ${val('#nr-fr')||'__'} rpm TA: ${val('#nr-tas')||'__'}/${val('#nr-tad')||'__'}mmHg SpO2 ${val('#nr-sp')||'__'}% Temp ${val('#nr-tp')||'__'}°C`;
-  const peTxt=()=>`Peso seco: ${val('#nr-seco')||'__'}kg Peso al ingreso: ${val('#nr-ing')||'__'}kg Ganancia interdialítica: ${ganTxt()||'__'}kg`+(val('#nr-egr')?` Peso al egreso: ${val('#nr-egr')}kg`:'');
+  const peTxt=()=>`Peso seco: ${val('#nr-seco')||'__'}kg Peso al ingreso: ${val('#nr-ing')||'__'}kg Ganancia interdialítica: ${ganTxt()||'__'}kg`+egrTxt(val('#nr-egr'),val('#nr-fce'),val('#nr-tase'),val('#nr-tade'));
   const ufT=()=>val('#nr-uft')||val('#nr-ufp')||'0';
   const ufTxt=()=>`Paciente en sesión de hemodiálisis con UF programada de ${val('#nr-ufp')||'0'} mL y UF tolerada de ${ufT()} mL.`;
   const uf2Txt=()=>`tolera UF ${ufT()} ml`;
-  const NRIN={'#nr-sala':'sala','#nr-fc':'fc','#nr-fr':'fr','#nr-sp':'sp','#nr-tas':'tas','#nr-tad':'tad','#nr-tp':'tp','#nr-hd':'hd','#nr-seco':'seco','#nr-ing':'ing','#nr-gan':'gan','#nr-egr':'egr','#nr-ufp':'ufp','#nr-uft':'uft'};
+  const NRIN={'#nr-sala':'sala','#nr-fc':'fc','#nr-fr':'fr','#nr-sp':'sp','#nr-tas':'tas','#nr-tad':'tad','#nr-tp':'tp','#nr-hd':'hd','#nr-seco':'seco','#nr-ing':'ing','#nr-gan':'gan','#nr-egr':'egr','#nr-fce':'fce','#nr-tase':'tase','#nr-tade':'tade','#nr-ufp':'ufp','#nr-uft':'uft'};
   const fillNR=()=>{for(const [id,k] of Object.entries(NRIN))q(id).value=nr[k]||''};
   const drawNR=()=>{
     q('#nr-enctxt').textContent=encTxt();q('#nr-svtxt').textContent=svTxt();q('#nr-petxt').textContent=peTxt();q('#nr-uftxt').textContent=ufTxt();
@@ -1862,7 +1865,7 @@ async function openEntry(id){
       st.textContent=(x?x+' · ':'')+(ed?'Editada a mano. Lo que captures sigue entrando.':'Toca el texto para editarlo. Solo cambia la nota de esta sesión.')};
     // los mismos campos de la ficha, para corregirlos sin salir de la nota
     const sgP=o.querySelector('.ncvsg'),sgB=o.querySelector('#ncv-sv');
-    const SG=[['nr-seco','Peso seco','decimal'],['nr-ing','Peso inicial','decimal'],['nr-gan','Peso ganado','decimal'],['nr-fc','F. cardiaca','numeric'],['nr-tas','T/A sist.','numeric'],['nr-tad','T/A diast.','numeric'],['nr-fr','F. resp.','numeric'],['nr-tp','Temp.','decimal'],['nr-sp','SpO2','numeric'],['nr-ufp','UF programada','numeric'],['nr-uft','UF tolerada','numeric'],['nr-egr','Peso egreso','decimal'],['nr-sala','Sala','text'],['e-sil','Máquina','text']];
+    const SG=[['nr-seco','Peso seco','decimal'],['nr-ing','Peso inicial','decimal'],['nr-gan','Peso ganado','decimal'],['nr-fc','F. cardiaca','numeric'],['nr-tas','T/A sist.','numeric'],['nr-tad','T/A diast.','numeric'],['nr-fr','F. resp.','numeric'],['nr-tp','Temp.','decimal'],['nr-sp','SpO2','numeric'],['nr-ufp','UF programada','numeric'],['nr-uft','UF tolerada','numeric'],['nr-egr','Peso egreso','decimal'],['nr-fce','FC egreso','numeric'],['nr-tase','T/A sist. egr.','numeric'],['nr-tade','T/A diast. egr.','numeric'],['nr-sala','Sala','text'],['e-sil','Máquina','text']];
     const sgC=([id,n,m])=>'<label>'+n+'<input data-sg="'+id+'" inputmode="'+m+'" autocomplete="off"></label>';
     sgP.innerHTML='<div class="nsg">'+SG.map(sgC).join('')+'</div><div class="nsc">'+'<label>Comentario de hoy<textarea data-sg="e-com" rows="2"></textarea></label>'+'</div>';
     const sgPon=()=>sgP.querySelectorAll('[data-sg]').forEach(i=>{const v=q('#'+i.dataset.sg).value;if(document.activeElement!==i&&i.value!==v)i.value=v});
@@ -2050,7 +2053,7 @@ async function openEntry(id){
   Object.keys(NRIN).forEach(s=>q(s).addEventListener('input',()=>{drawNR();later()}));
   q('#e-sil').addEventListener('input',drawNR);
   // Enter pasa al siguiente campo de signos y pesos
-  const orden=['#nr-seco','#nr-ing','#nr-gan','#nr-fc','#nr-tas','#nr-tad','#nr-fr','#nr-tp','#nr-sp','#nr-ufp','#nr-uft','#nr-egr'];
+  const orden=['#nr-seco','#nr-ing','#nr-gan','#nr-fc','#nr-tas','#nr-tad','#nr-fr','#nr-tp','#nr-sp','#nr-ufp','#nr-uft','#nr-egr','#nr-fce','#nr-tase','#nr-tade'];
   orden.forEach((id,i)=>q(id).addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();const n=orden[i+1];if(n)q(n).focus();else ev.target.blur()}}));
   if(S.reopenViewer){S.reopenViewer=false;let n=0;const tryOpen=()=>{if(sheetEl!==sh)return;const im=q('#nr-fotos .nrimg');if(im){viewPhoto(im.dataset.u,delFoto(im.dataset.ph));return}if(++n<30){setTimeout(tryOpen,100);return}toast('Este paciente no tiene foto de la hoja')};setTimeout(tryOpen,150)}
   q('#nr-fotos').addEventListener('click',ev=>{const im=ev.target.closest('.nrimg');if(!im)return;viewPhoto(im.dataset.u,delFoto(im.dataset.ph))});
@@ -2288,7 +2291,7 @@ $('#vw-side').addEventListener('input',ev=>{const i=ev.target;if(i.dataset.vr===
 $('#vw-side').addEventListener('change',ev=>{if(ev.target.dataset.vr!==undefined&&vwRec)vwRec.set(vwRecVals())});
 $('#vw-side').addEventListener('keydown',ev=>{const i=ev.target;if(i.dataset.vr===undefined||ev.key!=='Enter')return;ev.preventDefault();const n=$('#vw-side [data-vr="'+(+i.dataset.vr+1)+'"]');if(n)n.focus();else i.blur()});
 $('#vw-side').addEventListener('click',ev=>{const b=ev.target.closest('[data-vcp]');if(b&&vwCopy)vwCopy(b.dataset.vcp)});
-{const o=['sala','seco','ing','gan','fc','tas','tad','fr','tp','sp','ufp','uft','egr'];$('#vw-side').addEventListener('keydown',ev=>{const i=ev.target.closest('[data-vk]');if(!i||ev.key!=='Enter')return;ev.preventDefault();const n=o[o.indexOf(i.dataset.vk)+1];if(n)$('#vw-side [data-vk="'+n+'"]').focus();else i.blur()})}
+{const o=['sala','seco','ing','gan','fc','tas','tad','fr','tp','sp','ufp','uft','egr','fce','tase','tade'];$('#vw-side').addEventListener('keydown',ev=>{const i=ev.target.closest('[data-vk]');if(!i||ev.key!=='Enter')return;ev.preventDefault();const n=o[o.indexOf(i.dataset.vk)+1];if(n)$('#vw-side [data-vk="'+n+'"]').focus();else i.blur()})}
 $('#v-x').onclick=()=>{$('#vw').classList.remove('on');$('#v-img').removeAttribute('src');vwDel=null};
 $('#v-zoom').onclick=()=>setZoom(vz>=3.5?0.7:vz<0.95?1:Math.floor(vz)+1);
 { // zoom con pellizco solo dentro del visor de fotos
@@ -2772,7 +2775,8 @@ async function focusSearch(){
 
 /* ---------- Gráficas de signos, pesos y UF por paciente ---------- */
 // Rangos amplios: solo sirven para apartar errores de captura (TA 1597, temp 3691…) y que no aplasten la escala. No son metas clínicas
-const SG_R={tas:[50,280],tad:[20,170],fc:[30,220],fr:[6,60],sp:[50,100],tp:[34,42],seco:[20,250],ing:[20,250],gan:[-5,12],egr:[20,250],ufp:[0,7000],uft:[0,7000]};
+const SG_R={tas:[50,280],tad:[20,170],fc:[30,220],fr:[6,60],sp:[50,100],tp:[34,42],seco:[20,250],ing:[20,250],gan:[-5,12],egr:[20,250],fce:[30,220],tase:[50,280],tade:[20,170],ufp:[0,7000],uft:[0,7000]};
+const sgDif=n=>n>0?'+'+n:n<0?'−'+(-n):'0'; // egreso menos ingreso: negativo = bajó
 const sgNum=s=>{const m=/^(-?\d+(?:[.,]\d+)?)(?:[.,}'`]?$|\s)/.exec(s);return m?parseFloat(m[1].replace(',','.')):null};
 // una fila por sesión: v = valor graficable, raw = lo escrito, mal = campos que no se grafican
 function sgDatos(ents){
@@ -2781,13 +2785,15 @@ function sgDatos(ents){
     for(const k in SG_R){const s=String((k==='gan'?ganSes(nr):nr[k])||'').trim();if(!s||s==='-')continue;d.raw[k]=s;
       const n=sgNum(s);if(n===null||n<SG_R[k][0]||n>SG_R[k][1])d.mal[k]=1;else d.v[k]=n}
     if(d.v.tas!==undefined&&d.v.tad!==undefined&&d.v.tad>=d.v.tas){d.mal.tas=d.mal.tad=1;delete d.v.tas;delete d.v.tad}
+    if(d.v.tase!==undefined&&d.v.tade!==undefined&&d.v.tade>=d.v.tase){d.mal.tase=d.mal.tade=1;delete d.v.tase;delete d.v.tade}
+    if(d.v.tas!==undefined&&d.v.tase!==undefined){d.v.dta=d.v.tase-d.v.tas;d.raw.dta=sgDif(d.v.dta)}
     return d}).sort((a,b)=>a.t-b.t||a.c-b.c);
   // un peso a más de 25 % de la mediana del propio paciente también es error de captura
   const w=out.flatMap(d=>[d.v.seco,d.v.ing]).filter(n=>n!==undefined).sort((a,b)=>a-b),med=w[w.length>>1];
   if(w.length>3)out.forEach(d=>['seco','ing'].forEach(k=>{if(d.v[k]!==undefined&&Math.abs(d.v[k]-med)>med*.25){d.mal[k]=1;delete d.v[k]}}));
   // el peso seco se arrastra solo: una sesión que únicamente trae ese dato no cuenta como registrada
   return out.filter(d=>Object.keys(d.raw).some(k=>k!=='seco'))}
-const sgF=(n,k)=>n===undefined?'—':(k==='ufp'||k==='uft')?Math.round(n).toLocaleString('es-MX'):String(+n.toFixed(k==='seco'||k==='ing'||k==='gan'||k==='egr'?2:1));
+const sgF=(n,k)=>n===undefined?'—':k==='dta'?sgDif(Math.round(n)):(k==='ufp'||k==='uft')?Math.round(n).toLocaleString('es-MX'):String(+n.toFixed(k==='seco'||k==='ing'||k==='gan'||k==='egr'?2:1));
 const sgFec=f=>fmtFecha(f).replace(/^[^,\s]+,?\s*/,'');
 // línea discreta bajo «Próximos labs»: minigráfica de TA sistólica + última toma
 function sgLinea(d){
@@ -2798,6 +2804,7 @@ function sgLinea(d){
   return `<button type="button" class="sgl2" title="Ver gráficas de signos (Alt+G)">${sp}<span>TA <b>${u.v.tas}/${u.v.tad}</b> <small>${esc(sgFec(u.fecha))}</small>${g?` · Gan. <b>${sgF(g.v.gan,'gan')} kg</b>`:''} ›</span></button>`}
 const SG_G=[
   {t:'Presión arterial',u:'mmHg',w:1,s:[['tas','Sistólica'],['tad','Diastólica']]},
+  {t:'TA sistólica: egreso − ingreso',u:'mmHg',bar:1,s:[['dta','Cambio']]},
   {t:'Ganancia interdialítica',u:'kg',bar:1,s:[['gan','Ganancia']]},
   {t:'Ultrafiltración',u:'mL',bar:1,s:[['ufp','Programada'],['uft','Tolerada']]},
   {t:'Peso',u:'kg',s:[['ing','Al ingreso'],['seco','Peso seco']]},
@@ -2809,7 +2816,7 @@ function sgTicks(a,b){const r=(b-a)||1,p=Math.pow(10,Math.floor(Math.log10(r/3))
 function sgSVG(g,d,W){
   const H=g.w?220:160,L=42,R=44,T=12,B=22,ser=g.s.filter(([k])=>d.some(x=>x.v[k]!==undefined)),vals=ser.flatMap(([k])=>d.map(x=>x.v[k]).filter(n=>n!==undefined));
   let a=Math.min(...vals),b=Math.max(...vals);
-  if(g.bar){a=Math.min(0,a);b=Math.max(b,a+1)}else{const pad=Math.max((b-a)*.12,g.u==='°C'?.3:g.u==='kg'?.5:2);a-=pad;b+=pad;if(g.u==='%')b=Math.min(100.5,b)}
+  if(g.bar){a=Math.min(0,a);b=Math.max(b,0,a+1);if(a<0)a-=(b-a)*.06}else{const pad=Math.max((b-a)*.12,g.u==='°C'?.3:g.u==='kg'?.5:2);a-=pad;b+=pad;if(g.u==='%')b=Math.min(100.5,b)}
   const t0=d[0].t,t1=d[d.length-1].t,m=g.bar?10:6,X=x=>t1===t0?(L+W-R)/2:L+m+(x.t-t0)/(t1-t0)*(W-L-R-2*m),Y=n=>T+(b-n)/(b-a)*(H-T-B);
   let h='';
   for(const v of sgTicks(a,b))h+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bd)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v.toLocaleString('es-MX')}</text>`;
@@ -2831,7 +2838,7 @@ function openSignos(datos,nombre,exp){
   if($('#sgv'))return;
   if(!datos.length){toast('Aún no hay signos capturados de este paciente');return}
   const o=document.createElement('div');o.id='sgv';let rg=lsGet('sgRango')||'30',tabla=false;
-  o.innerHTML=`<div class="sgh"><div class="sgt"><b>${esc(nombre||'(sin nombre)')}</b><small>Exp. ${esc(exp)} · signos prediálisis por sesión</small></div><div class="sgr">${[['14','2 sem'],['30','1 mes'],['90','3 meses'],['0','Todo']].map(([k,n])=>`<button type="button" data-rg="${k}">${n}</button>`).join('')}</div><button type="button" id="sgv-t"></button><button type="button" id="sgv-x" aria-label="Cerrar">✕</button></div><div class="sgb"></div>`;
+  o.innerHTML=`<div class="sgh"><div class="sgt"><b>${esc(nombre||'(sin nombre)')}</b><small>Exp. ${esc(exp)} · signos prediálisis y al egreso por sesión</small></div><div class="sgr">${[['14','2 sem'],['30','1 mes'],['90','3 meses'],['0','Todo']].map(([k,n])=>`<button type="button" data-rg="${k}">${n}</button>`).join('')}</div><button type="button" id="sgv-t"></button><button type="button" id="sgv-x" aria-label="Cerrar">✕</button></div><div class="sgb"></div>`;
   const bd=o.querySelector('.sgb'),tip=document.createElement('div');tip.id='sgtip';tip.style.display='none';o.appendChild(tip);
   const ta=(x,z)=>z.tas===undefined&&z.tad===undefined?'—':(z.tas===undefined?'—':z.tas)+'/'+(z.tad===undefined?'—':z.tad);
   const sel=()=>{if(rg==='0')return datos;const lim=datos[datos.length-1].t-(+rg)*DAY;return datos.filter(x=>x.t>=lim)};
@@ -2844,12 +2851,12 @@ function openSignos(datos,nombre,exp){
     const aviso=mal?`<p class="nota2">⚠ ${mal} dato${mal>1?'s':''} no se ${mal>1?'grafican':'grafica'} porque ${mal>1?'parecen':'parece'} error de captura. ${tabla?'Van en rojo, tal como se escribieron.':'En «Ver tabla» salen en rojo.'}</p>`:'';
     cards=[];
     if(tabla){
-      const C=[['TA','tas','tad'],['FC','fc'],['FR','fr'],['SpO₂ %','sp'],['Temp °C','tp'],['Peso seco','seco'],['Ingreso','ing'],['Ganancia','gan'],['UF prog.','ufp'],['UF tol.','uft'],['Egreso','egr']];
+      const C=[['TA','tas','tad'],['FC','fc'],['FR','fr'],['SpO₂ %','sp'],['Temp °C','tp'],['Peso seco','seco'],['Ingreso','ing'],['Ganancia','gan'],['UF prog.','ufp'],['UF tol.','uft'],['Egreso','egr'],['TA egr.','tase','tade'],['Cambio sist.','dta'],['FC egr.','fce']];
       bd.innerHTML=`<div class="sgtb"><table class="lbt"><tr><th>Fecha</th>${C.map(c=>`<th>${c[0]}</th>`).join('')}<th>Eventualidades</th></tr>${d.slice().reverse().map(x=>`<tr><th>${esc(sgFec(x.fecha))}</th>${C.map(c=>{const ks=c.slice(1);return `<td${ks.some(k=>x.mal[k])?' class="er"':''}>${ks.some(k=>x.raw[k])?esc(ks.map(k=>x.raw[k]||'—').join('/')):'—'}</td>`}).join('')}<td title="${esc(x.evs.join('; '))}">${esc(x.evs.join('; '))}</td></tr>`).join('')}</table></div>${aviso}`;return}
     bd.innerHTML='<div class="sgg"></div>'+aviso;const gr=bd.firstChild;
     for(const g of SG_G){const ks=g.s.filter(([k])=>d.some(x=>x.v[k]!==undefined));if(!ks.length)continue;
       const c=document.createElement('div');c.className='sgc2'+(g.w?' w':'');gr.appendChild(c);
-      const pr=k=>{const v=d.map(x=>x.v[k]).filter(n=>n!==undefined);return v.reduce((a,b)=>a+b,0)/v.length},f=(n,k)=>g.u==='mmHg'||g.u==='lpm'||g.u==='mL'||g.u==='rpm'?Math.round(n).toLocaleString('es-MX'):sgF(+n.toFixed(1),k);
+      const pr=k=>{const v=d.map(x=>x.v[k]).filter(n=>n!==undefined);return v.reduce((a,b)=>a+b,0)/v.length},f=(n,k)=>k==='dta'?sgF(n,k):g.u==='mmHg'||g.u==='lpm'||g.u==='mL'||g.u==='rpm'?Math.round(n).toLocaleString('es-MX'):sgF(+n.toFixed(1),k);
       const prom=g.w?ks.map(([k])=>f(pr(k),k)).join('/'):f(pr(ks[0][0]),ks[0][0]);
       const s=sgSVG(g,d,Math.max(280,c.clientWidth-24));
       c.innerHTML=`<h5>${g.t} <span>${g.u}</span>${ks.length>1?ks.map(([k,n])=>`<span><i class="k" style="background:var(--g${g.s.findIndex(z=>z[0]===k)+1})"></i>${n}</span>`).join(''):''}<span class="st">Promedio${ks.length>1&&!g.w?' '+ks[0][1].toLowerCase():''} ${prom}</span></h5>${s.svg}`;
@@ -2859,7 +2866,7 @@ function openSignos(datos,nombre,exp){
     const r=k.c.querySelector('svg').getBoundingClientRect(),px=ev.clientX-r.left;let i=0;k.xs.forEach((x,j)=>{if(Math.abs(x-px)<Math.abs(k.xs[i]-px))i=j});
     const x=k.d[i],v=x.v;
     cards.forEach(z=>{const l=z.c.querySelector('.cr');l.setAttribute('x1',z.xs[i]);l.setAttribute('x2',z.xs[i]);l.style.display=''});
-    const F=[['TA',v.tas!==undefined||v.tad!==undefined?ta(x,v)+' mmHg':''],['FC',v.fc!==undefined?v.fc+' lpm':''],['FR',v.fr!==undefined?v.fr+' rpm':''],['SpO₂',v.sp!==undefined?v.sp+' %':''],['Temp.',v.tp!==undefined?v.tp+' °C':''],['Ingreso',v.ing!==undefined?sgF(v.ing,'ing')+' kg':''],['Peso seco',v.seco!==undefined?sgF(v.seco,'seco')+' kg':''],['Ganancia',v.gan!==undefined?sgF(v.gan,'gan')+' kg'+(v.seco?' ('+(v.gan/v.seco*100).toFixed(1)+' % del seco)':''):''],['UF prog.',v.ufp!==undefined?sgF(v.ufp,'ufp')+' mL':''],['UF tol.',v.uft!==undefined?sgF(v.uft,'uft')+' mL':'']];
+    const F=[['TA',v.tas!==undefined||v.tad!==undefined?ta(x,v)+' mmHg':''],['FC',v.fc!==undefined?v.fc+' lpm':''],['FR',v.fr!==undefined?v.fr+' rpm':''],['SpO₂',v.sp!==undefined?v.sp+' %':''],['Temp.',v.tp!==undefined?v.tp+' °C':''],['Ingreso',v.ing!==undefined?sgF(v.ing,'ing')+' kg':''],['Peso seco',v.seco!==undefined?sgF(v.seco,'seco')+' kg':''],['Ganancia',v.gan!==undefined?sgF(v.gan,'gan')+' kg'+(v.seco?' ('+(v.gan/v.seco*100).toFixed(1)+' % del seco)':''):''],['UF prog.',v.ufp!==undefined?sgF(v.ufp,'ufp')+' mL':''],['UF tol.',v.uft!==undefined?sgF(v.uft,'uft')+' mL':''],['TA egreso',v.tase!==undefined||v.tade!==undefined?ta(x,{tas:v.tase,tad:v.tade})+' mmHg':''],['Cambio sist.',v.dta!==undefined?sgDif(v.dta)+' mmHg':''],['FC egreso',v.fce!==undefined?v.fce+' lpm':'']];
     tip.innerHTML=`<b>${esc(fmtFecha(x.fecha))}</b><br>`+F.filter(z=>z[1]).map(z=>`<small>${z[0]}</small> ${z[1]}`).join('<br>')+(x.evs.length?`<br><small>Eventualidades:</small> ${esc(x.evs.join('; '))}`:'');
     tip.style.display='';const w=tip.offsetWidth,hh=tip.offsetHeight;
     tip.style.left=Math.max(6,ev.clientX+16+w>innerWidth?ev.clientX-w-16:ev.clientX+16)+'px';tip.style.top=Math.max(6,Math.min(innerHeight-hh-6,ev.clientY-hh/2))+'px'};
@@ -2875,21 +2882,29 @@ function openSignos(datos,nombre,exp){
   o.querySelector('.sgr').onclick=ev=>{const b=ev.target.closest('[data-rg]');if(!b)return;rg=b.dataset.rg;lsSet('sgRango',rg);pinta()};
   document.body.appendChild(o);pinta()}
 
-/* ---------- Egresos del turno: expediente, peso al egreso y UF tolerada en un renglón ---------- */
+/* ---------- Egresos del turno: expediente, peso, UF tolerada, FC y TA al egreso en un renglón ---------- */
 const egrPeso=s=>{s=String(s||'').trim().replace(',','.');if(!/^\d{2,3}(\.\d{1,3})?$/.test(s))return null;const n=+s;return n>=20&&n<=250?String(n):null};
 // «2500», «2,500» o «2.5» (litros) = 2500 mL
 const egrUf=s=>{s=String(s||'').trim();if(/^\d{1,2}[.,]\d{3}$/.test(s))s=s.replace(/[.,]/,'');else if(/^\d([.,]\d{1,2})?$/.test(s))s=String(Math.round(+s.replace(',','.')*1000));return /^\d{1,4}$/.test(s)&&(+s===0||+s>=100)&&+s<=7000?String(+s):null};
+const egrFc=s=>{s=String(s||'').trim();return /^\d{2,3}$/.test(s)&&+s>=30&&+s<=220?String(+s):null};
+// «130/80», «130-80» o «130 80» = ['130','80']
+const egrTa=s=>{const m=/^(\d{2,3})\s*[\/\- ]\s*(\d{2,3})$/.exec(String(s||'').trim());return m&&+m[1]>=50&&+m[1]<=280&&+m[2]>=20&&+m[2]<=170&&+m[2]<+m[1]?[String(+m[1]),String(+m[2])]:null};
+const egrTaDe=n=>n.tase||n.tade?(n.tase||'__')+'/'+(n.tade||'__'):'';
+const egrDif=(n,s)=>{const a=sgNum(String(n.tas||'').trim());return a!==null&&a>=50&&a<=280&&/^\d+$/.test(s||'')?sgDif(+s-a):''};
 const egrTiene=e=>!!String(e.nr&&e.nr.egr||'').trim();
-// nota pegada a mano (paciente sin plantilla): se cambian solo esos dos datos
+// nota pegada a mano (paciente sin plantilla): se cambian solo esos datos
 function egrParche(t,nr){
+  const mete=(t,x)=>{const m=/FC al egreso:[^\n]*?lpm/i.exec(t)||/Peso al egreso:[^\n]*?kg/i.exec(t)||/Ganancia interdial[^\n]*?kg/i.exec(t)||/Peso al ingreso:[^\n]*?kg/i.exec(t);if(!m)return t;const i=m.index+m[0].length;return t.slice(0,i)+x+t.slice(i)};
   if(nr.uft)t=t.replace(/(UF tolerada de\s+)[\d.,_]+/i,(m,a)=>a+nr.uft);
   if(nr.egr){if(/Peso al egreso:\s*[\d.,_]+/i.test(t))t=t.replace(/(Peso al egreso:\s*)[\d.,_]+/i,(m,a)=>a+nr.egr);
-    else{const m=/Ganancia interdial[^\n]*?kg/i.exec(t)||/Peso al ingreso:[^\n]*?kg/i.exec(t);if(m){const i=m.index+m[0].length;t=t.slice(0,i)+' Peso al egreso: '+nr.egr+'kg'+t.slice(i)}}}
+    else t=mete(t,' Peso al egreso: '+nr.egr+'kg')}
+  if(nr.fce)t=/FC al egreso:\s*[\d_]+/i.test(t)?t.replace(/(FC al egreso:\s*)[\d_]+/i,(m,a)=>a+nr.fce):mete(t,egrTxt('',nr.fce));
+  if(nr.tase||nr.tade)t=/TA al egreso:\s*[\d_]+\/[\d_]+/i.test(t)?t.replace(/(TA al egreso:\s*)[\d_]+\/[\d_]+/i,(m,a)=>a+egrTaDe(nr)):mete(t,egrTxt('','',nr.tase,nr.tade));
   return t}
 // guarda en la sesión y pone al día la nota ya guardada o editada a mano, sin perder lo que escribiste
-async function egrGuarda(id,peso,uf,hecha){
+async function egrGuarda(id,datos,hecha){
   const e=await get('entries',id);if(!e||e.deleted)throw new Error('La sesión ya no existe');
-  const base=ntLF(await notaArma(e));e.nr=Object.assign({},e.nr||{});if(peso)e.nr.egr=peso;if(uf)e.nr.uft=uf;
+  const base=ntLF(await notaArma(e));e.nr=Object.assign({},e.nr||{},datos);const uf=datos.uft;
   const nueva=ntLF(await notaArma(e));
   if(typeof e.notaEdit==='string'){
     if(base.trim()&&nueva.trim()){const r=ntMez(base,nueva,ntLF(e.notaEdit)),ks=new Set(r.conf.map(c=>c.k));e.notaEdit=r.t;
@@ -2900,19 +2915,19 @@ async function egrGuarda(id,peso,uf,hecha){
   if(hecha)e.nota=true;
   e.updatedAt=now();await put('entries',e);if(e.nota&&notaFalta(e))await notaGuarda(e);
   const t=String(typeof e.notaEdit==='string'?e.notaEdit:(e.notaTxt||nueva)||'');
-  const ok=t.trim()&&(!e.nr.egr||t.includes('Peso al egreso: '+e.nr.egr))&&(!uf||new RegExp('UF tolerada de\\s+'+uf+'(?!\\d)','i').test(t));
+  const ok=t.trim()&&(!e.nr.egr||t.includes('Peso al egreso: '+e.nr.egr))&&(!datos.fce||t.includes(egrTxt('',datos.fce).trim()))&&(!datos.tase||t.includes(egrTxt('','',datos.tase,datos.tade).trim()))&&(!uf||new RegExp('UF tolerada de\\s+'+uf+'(?!\\d)','i').test(t));
   return {e,aviso:!t.trim()?'este paciente aún no tiene nota en Pase':!ok||(e.notaOjo||[]).length?'revisa su nota: el egreso no entró completo':''}}
 // al cerrar la nota abierta desde Egresos, regresa ahí
 function egrVuelve(v){S.fecha=v.fecha;S.turno=v.turno;openEgresos(v).catch(err=>{logErr('egresos',err);toast('No se pudo volver a Egresos')})}
 let egrNota=null; // Alt+W dentro de Egresos: abre la nota del paciente del renglón (o la del último guardado)
 async function openEgresos(vuelve){
   const fecha=S.fecha,turno=S.turno,sh=openSheet(`<div class="sh-head"><b>⚖ Egresos · T${turno} · ${esc(fecha.split('-').reverse().join('/'))}</b><button data-close>Cerrar</button></div>
-  <div class="egf"><div><label for="eg-exp">Expediente</label><input id="eg-exp" inputmode="numeric" autocomplete="off" autocapitalize="characters" autocorrect="off" placeholder="201"></div><div><label for="eg-pe">Peso egreso</label><input id="eg-pe" inputmode="decimal" autocomplete="off" placeholder="kg"></div><div><label for="eg-uf">UF tolerada</label><input id="eg-uf" inputmode="decimal" autocomplete="off" placeholder="mL"></div></div>
+  <div class="egf"><div><label for="eg-exp">Expediente</label><input id="eg-exp" inputmode="numeric" autocomplete="off" autocapitalize="characters" autocorrect="off" placeholder="201"></div><div><label for="eg-pe">Peso</label><input id="eg-pe" inputmode="decimal" autocomplete="off" placeholder="kg"></div><div><label for="eg-uf">UF tol.</label><input id="eg-uf" inputmode="decimal" autocomplete="off" placeholder="mL"></div><div><label for="eg-fc">FC</label><input id="eg-fc" inputmode="numeric" autocomplete="off" placeholder="lpm"></div><div><label for="eg-ta">TA</label><input id="eg-ta" autocomplete="off" placeholder="mmHg"></div></div>
   <div class="egw"><div class="egn" id="eg-n" role="status"></div><button type="button" id="eg-w" title="Alt+W" hidden>Editar nota</button></div>
   <div class="egb"><button type="button" class="btn" id="eg-ok">Guardar</button></div>
   <label class="egc"><input type="checkbox" id="eg-h"${lsGet('egrHecha')==='1'?' checked':''}> Al guardar, marcar la nota como hecha</label>
   <div id="eg-l"></div>`);
-  const q=s=>$(s,sh),X=q('#eg-exp'),P=q('#eg-pe'),U=q('#eg-uf'),N=q('#eg-n'),V=()=>sheetEl===sh;let E=[],PA={},busy=false,msg='',ult=null;S.egrV=null;
+  const q=s=>$(s,sh),X=q('#eg-exp'),P=q('#eg-pe'),U=q('#eg-uf'),C=q('#eg-fc'),T=q('#eg-ta'),N=q('#eg-n'),V=()=>sheetEl===sh;let linea=false,E=[],PA={},busy=false,msg='',ult=null;S.egrV=null;
   await settle();
   const nom=e=>(PA[e.expediente]&&PA[e.expediente].nombre)||'(sin nombre)';
   const lee=async()=>{const [a,b]=await Promise.all([byDate(fecha),all('patients')]);E=a.filter(e=>!e.temp).sort(cmpSillon);PA=Object.fromEntries(b.map(p=>[p.expediente,p]))};
@@ -2920,38 +2935,48 @@ async function openEgresos(vuelve){
   const busca=()=>{const c=normExp(X.value).replace(/\*/g,'');if(!c)return {};const una=L=>{const t=L.filter(e=>e.turno===turno);return t.length?t:L},ex=una(E.filter(e=>expFull(e.expediente)===expFull(c)));
     if(ex.length===1)return {e:ex[0]};const d=scanDigits(c),L=/^\d+$/.test(c)&&d?una(E.filter(e=>scanDigits(e.expediente)===d)):ex;return L.length===1?{e:L[0]}:{no:L.length?'Hay varios con ese número. Tócalo en la lista.':'No está en la lista de este día'}};
   const pinta=()=>{const r=busca(),w=r.no?null:r.e||ult;q('#eg-w').hidden=!w;N.className='egn'+(r.no?' er':'');U.placeholder='mL';
-    if(r.e){const n=r.e.nr||{};N.textContent=nom(r.e)+(r.e.turno!==turno?' · T'+r.e.turno:'')+(n.ing?' · ingreso '+n.ing+' kg':'')+(egrTiene(r.e)?' · ya tiene egreso '+n.egr+' kg':'');if(n.uft||n.ufp)U.placeholder=n.uft||n.ufp}
-    else N.textContent=r.no||msg||'Escribe expediente, peso y UF separados por espacio, y Enter.'};
+    if(r.e){const n=r.e.nr||{};N.textContent=nom(r.e)+(r.e.turno!==turno?' · T'+r.e.turno:'')+(n.ing?' · ingreso '+n.ing+' kg':'')+(egrTiene(r.e)?' · ya tiene egreso '+n.egr+' kg':'');if(n.uft||n.ufp)U.placeholder=n.uft||n.ufp;const x=egrTa(T.value),df=x&&egrDif(n,x[0]);if(df)N.textContent+=' · TA '+n.tas+'/'+(n.tad||'__')+' → '+x.join('/')+' ('+df+')'}
+    else N.textContent=r.no||msg||'Escribe expediente, peso, UF, FC y TA separados por espacio, y Enter. Ejemplo: 201 68.5 2500 78 130/80'};
   const lista=()=>{const L=E.filter(e=>e.turno===turno),v=L.filter(e=>e.asistencia!=='ausente'),f=v.filter(e=>!egrTiene(e)).length,sn=v.filter(e=>!e.nota).length;
     q('#eg-l').innerHTML=`<p class="mu" style="margin:10px 0 4px"><b>${f?(f>1?'Faltan ':'Falta ')+f+' de '+v.length:v.length?'Egresos completos ✓':'Sin pacientes en este turno'}</b>${sn?' · '+sn+' nota'+(sn>1?'s':'')+' sin marcar como hecha (no se suben)':''}</p>`+L.map(e=>{const n=e.nr||{},no=e.asistencia==='ausente';
-      return `<div class="egr"><button type="button" class="egp" data-eg="${e.id}"><b>${esc(nom(e))}</b><small>${esc(expFull(e.expediente))}${e.sillon?' · sillón '+esc(e.sillon):''}</small></button><span class="${egrTiene(e)?'':'fa'}">${no?'No acudió':egrTiene(e)?esc(n.egr)+' kg<br>'+(n.uft?esc(n.uft)+' mL':n.ufp?esc(n.ufp)+' mL':'sin UF'):'falta'}</span><button type="button" class="egt${e.nota?' ok':''}" data-egn="${e.id}" aria-label="Nota hecha de ${esc(nom(e))}">${e.nota?'✓':'○'}<small>nota</small></button></div>`}).join('')};
+      return `<div class="egr"><button type="button" class="egp" data-eg="${e.id}"><b>${esc(nom(e))}</b><small>${esc(expFull(e.expediente))}${e.sillon?' · sillón '+esc(e.sillon):''}</small></button><span class="${egrTiene(e)?'':'fa'}">${no?'No acudió':egrTiene(e)?esc(n.egr)+' kg<br>'+(n.uft?esc(n.uft)+' mL':n.ufp?esc(n.ufp)+' mL':'sin UF'):'falta'}${!no&&(n.fce||egrTaDe(n))?'<br>'+esc([egrTaDe(n)+(egrDif(n,n.tase)?' ('+egrDif(n,n.tase)+')':''),n.fce&&'FC '+n.fce].filter(Boolean).join(' · ')):''}</span><button type="button" class="egt${e.nota?' ok':''}" data-egn="${e.id}" aria-label="Nota hecha de ${esc(nom(e))}">${e.nota?'✓':'○'}<small>nota</small></button></div>`}).join('')};
   const guarda=async()=>{if(busy)return;const r=busca();if(!r.e){pinta();X.focus();return}
-    const ps=P.value.trim(),us=U.value.trim(),pe=ps?egrPeso(ps):'',uf=us?egrUf(us):'';
+    const ps=P.value.trim(),us=U.value.trim(),pe=ps?egrPeso(ps):'',uf=us?egrUf(us):'',cs=C.value.trim(),ts=T.value.trim(),fc=cs?egrFc(cs):'',ta=ts?egrTa(ts):'';
     const mal=(i,t)=>{N.className='egn er';N.textContent=t;i.focus();i.select()};
-    if(pe===null)return mal(P,'Revisa el peso: debe ir en kg, por ejemplo 68.5');if(uf===null)return mal(U,'Revisa la UF: en mL, por ejemplo 2500');if(!pe&&!uf)return mal(P,'Falta el peso al egreso');
+    if(pe===null)return mal(P,'Revisa el peso: debe ir en kg, por ejemplo 68.5');if(uf===null)return mal(U,'Revisa la UF: en mL, por ejemplo 2500');if(fc===null)return mal(C,'Revisa la FC: por ejemplo 78');if(ta===null)return mal(T,'Revisa la TA: por ejemplo 130/80');if(!pe&&!uf&&!fc&&!ta)return mal(P,'Falta el peso al egreso');
     busy=true;try{const e=await get('entries',r.e.id),n=e.nr||{},d=[],k=x=>{const v=parseFloat(String(x||'').replace(',','.'));return isNaN(v)?null:v},ing=k(n.ing),seco=k(n.seco),u=k(uf||n.uft||n.ufp);
       if(e.asistencia==='ausente')d.push('Está marcado como «No acudió».');
       if(pe&&n.egr&&n.egr!==pe)d.push('Ya tenía peso al egreso de '+n.egr+' kg; quedaría '+pe+' kg.');
+      if(fc&&n.fce&&n.fce!==fc)d.push('Ya tenía FC al egreso de '+n.fce+'; quedaría '+fc+'.');
+      if(ta&&egrTaDe(n)&&egrTaDe(n)!==ta.join('/'))d.push('Ya tenía TA al egreso de '+egrTaDe(n)+'; quedaría '+ta.join('/')+'.');
+      if(uf&&+uf>0&&+uf<300)d.push('La UF quedaría en solo '+uf+' mL. ¿No será la FC?');
       if(pe&&ing!==null&&u!==null){const es=ing-u/1000;if(Math.abs(+pe-es)>1)d.push('Ingresó con '+n.ing+' kg y la UF fue de '+u+' mL: se esperaría cerca de '+es.toFixed(1)+' kg, no '+pe+' kg.')}
       else if(pe&&(ing!==null||seco!==null)&&Math.abs(+pe-(ing!==null?ing:seco))>6)d.push('El peso queda muy lejos del '+(ing!==null?'de ingreso ('+n.ing:'seco ('+n.seco)+' kg).');
       if(d.length&&!(await askUI(nom(e)+'\n\n'+d.map(x=>'• '+x).join('\n')+'\n\n¿Guardar así?','Guardar así','Corregir'))){if(V()){P.focus();P.select()}return}
-      const z=await egrGuarda(e.id,pe,uf,q('#eg-h').checked);ult=z.e;msg='✓ '+nom(e)+': '+[pe&&pe+' kg',uf&&'UF '+uf+' mL'].filter(Boolean).join(' · ')+(z.aviso?' · ⚠ '+z.aviso:'');
+      const z=await egrGuarda(e.id,Object.assign({},pe&&{egr:pe},uf&&{uft:uf},fc&&{fce:fc},ta&&{tase:ta[0],tade:ta[1]}),q('#eg-h').checked);ult=z.e;msg='✓ '+nom(e)+': '+[pe&&pe+' kg',uf&&'UF '+uf+' mL',fc&&'FC '+fc,ta&&'TA '+ta.join('/')].filter(Boolean).join(' · ')+(z.aviso?' · ⚠ '+z.aviso:'');
       if(z.aviso)toast('⚠ '+nom(e)+': '+z.aviso,5000);
-      if(V()){X.value=P.value=U.value='';await lee();pinta();lista();X.focus()}render().catch(()=>{})}
+      if(V()){X.value=P.value=U.value=C.value=T.value='';linea=false;await lee();pinta();lista();X.focus()}render().catch(()=>{})}
     catch(err){logErr('egreso',err);mal(P,'No se pudo guardar. Intenta de nuevo.')}finally{busy=false}};
-  // un espacio pasa al siguiente campo; también sirve pegar o dictar los tres juntos
-  const F=[X,P,U];F.forEach((i,k)=>{i.addEventListener('input',()=>{if(/\s/.test(i.value)){const t=i.value.trim().split(/\s+/).filter(Boolean);if(!t.length)i.value='';else{t.slice(0,3-k).forEach((v,j)=>{F[k+j].value=v});const s=F[Math.min(2,k+Math.min(t.length,3-k))];s.focus();if(s.value)s.select()}}pinta()});
-    i.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;ev.preventDefault();if(k<2&&!(k===1&&U.value.trim())){if(k===0&&!busca().e){pinta();i.select();return}F[k+1].focus();F[k+1].select()}else guarda()})});
-  // lo escrito y no guardado se conserva para cuando regreses de la nota
-  egrNota=()=>{const r=busca(),e=r.no?null:r.e||ult;if(!e){toast('Escribe el expediente o toca al paciente para ver su nota');return}if(busy)return;const n=e.nr||{},p=P.value.trim(),u=U.value.trim(),pend=r.e&&((p&&p!==(n.egr||''))||(u&&u!==(n.uft||'')));
-    const v={fecha,turno,id:e.id,x:pend?X.value:'',p:pend?p:'',u:pend?u:''};closeSheet(true);S.egrV=v;S.reopenNcv=true;openEntry(e.id).catch(err=>{S.egrV=null;S.reopenNcv=false;logErr('nota de egreso',err);toast('No se pudo abrir la nota')})};
+  // un espacio pasa al siguiente campo; también sirve pegar o dictar todo junto. Lo que lleva diagonal (130/80) siempre es la TA
+  const F=[X,P,U,C,T];
+  const reparte=(k,t)=>{let p=k,j=0,conTa=false;for(;j<t.length&&p<4;j++){if(p>=2&&/^\d{2,3}[\/-]\d{2,3}$/.test(t[j])){T.value=t[j];conTa=true;if(F[k].value.includes(t[j]))F[k].value=''}else F[p++].value=t[j]}
+    if(j<t.length&&!conTa)T.value=t.slice(j).join('/');const s=F[p===4&&conTa&&!C.value?3:p];s.focus();if(s.value)s.select()};
+  F.forEach((i,k)=>{i.addEventListener('input',()=>{
+      if(!X.value.trim())linea=false;
+      if(/\s/.test(i.value)){const t=i.value.trim().split(/\s+/).filter(Boolean);if(!t.length)i.value='';else if(k===4)i.value=t.join('/')+(t.length===1&&!/[\/-]/.test(t[0])?'/':'');else{linea=true;reparte(k,t)}}pinta()});
+    // Enter: si se escribió de corrido, guarda; si se va campo por campo, pasa al siguiente vacío y al final guarda
+    i.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;ev.preventDefault();if(k===3&&/[\/-]/.test(C.value)&&!T.value.trim()){T.value=C.value;C.value=''}
+      if(k===0){if(!busca().e){pinta();i.select();return}P.focus();P.select();return}
+      const s=F.slice(k+1,linea?3:5).find(x=>!x.value.trim());if(s)s.focus();else guarda()})});  // lo escrito y no guardado se conserva para cuando regreses de la nota
+  egrNota=()=>{const r=busca(),e=r.no?null:r.e||ult;if(!e){toast('Escribe el expediente o toca al paciente para ver su nota');return}if(busy)return;const n=e.nr||{},p=P.value.trim(),u=U.value.trim(),c=C.value.trim(),t=T.value.trim(),pend=r.e&&((p&&p!==(n.egr||''))||(u&&u!==(n.uft||''))||(c&&c!==(n.fce||''))||(t&&t!==egrTaDe(n)));
+    const v={fecha,turno,id:e.id,x:pend?X.value:'',p:pend?p:'',u:pend?u:'',c:pend?c:'',t:pend?t:''};closeSheet(true);S.egrV=v;S.reopenNcv=true;openEntry(e.id).catch(err=>{S.egrV=null;S.reopenNcv=false;logErr('nota de egreso',err);toast('No se pudo abrir la nota')})};
   q('#eg-w').onclick=egrNota;q('#eg-ok').onclick=guarda;q('#eg-h').onchange=ev=>lsSet('egrHecha',ev.target.checked?'1':'0');
   q('#eg-l').addEventListener('click',async ev=>{const a=ev.target.closest('[data-eg]'),b=ev.target.closest('[data-egn]');
-    if(a){const e=E.find(x=>x.id===a.dataset.eg),n=e.nr||{};X.value=expFull(e.expediente);P.value=n.egr||'';U.value=n.uft||'';pinta();P.focus();P.select();sh.scrollTop=0}
+    if(a){const e=E.find(x=>x.id===a.dataset.eg),n=e.nr||{};X.value=expFull(e.expediente);P.value=n.egr||'';U.value=n.uft||'';C.value=n.fce||'';T.value=egrTaDe(n);linea=false;pinta();P.focus();P.select();sh.scrollTop=0}
     if(b){const e=await get('entries',b.dataset.egn);e.nota=!e.nota;e.updatedAt=now();await put('entries',e);await notaGuarda(e);if(V()){await lee();lista()}render().catch(()=>{})}});
-  if(!V())return;await lee();if(!V())return;if(vuelve){ult=E.find(e=>e.id===vuelve.id)||null;if(ult)msg='Última nota abierta: '+nom(ult);X.value=vuelve.x;P.value=vuelve.p;U.value=vuelve.u}pinta();lista();const f=vuelve&&vuelve.x?P:X;f.focus();if(f.value)f.select()}
+  if(!V())return;await lee();if(!V())return;if(vuelve){ult=E.find(e=>e.id===vuelve.id)||null;if(ult)msg='Última nota abierta: '+nom(ult);X.value=vuelve.x;P.value=vuelve.p;U.value=vuelve.u;C.value=vuelve.c||'';T.value=vuelve.t||''}pinta();lista();const f=vuelve&&vuelve.x?P:X;f.focus();if(f.value)f.select()}
 /* ---------- Atajos de teclado (Alt + letra) ---------- */
-const ATAJOS=[['Alt+N','Nota rápida (pestaña)'],['Alt+P','Pestaña Pase'],['Alt+C','Copiar nota'],['Alt+J','Copiar para HemoHL7 (expediente + nota, la marca como hecha)'],['Alt+V','Abrir la nota en ventana grande'],['Alt+W','Ver y editar la nota completa en pantalla grande (otra vez la cierra)'],['Alt+G','Gráficas de signos, pesos y UF del paciente (otra vez las cierra)'],['Alt+H','Marcar / desmarcar «Nota hecha»'],['Alt+O','Ir al comentario de la sesión'],['Alt+L','Resultados de laboratorio (captura)'],['Alt+S','Solicitud de laboratorios'],['Alt+R','Receta'],['Alt+X','Editar expediente y ficha'],['Alt+,  /  Alt+.','Paciente anterior / siguiente'],['Alt+1 / 2 / 3','Turno 1 / 2 / 3 en la lista de Pase'],['Alt+Q','Egresos del turno: expediente, peso y UF tolerada (otra vez lo cierra)'],['Alt+A','Ver esta lista'],['Ctrl+K  o  /','Buscar paciente'],['Esc','Cerrar la ventana abierta']];
+const ATAJOS=[['Alt+N','Nota rápida (pestaña)'],['Alt+P','Pestaña Pase'],['Alt+C','Copiar nota'],['Alt+J','Copiar para HemoHL7 (expediente + nota, la marca como hecha)'],['Alt+V','Abrir la nota en ventana grande'],['Alt+W','Ver y editar la nota completa en pantalla grande (otra vez la cierra)'],['Alt+G','Gráficas de signos, pesos y UF del paciente (otra vez las cierra)'],['Alt+H','Marcar / desmarcar «Nota hecha»'],['Alt+O','Ir al comentario de la sesión'],['Alt+L','Resultados de laboratorio (captura)'],['Alt+S','Solicitud de laboratorios'],['Alt+R','Receta'],['Alt+X','Editar expediente y ficha'],['Alt+,  /  Alt+.','Paciente anterior / siguiente'],['Alt+1 / 2 / 3','Turno 1 / 2 / 3 en la lista de Pase'],['Alt+Q','Egresos del turno: expediente, peso, UF tolerada, FC y TA (otra vez lo cierra)'],['Alt+A','Ver esta lista'],['Ctrl+K  o  /','Buscar paciente'],['Esc','Cerrar la ventana abierta']];
 function openAtajos(){openSheet(`<div class="sh-head"><b>⌨️ Atajos de teclado</b><button data-close>Cerrar</button></div><p class="mu">Funcionan con el teclado de la computadora. Los de la sesión necesitan tener un paciente abierto.</p><table class="lbt">${ATAJOS.map(a=>`<tr><th style="white-space:nowrap">${esc(a[0])}</th><td>${esc(a[1])}</td></tr>`).join('')}</table>`)}
 function atajo(ev){
   if(!ev.altKey||ev.ctrlKey||ev.metaKey||ev.shiftKey)return false;
